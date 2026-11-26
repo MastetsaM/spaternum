@@ -20,7 +20,7 @@ projects
   archived_at  timestamptz NULL   -- NULL = not archived
 ```
 - **Statuses:** active, paused, **live** (done, but still being added to), done. Archived is not a status but `archived_at`, like every other module, so a project keeps its last status when restored.
-- **Files** live on the server, one folder per project ([[2026-11-26-project-files-on-server]]). The database holds the project row, not the files.
+- **Files** live on the server, one folder per project, named after the project at creation (a later rename doesn't move it) ([[2026-11-26-project-files-on-server]]). The database holds the project row, not the files.
 - **Each project folder is a git repo** on the server; the PC clones it and pushes/pulls (decided 2026-11-26). The phone reads the server's copy of the default branch.
 
 ## Grid
@@ -52,7 +52,7 @@ Based on `ClaudeNow/templates/project/`, stored on the server, copied when a pro
 Changes from the vault template:
 - `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}` filled in on creation.
 - Vault paths (`wiki/installed.md`, `wiki/about me/`, `@docs/knowledge-wiki.md`) replaced by their server equivalents.
-- Mihail's identity and goals move to **one shared file** on the server that every project chat reads, instead of a copy in each project's `CONTEXT.md`.
+- Mihail's identity and goals, and the shared rules, move to **one shared file**, `ai/shared.md`, that every chat reads, instead of a copy in each project's `CONTEXT.md` and `CLAUDE.md`. Each `CLAUDE.md` keeps only the project's own rules ([[2026-11-26-server-file-layout]]).
 - `skills/` left out until the AI menu is specced.
 
 ## Archive
@@ -87,4 +87,4 @@ Changes from the vault template:
 - Status name **live** (instead of "maintaining").
 
 ## Related
-[[PRD]] · [[TECH]] · [[tasks]] · [[archive_spec]] · [[notes_spec]] · [[client-foundation_spec]] · [[2026-11-26-project-files-on-server]] · [[2026-10-20-local-files-behind-interface]] · [[2026-10-21-local-files-location]] · [[2026-10-20-ai-claude-code-now]] · [[2026-10-20-architecture-modular-monolith]]
+[[PRD]] · [[TECH]] · [[tasks]] · [[archive_spec]] · [[notes_spec]] · [[client-foundation_spec]] · [[2026-11-26-project-files-on-server]] · [[2026-11-26-server-file-layout]] · [[2026-10-20-local-files-behind-interface]] · [[2026-10-21-local-files-location]] · [[2026-10-20-ai-claude-code-now]] · [[2026-10-20-architecture-modular-monolith]]
