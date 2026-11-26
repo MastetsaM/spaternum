@@ -209,6 +209,9 @@ Server and client change together, like notes with recordings: one branch, `feat
   - First step before the spec: time tiny/base/small on a 1-minute test recording (mostly Portuguese, one English sentence) with a throwaway Docker script that Mihail runs on the Pi himself. No SSH for Claude.
   - Already decided elsewhere: a "validate transcript" step before the phone deletes its local audio ([[2026-10-21-local-files-location]]); an untitled note gets its title from the transcript ([[voice-notes_spec]]).
 - **Select several items at once:** in the Notes list, pick several notes and folders and archive them in one go; on the Archive page, pick several items and restore them in one go (Mihail, 2026-11-26). Needs a spec.
+- **Own-model agent engine (when the proper server exists, Mihail 2026-11-26):** two ideas for running agents on his own model:
+  - **Sleep while waiting:** when an agent calls a tool, save its conversation to the database and free the model; load it again when the tool's result arrives. Lets many agents share one machine. Little gain with Claude, where waiting is already free.
+  - **Trim tool results:** clean what a tool returns before the model sees it (strip HTML, keep only needed fields, cut logs to the relevant lines). Saves tokens; matters most with a local model's smaller context.
 - **Housekeeping:**
   - the Starlette `httpx` deprecation warning in server tests
   - the client bundle is over 500 kB (Vite warning)
