@@ -21,6 +21,7 @@ projects
 ```
 - **Statuses:** active, paused, **maintaining** (done, but still being added to), done. Archived is not a status but `archived_at`, like every other module, so a project keeps its last status when restored.
 - **Files** live on the server, one folder per project ([[2026-11-26-project-files-on-server]]). The database holds the project row, not the files.
+- **Each project folder is a git repo** on the server; the PC clones it and pushes/pulls (decided 2026-11-26). The phone reads the server's copy of the default branch.
 
 ## Grid
 - One card per non-archived project: name, status, client (blank for now), last updated.
@@ -35,7 +36,7 @@ projects
 
 ## Chat
 - **Runs on the PC:** Claude Code started in the project's working copy, so it sees the project's files and `CLAUDE.md`.
-- **Phone = remote:** the phone shows the same chat and sends messages to it through the server, the way Remote Control works. Works only while the PC is on; otherwise the phone shows "the PC is off".
+- **Phone = remote:** the phone reaches the PC's session through **Claude Code's own Remote Control** (decided 2026-11-26). Works only while the PC is on. Our own relay through the server comes with the own-model backend, once the proper server exists — not urgent.
 - **Model behind a slot:** the UI talks to a "chat backend", not to Claude Code directly. Later the backend can be Mihail's own model on a proper server (not the Pi) without changing the UI ([[2026-10-20-ai-claude-code-now]]).
 
 ## Template
@@ -64,7 +65,7 @@ Changes from the vault template:
 3. The project page shows the folder tree; `.md` opens rendered, `.pdf` opens inline, on PC and phone.
 4. Status can be changed between the four values.
 5. On the PC, the chat opens Claude Code in the project's folder.
-6. On the phone, the chat shows the PC's session and can send to it; with the PC off it says so.
+6. On the phone, the PC's chat session can be reached and used through Remote Control.
 7. Archiving hides the project on every device and removes local file copies; the server still has the files; restore from the Archive page brings it back.
 8. `client_id` exists and is empty; nothing breaks without a Clients module.
 9. Tests pass.
@@ -73,17 +74,15 @@ Changes from the vault template:
 - Code editor (Monaco, editing files) — its own module, PC only.
 - Editing files on the phone.
 - Viewers for other file types.
-- Own model as the chat backend.
+- Own model as the chat backend, and our own phone ↔ PC chat relay — both wait for the proper server.
 - Linking clients (only the empty `client_id` now).
 - Moving the existing vault projects (ES, IASC, kinodylo-whop, Tese, spaternum) in — later, once Projects is more complete.
 - AI menu, agents, skills, RAG, deep search — separate specs.
 
 ## Open questions
-1. **How the PC working copy stays in step with the server** — git (a repo per project on the server), or the app syncing files? Matters most once coding starts.
-2. **Phone ↔ PC chat relay** — use Claude Code's own Remote Control, or our own relay through the server? Own relay is needed anyway for the "model behind a slot" goal, but costs more now.
-3. **Offline** — online only for the first version (like Archive), or cache opened files on the device?
-4. **Can a project be deleted for good**, or archive only (like everything else)?
-5. **Better name than "maintaining"?**
+1. **Offline** — online only for the first version (like Archive), or cache opened files on the device?
+2. **Can a project be deleted for good**, or archive only (like everything else)?
+3. **Better name than "maintaining"?**
 
 ## Related
 [[PRD]] · [[TECH]] · [[tasks]] · [[archive_spec]] · [[notes_spec]] · [[client-foundation_spec]] · [[2026-11-26-project-files-on-server]] · [[2026-10-20-local-files-behind-interface]] · [[2026-10-21-local-files-location]] · [[2026-10-20-ai-claude-code-now]] · [[2026-10-20-architecture-modular-monolith]]

@@ -3,7 +3,7 @@
 Decided 2026-11-26 in conversation with Mihail.
 
 ## Decision
-Each project's files (planning, docs, code) live on the server, one folder per project. The PC keeps a local working copy for coding and for the chat. The phone reads files from the server.
+Each project's files (planning, docs, code) live on the server, one folder per project. Each project folder is a git repo on the server; the PC keeps a clone for coding and for the chat and pushes/pulls. The phone reads files from the server.
 
 This updates [[2026-10-20-local-files-behind-interface]], which kept code-editor files on the PC only. The file interface (`list / read / write / watch`) stays: the PC side is still local files, now mirrored to the server.
 
@@ -13,10 +13,11 @@ This updates [[2026-10-20-local-files-behind-interface]], which kept code-editor
 
 ## Alternatives considered
 - **Files on the PC only:** simplest, but the phone sees nothing and there's no backup.
+- **The app syncing files itself:** no push step, but sync code to write and no history. Git is already how Mihail works.
 
 ## Consequences
 - Easier: phone access, backup, and later server-side AI over project files.
-- Harder: the PC copy and the server must stay in step — how is open ([[projects_spec]], open question 1).
+- Harder: changes made on the PC reach the server (and the phone) only after a push.
 
 ## Related
 [[projects_spec]] · [[2026-10-20-local-files-behind-interface]] · [[2026-10-21-local-files-location]] · [[PRD]] · [[TECH]]
