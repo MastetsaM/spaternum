@@ -1,6 +1,6 @@
 # Spec — Projects module
 
-Draft, 2026-11-26 — discussed with Mihail, not yet agreed. Open questions at the end.
+Agreed with Mihail, 2026-11-26.
 
 ## What and why
 The Projects section: a grid of projects, and inside each one its files, a reader for `.md` and `.pdf`, and a chat for that project. Coding (PC only) comes later with the code editor module. Every new project starts from one template. A project can later be linked to a client.
@@ -14,12 +14,12 @@ projects
   id           uuid
   name         text
   description  text
-  status       text        -- active | paused | maintaining | done
+  status       text        -- active | paused | live | done
   client_id    uuid NULL   -- empty until the Clients module exists; no foreign key ([[2026-10-20-architecture-modular-monolith]])
   created_at, updated_at   timestamptz
   archived_at  timestamptz NULL   -- NULL = not archived
 ```
-- **Statuses:** active, paused, **maintaining** (done, but still being added to), done. Archived is not a status but `archived_at`, like every other module, so a project keeps its last status when restored.
+- **Statuses:** active, paused, **live** (done, but still being added to), done. Archived is not a status but `archived_at`, like every other module, so a project keeps its last status when restored.
 - **Files** live on the server, one folder per project ([[2026-11-26-project-files-on-server]]). The database holds the project row, not the files.
 - **Each project folder is a git repo** on the server; the PC clones it and pushes/pulls (decided 2026-11-26). The phone reads the server's copy of the default branch.
 
@@ -76,13 +76,15 @@ Changes from the vault template:
 - Viewers for other file types.
 - Own model as the chat backend, and our own phone ↔ PC chat relay — both wait for the proper server.
 - Linking clients (only the empty `client_id` now).
+- Offline access to project files.
+- Deleting a project for good.
 - Moving the existing vault projects (ES, IASC, kinodylo-whop, Tese, spaternum) in — later, once Projects is more complete.
 - AI menu, agents, skills, RAG, deep search — separate specs.
 
-## Open questions
-1. **Offline** — online only for the first version (like Archive), or cache opened files on the device?
-2. **Can a project be deleted for good**, or archive only (like everything else)?
-3. **Better name than "maintaining"?**
+## Decided along the way (2026-11-26)
+- **Online only** for the first version, like Archive: opening files needs the server.
+- **Archive only, never delete** — like every module. Deleting for good, if ever needed, is done by hand or with a tool built for it later.
+- Status name **live** (instead of "maintaining").
 
 ## Related
 [[PRD]] · [[TECH]] · [[tasks]] · [[archive_spec]] · [[notes_spec]] · [[client-foundation_spec]] · [[2026-11-26-project-files-on-server]] · [[2026-10-20-local-files-behind-interface]] · [[2026-10-21-local-files-location]] · [[2026-10-20-ai-claude-code-now]] · [[2026-10-20-architecture-modular-monolith]]
