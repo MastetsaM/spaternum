@@ -1,9 +1,9 @@
 # PRD — Spaternum
 
 ## What it is
-A personal workspace ecosystem. One self-hosted **server** is the single source of truth: database, API, and (later) AI. **PC** and **Android** apps are interfaces to it. Each tool — notes, voice notes, project manager, agile dashboard, clients, code editor — is an independent module, but all of them store their data on the same server, so they (and later the AI) can connect across modules.
+A personal workspace ecosystem. One self-hosted **server** is the single source of truth: database, API, and (later) AI. **PC** and **Android** apps are interfaces to it. Each tool — notes, voice notes, projects, agile dashboard, clients, code editor, AI — is an independent module, but all of them store their data on the same server, so they (and later the AI) can connect across modules.
 
-The app should feel like Teams / VS Code: sections (Home, Tools, Clients, Projects) in a left rail on the PC and a bottom bar on the phone; a side panel (☰ drawer on the phone) that only switches tools — Notes (with recordings), Calendar, Archive; the main content; and a panel on the right with the tool's own navigation (e.g. folders) and details. Later the code editor adds a file explorer and Monaco.
+The app should feel like Teams / VS Code: sections (Home, Tools, Clients, Projects, AI) in a left rail on the PC and a bottom bar on the phone; a side panel (☰ drawer on the phone) that only switches tools — Notes (with recordings), Calendar, Archive; the main content; and a panel on the right with the tool's own navigation (e.g. folders) and details. Later the code editor adds a file explorer and Monaco.
 
 ## Why
 - A workspace Mihail controls end to end, shaped to how he works.
@@ -30,7 +30,7 @@ Hub and spoke.
 - **Network:** Tailscale. Only Mihail's devices reach the server; a single API token on top. No user accounts.
 - **Offline:** only where it matters — voice notes and notes. Offline-capable modules keep a local copy plus a queue of pending changes; conflicts resolve as **latest write wins** (`updated_at`). Other modules are online-only. Sync: RxDB on the clients, pull/push endpoints on the server, proven by a spike ([[2026-10-21-sync-rxdb]]).
 - **Cross-module data:** modules read each other's data through public functions and reference each other by ID; no foreign keys between modules ([[2026-10-20-architecture-modular-monolith]]).
-- **Files for the code editor:** live on the PC, accessed only through a small file interface (`list / read / write / watch`) so they can move to the server later without rewriting the UI.
+- **Project files (code included):** live on the server, one git repo per project; the PC keeps a clone for coding and the project chat, the phone reads the server's copy ([[2026-11-26-project-files-on-server]], layout in [[2026-11-26-server-file-layout]]). On the PC, files are still reached only through a small file interface (`list / read / write / watch`).
 
 ## Stack
 | Part | Choice | Why |
@@ -42,8 +42,8 @@ Hub and spoke.
 | Desktop | Tauri 2 + React + TypeScript, Monaco editor | Much lighter than Electron; Monaco is VS Code's editor |
 | Android | Same Tauri 2 codebase | One UI codebase. Fallback: a web app (PWA) served by the server |
 | Client types | Generated from FastAPI's OpenAPI schema (`openapi-typescript`) | Keeps client and server in sync across two languages |
-| AI now | Claude Code (Pro) as a terminal panel in the desktop app | Strong, already paid for, almost no code |
-| AI later | faster-whisper, embeddings + RAG, Ollama | Added as containers/workers once the home server exists |
+| AI now | Claude Code (Pro) on the PC: project chats and the main chat; the phone reaches them through Claude Code's Remote Control | Strong, already paid for, almost no code |
+| AI later | faster-whisper, embeddings + RAG (embeddings on the Pi until the rack), own model behind a chat-backend slot, SearXNG for its web search | Added as containers/workers; the own model only on the home server |
 
 All free software.
 
@@ -56,13 +56,13 @@ All free software.
 0. **Prototype (throwaway):** Tauri 2 app on the Xiaomi 14T (Android 16) that records mic audio as Opus, saves it locally and plays it back. Proves the risky part before anything is built around it.
 1. **Notes + voice notes:** server, Postgres, Docker install, desktop + Android clients. Both offline-capable. Voice notes = mic recording on Android only (the PC views and listens), offline-first with upload queue. Notes: [[notes_spec]]. Also the shared **Archive page** — archived items from every module, kept only on the server.
 2. **Transcription:** faster-whisper background worker on the server.
-3. **Transcript analysis / RAG.**
+3. **Transcript analysis / RAG** — over notes, transcripts and project files; agreements so far in [[tasks]] (Ideas).
 4. **Calendar** — moved ahead of the other modules and of notes with recordings (2026-10-29): year/month/week views, offline, repeating events. [[calendar_spec]].
-5. Further modules, one at a time: project manager, agile dashboard, clients, code editor (file explorer + Monaco + Claude Code panel).
+5. Further modules, one at a time: **Projects** ([[projects_spec]]), agile dashboard, clients, code editor (file explorer + Monaco, PC only), and the **AI** section — main chat (general-purpose orchestrator over the project chats), agents and skills, the allowed/live agent map, deep search (web research, normal and academic). Agreements so far in [[tasks]] (Ideas).
 
 ## Cut / parked
 - **Phone call recording** — Android 10+ blocks apps from capturing call audio, and the stock dialer on Mihail's phone has no record button. Speakerphone + normal voice note works as a manual fallback. Revisit only if the phone or OS changes.
-- **AI on the Pi** — no GPU; only small, slow models. Deferred to the home server.
+- **Chat models on the Pi** — no GPU; only small, slow models. Deferred to the home server. (RAG embeddings are lighter and run on the Pi until the rack, if fast enough.)
 - **Multi-user / accounts.**
 - **Client release automation** (GitHub Actions builds) — later.
 
@@ -75,6 +75,8 @@ All free software.
 - Agile dashboard spec (phase 4): [[agile-dashboard_spec]]
 - Notes spec (phase 1): [[notes_spec]]
 - Voice notes spec (phase 1): [[voice-notes_spec]]
+- Projects spec: [[projects_spec]]
+- Server file layout: [[2026-11-26-server-file-layout]]
 
 ## Related
-[[CLAUDE]] · [[portfolio]] · [[projects]] · [[TECH]] · [[risks]] · [[tasks]] · [[notes_spec]] · [[calendar_spec]]
+[[CLAUDE]] · [[portfolio]] · [[projects]] · [[TECH]] · [[risks]] · [[tasks]] · [[notes_spec]] · [[calendar_spec]] · [[projects_spec]] · [[2026-11-26-server-file-layout]]
