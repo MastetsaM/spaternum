@@ -18,5 +18,7 @@ The code editor module works on files on the PC. All file access goes through on
 
 Where files live (2026-10-21): [[2026-10-21-local-files-location]].
 
+Updated 2026-11-26: project files (code included) live on the server, the PC keeps a working copy — [[2026-11-26-project-files-on-server]].
+
 ## Related
-[[PRD]] · [[TECH]]
+[[PRD]] · [[TECH]] · [[2026-11-26-project-files-on-server]]
