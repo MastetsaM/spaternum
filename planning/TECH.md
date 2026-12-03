@@ -11,15 +11,15 @@ Technical reference. The *why* behind each choice lives in [[PRD]] and the decis
                               |
               Server (Docker, Pi 4 now → home server later)
               ├─ FastAPI app — one module per feature
-              │    notes/ (with recordings)  calendar/  archive/  (later: projects/, clients/, …)
+              │    notes/ (with recordings)  calendar/  archive/  (later: projects/, clients/, ai/, …)
               ├─ Postgres + pgvector — structured data, embeddings
-              └─ /data on HDD — audio files (Opus)
+              └─ /data on HDD — audio (Opus), project git repos, AI library ([[2026-11-26-server-file-layout]])
 ```
 
 - **Modules:** each server module owns its folder, its tables (prefixed or in its own schema) and its routes under `/api/<module>/…`. Modules don't import each other's internals; if one needs another's data, it goes through that module's public functions. Cross-module references are IDs only, with no foreign keys between modules ([[2026-10-20-architecture-modular-monolith]]).
 - **Clients** hold no business logic. Online-only modules call the API directly. Offline modules keep a local copy + outbox (see below).
 - **Archive module** (no tables of its own): `GET /archive` collects from each module's public `list_archived()`, `POST /archive/{module}/{id}/restore` calls its `restore(id)`. One shared Archive page in the client, online only ([[2026-10-20-architecture-modular-monolith]]).
-- **Files on PC** (code editor module, later): every file operation goes through one interface — `list / read / write / watch` — never direct `fs` calls from UI code.
+- **Project files:** one git repo per project on the server, checked out as plain files (`receive.denyCurrentBranch=updateInstead`); the PC clones it ([[2026-11-26-project-files-on-server]]). On the PC every file operation goes through one interface — `list / read / write / watch` — never direct `fs` calls from UI code.
 
 ## Key implementation patterns
 Where each piece lives in the code: `src/CONTEXT.md`.
@@ -156,10 +156,10 @@ Same key every time, so a new APK installs over the old one.
 - **Storing audio in the DB** — bloats it and slows backups.
 - **Building a code editor from scratch** — use Monaco.
 - **Direct `fs` calls in UI code** — breaks the plan to move files to the server later.
-- **AI models on the Pi** — no GPU; deferred to the home server.
+- **Chat models on the Pi** — no GPU; deferred to the home server. RAG embeddings are the exception: they run on the Pi until the rack, if fast enough.
 - **An ORM (SQLAlchemy)** — data is simple and SQL is clearer; see [[2026-10-21-database-access-plain-sql]].
 - **PowerSync / ElectricSQL** — not free software / read-path only; see [[2026-10-21-sync-rxdb]].
 - **Foreign keys between modules, or between synced tables** — couple module schemas and break offline sync ordering (a row can arrive before the one it points to).
 
 ## Related
-[[PRD]] · [[CLAUDE]] · [[risks]] · [[tasks]] · [[voice-recorder-prototype_spec]] · [[notes_spec]] · [[installed]] · [[2026-10-21-sync-rxdb]] · [[2026-10-21-database-access-plain-sql]] · [[2026-10-29-calendar-fullcalendar]]
+[[PRD]] · [[CLAUDE]] · [[risks]] · [[tasks]] · [[voice-recorder-prototype_spec]] · [[notes_spec]] · [[installed]] · [[2026-10-21-sync-rxdb]] · [[2026-10-21-database-access-plain-sql]] · [[2026-10-29-calendar-fullcalendar]] · [[2026-11-26-server-file-layout]] · [[projects_spec]]
