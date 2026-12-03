@@ -199,6 +199,54 @@ Server and client change together, like notes with recordings: one branch, `feat
 - [x] Client: RxDB `notes` v2 with migration; set `edited_at` on create, title/text change and a new recording; sort by it; regenerate client types; Vitest
 - [x] Check the acceptance criteria on the phone and the PC; write results in [[notes-order_spec]] ("It's working", Mihail 2026-11-26)
 
+## Next: Projects — spec: [[projects_spec]]
+Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch different folders and only meet through the API agreed in P0, so each can run in its own session and git worktree.
+- **Branches:** one integration branch, `feature/projects`. Each track works on `feature/projects-<track>` off it and merges back into `feature/projects` when its own tests pass. `feature/projects` reaches `main` before the device check, as usual ([[2026-10-20-git-workflow]]).
+- **Who touches what:** A, B → `src/server/spaternum/projects/`; C → the template folder; D, E → `src/client/src/projects/` (D: grid, E: project page); F → PC-only client code. Shared files (`main.py`, routes list, archive module list, generated client types) change only in P0 or in I.
+
+### P0. Contract (first, alone — unblocks everything)
+- [ ] Write the API into [[projects_spec]]: `GET/POST /api/projects`, `PATCH /api/projects/{id}` (name, description, status), `GET /api/projects/{id}/tree`, `GET /api/projects/{id}/file?path=` (raw bytes, `text/markdown` or `application/pdf`), archive/restore through the archive module
+- [ ] Empty `projects` module wired into `main.py` with stub routes returning the agreed shapes; regenerate client types
+- [ ] `DATA_ROOT/files/projects/` and `files/templates/project/` in the compose volume and config
+
+### A. Server: projects data (parallel)
+- [ ] Migration: `projects` table as in the spec
+- [ ] List (non-archived, newest update first), create row, change name/description/status; status limited to the four values
+- [ ] `list_archived` / `restore`, added to the archive module's list
+- [ ] Tests
+
+### B. Server: project files (parallel)
+- [ ] Create from template: copy, fill `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}`, `git init`, `receive.denyCurrentBranch=updateInstead`, first commit. Folder name from the project name, fixed; a name already taken → error
+- [ ] Tree endpoint (skip `.git/`), file endpoint (refuse paths outside the project folder)
+- [ ] PC access over SSH: a `git` user on the Pi with `git-shell`, the PC's key only, Tailscale only; document the setup in `ops/` ([[2026-12-03-project-git-over-ssh]])
+- [ ] Tests, including `../` paths being refused
+
+### C. Template and shared file (parallel, no code)
+- [ ] Copy `ClaudeNow/templates/project/` into the server template; add `planning/{specs,decisions,risks,tasks}` and the `CONTEXT.md` per folder; drop `skills/`
+- [ ] Replace vault paths with server ones; strip identity and shared rules from `CLAUDE.md`/`CONTEXT.md`
+- [ ] Write `ai/shared.md` (identity + shared rules) and the `ai/` repo ([[2026-11-26-server-file-layout]])
+
+### D. Client: grid (parallel, against P0's stubs)
+- [ ] Projects section: cards (name, status, client blank, last updated), **New project** form, online only with "needs the server" + Retry like Archive
+- [ ] Vitest for the display rules (status labels, dates)
+
+### E. Client: project page (parallel)
+- [ ] Folder tree (tool panel on PC, drawer on phone, Notes pattern), status change, Archive button
+- [ ] `.md` reader (react-markdown) and `.pdf` reader (pdf.js); log both in `installed.md`
+- [ ] Vitest for the tree and file-type rules
+
+### F. PC: clone and chat (after B's git access)
+- [ ] Clone/pull a project into the PC's projects folder; open it
+- [ ] Chat: open a normal terminal window running Claude Code in the clone, inside a tmux session named after the project (re-attach if it exists)
+- [ ] Phone: "Chat runs on the PC" + **Open Claude** button (Remote Control)
+- [ ] Archive on the PC deletes the clone, unless it has unpushed changes — then warn "push first" and keep it
+
+### I. Integrate and check (last)
+- [ ] Merge the tracks into `feature/projects`, run all tests, compare against [[projects_spec]]
+- [ ] Merge into `main`, update the Pi, phone and PC; check every acceptance criterion on the devices; write the results in the spec
+
+Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an external terminal inside tmux, the phone uses Remote Control; unpushed clones are never deleted.
+
 ## Later (ideas and loose ends, not scheduled)
 ### Ideas
 - **Transcription (phase 2, [[PRD]]):** talked through with Mihail on 2026-11-26; needs a spec. Ideas so far:
@@ -239,6 +287,7 @@ Server and client change together, like notes with recordings: one branch, `feat
   - Cognition argues the other side: summaries lose implicit decisions; share full history when it matters ([Cognition](https://cognition.ai/blog/dont-build-multi-agents)).
   - Claude Code can **fork** a session (`--resume <id> --fork-session`, `/fork`, `/branch`); the copy has the full chat, the original stays untouched. Reported bug: the CLI fork copies the last saved state, so the newest turns may be missing — check before relying on it ([sessions docs](https://code.claude.com/docs/en/sessions), [issue](https://claudeissues.com/issue/44684-fork-session-forks-last-flushed-jsonl-not-the-live-in-memory-conversation)).
   - **Likely answer (combo):** each project orchestrator keeps a short `STATUS.md` in git that the main one reads by default; when the question needs the conversation itself, the main one forks the project chat, gets a short answer, and the fork is thrown away. Only answers travel up.
+- **Remote keyboard for the PC chat (Mihail, 2026-12-03):** the phone sees the PC's Claude Code terminal and types into it, inside our app. The PC chat already runs in tmux ([[projects_spec]]), so: a bridge in the PC app streams the tmux screen to the server and types what it receives; a websocket relay on the server; a terminal view (xterm.js) on the phone. It's a remote keyboard into the PC: Tailscale + token only, and an on/off switch on the PC. Until then, Claude Code's Remote Control does the same in the Claude app.
 - **Own-model agent engine (when the proper server exists, Mihail 2026-11-26):** two ideas for running agents on his own model:
   - **Sleep while waiting:** when an agent calls a tool, save its conversation to the database and free the model; load it again when the tool's result arrives. Lets many agents share one machine. Little gain with Claude, where waiting is already free.
   - **Trim tool results:** clean what a tool returns before the model sees it (strip HTML, keep only needed fields, cut logs to the relevant lines). Saves tokens; matters most with a local model's smaller context.
