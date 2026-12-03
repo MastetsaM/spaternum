@@ -218,7 +218,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 ### B. Server: project files (parallel)
 - [ ] Create from template: copy, fill `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}`, `git init`, `receive.denyCurrentBranch=updateInstead`, first commit. Folder name from the project name, fixed; a name already taken → error
 - [ ] Tree endpoint (skip `.git/`), file endpoint (refuse paths outside the project folder)
-- [ ] PC access to push/pull the repos — **blocked by question 1**
+- [ ] PC access over SSH: a `git` user on the Pi with `git-shell`, the PC's key only, Tailscale only; document the setup in `ops/` ([[2026-12-03-project-git-over-ssh]])
 - [ ] Tests, including `../` paths being refused
 
 ### C. Template and shared file (parallel, no code)
@@ -232,24 +232,20 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 
 ### E. Client: project page (parallel)
 - [ ] Folder tree (tool panel on PC, drawer on phone, Notes pattern), status change, Archive button
-- [ ] `.md` reader and `.pdf` reader — **blocked by question 2** (new dependencies)
+- [ ] `.md` reader (react-markdown) and `.pdf` reader (pdf.js); log both in `installed.md`
 - [ ] Vitest for the tree and file-type rules
 
 ### F. PC: clone and chat (after B's git access)
 - [ ] Clone/pull a project into the PC's projects folder; open it
-- [ ] Chat panel: Claude Code started in the clone — **blocked by question 2** (terminal panel dependencies)
-- [ ] Phone side of the chat — **blocked by question 3**
-- [ ] Archive on the PC deletes the clone — **blocked by question 4**
+- [ ] Chat: open a normal terminal window running Claude Code in the clone, inside a tmux session named after the project (re-attach if it exists)
+- [ ] Phone: "Chat runs on the PC" + **Open Claude** button (Remote Control)
+- [ ] Archive on the PC deletes the clone, unless it has unpushed changes — then warn "push first" and keep it
 
 ### I. Integrate and check (last)
 - [ ] Merge the tracks into `feature/projects`, run all tests, compare against [[projects_spec]]
 - [ ] Merge into `main`, update the Pi, phone and PC; check every acceptance criterion on the devices; write the results in the spec
 
-### Questions before the blocked tasks
-1. How the PC reaches the repos on the Pi: git over SSH (a `git` user on the Pi, Tailscale only) or git over HTTP served by our server with the API token.
-2. New dependencies: a markdown renderer, a PDF viewer, and a terminal for the chat panel.
-3. What the phone shows for the chat, since Remote Control lives in the Claude app, not ours.
-4. Archiving a project whose PC clone has changes not pushed yet.
+Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an external terminal inside tmux, the phone uses Remote Control; unpushed clones are never deleted.
 
 ## Later (ideas and loose ends, not scheduled)
 ### Ideas
@@ -291,6 +287,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
   - Cognition argues the other side: summaries lose implicit decisions; share full history when it matters ([Cognition](https://cognition.ai/blog/dont-build-multi-agents)).
   - Claude Code can **fork** a session (`--resume <id> --fork-session`, `/fork`, `/branch`); the copy has the full chat, the original stays untouched. Reported bug: the CLI fork copies the last saved state, so the newest turns may be missing — check before relying on it ([sessions docs](https://code.claude.com/docs/en/sessions), [issue](https://claudeissues.com/issue/44684-fork-session-forks-last-flushed-jsonl-not-the-live-in-memory-conversation)).
   - **Likely answer (combo):** each project orchestrator keeps a short `STATUS.md` in git that the main one reads by default; when the question needs the conversation itself, the main one forks the project chat, gets a short answer, and the fork is thrown away. Only answers travel up.
+- **Remote keyboard for the PC chat (Mihail, 2026-12-03):** the phone sees the PC's Claude Code terminal and types into it, inside our app. The PC chat already runs in tmux ([[projects_spec]]), so: a bridge in the PC app streams the tmux screen to the server and types what it receives; a websocket relay on the server; a terminal view (xterm.js) on the phone. It's a remote keyboard into the PC: Tailscale + token only, and an on/off switch on the PC. Until then, Claude Code's Remote Control does the same in the Claude app.
 - **Own-model agent engine (when the proper server exists, Mihail 2026-11-26):** two ideas for running agents on his own model:
   - **Sleep while waiting:** when an agent calls a tool, save its conversation to the database and free the model; load it again when the tool's result arrives. Lets many agents share one machine. Little gain with Claude, where waiting is already free.
   - **Trim tool results:** clean what a tool returns before the model sees it (strip HTML, keep only needed fields, cut logs to the relevant lines). Saves tokens; matters most with a local model's smaller context.
