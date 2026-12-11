@@ -11,6 +11,7 @@ from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 
 from spaternum import archive, calendar, config, db, events, logs, notes, projects
+from spaternum.projects import files as project_files
 from spaternum.auth import require_token
 
 log = logging.getLogger("spaternum")
@@ -34,6 +35,7 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
             settings.database_url.split("@")[-1],  # host/db only, no password
         )
         app.state.pool = db.open_pool(settings.database_url)
+        project_files.install_template(settings.data_dir)
         yield
         app.state.pool.close()
 
