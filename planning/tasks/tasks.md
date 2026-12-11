@@ -235,9 +235,11 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [x] Vitest for the display rules (status labels, dates, errors); 179 client tests pass (2026-12-11)
 
 ### E. Client: project page (parallel)
-- [ ] Folder tree (tool panel on PC, drawer on phone, Notes pattern), status change, Archive button
-- [ ] `.md` reader (react-markdown) and `.pdf` reader (pdf.js); log both in `installed.md`
-- [ ] Vitest for the tree and file-type rules
+- [x] Project page `/projects/:id` (`screens/ProjectScreen.tsx`): file tree in the tool panel (folders first, files that don't open shown greyed), status buttons, Archive with an inline confirmation, "← All projects"; the open file is in the address (`?file=`)
+- [x] `.md` reader (react-markdown 10.1.0) and `.pdf` reader (pdf.js 6.5.438, pages drawn as wide as the reader) in `screens/ProjectReader.tsx`; logged in `installed.md` and [[TECH]]
+- [x] Phone: "Chat runs on the PC" + **Open Claude** (opens `https://claude.ai/code`; whether Android hands that to the Claude app is untested)
+- [x] Vitest for the tree, file-type and path rules; 183 client tests pass, `pnpm build` passes (2026-12-11)
+- [ ] Markdown tables: react-markdown alone shows `| a | b |` tables as plain text; they need **remark-gfm** (another dependency) — **ask Mihail**
 
 ### F. PC: clone and chat (after B's git access)
 - [ ] Clone/pull a project into the PC's projects folder; open it
