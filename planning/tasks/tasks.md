@@ -217,10 +217,12 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [ ] Archive page filter "Projects" on the client — with D or I
 
 ### B. Server: project files (parallel)
-- [ ] Create from template: copy, fill `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}`, `git init`, `receive.denyCurrentBranch=updateInstead`, first commit. Folder name from the project name, fixed; a name already taken → error
-- [ ] Tree endpoint (skip `.git/`), file endpoint (refuse paths outside the project folder)
-- [ ] PC access over SSH: a `git` user on the Pi with `git-shell`, the PC's key only, Tailscale only; document the setup in `ops/` ([[2026-12-03-project-git-over-ssh]])
-- [ ] Tests, including `../` paths being refused
+- [x] Template copied to `files/templates/project/` on start; create copies it, fills `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}`, `git init` (branch `main`, shared group), `receive.denyCurrentBranch=updateInstead`, first commit; a folder already on disk → 409, nothing half-made is left
+- [x] Tree endpoint (skips `.git/`), file endpoint (refuses paths outside the project folder and inside `.git/`)
+- [x] `git` added to the server image (`Dockerfile`). On the dev PC the image only builds with `docker build --network host` — the default Docker network can't reach the internet there; unknown on the Pi
+- [x] SSH setup written in `ops/CONTEXT.md` ([[2026-12-03-project-git-over-ssh]])
+- [ ] **Mihail, on the Pi:** run that setup, and decide who owns the repos (the `api` container runs as root, so the `git` user can't push yet — see `ops/CONTEXT.md`)
+- [x] Tests: create, a push from a clone updating the server's files, leftover folder, tree, file types, paths outside refused; 96 server tests pass (2026-12-11)
 
 ### C. Template and shared file (parallel, no code)
 - [x] Template in `src/server/spaternum/projects/template/`: `CLAUDE.md` with placeholders and the `shared.md` import, `planning/{specs,decisions,risks,tasks}`, a `CONTEXT.md` per folder, `docs/portfolio.md`; no `skills/`, no root `CONTEXT.md` (2026-12-11)

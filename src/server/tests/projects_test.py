@@ -1,11 +1,15 @@
 """planning/specs/projects_spec.md — project rows (track A)."""
 
+import dataclasses
+import subprocess
 import uuid
+from datetime import date
 
 import psycopg
 import pytest
 
 from conftest import TEST_URL
+from spaternum.projects import files
 from spaternum.projects.data import folder_name
 
 
@@ -13,6 +17,16 @@ from spaternum.projects.data import folder_name
 def empty():
     with psycopg.connect(TEST_URL, autocommit=True) as conn:
         conn.execute("TRUNCATE projects")
+
+
+@pytest.fixture(autouse=True)
+def data_dir(client, tmp_path):
+    """Project files go to a temporary DATA_DIR, with the template installed as on start."""
+    settings = client.app.state.settings
+    client.app.state.settings = dataclasses.replace(settings, data_dir=tmp_path)
+    files.install_template(tmp_path)
+    yield tmp_path
+    client.app.state.settings = settings
 
 
 def create(client, name, description=""):
@@ -109,6 +123,79 @@ def test_restore_keeps_the_last_status(client):
     client.post(f"{url}/archive")
     client.post(f"/api/archive/projects/{project['id']}/restore")
     assert client.get(url).json()["status"] == "live"
+
+
+def git(folder, *args):
+    return subprocess.run(["git", *args], cwd=folder, check=True, capture_output=True, text=True).stdout
+
+
+def test_create_makes_a_git_repo_from_the_template(client, data_dir):
+    project = create(client, "Tese Ação", "My thesis")
+    folder = data_dir / "projects" / "tese-acao"
+    claude = (folder / "CLAUDE.md").read_text()
+    assert "# Tese Ação" in claude and "My thesis" in claude
+    assert f"Created {date.today().isoformat()}" in claude
+    assert "{{" not in "".join(p.read_text() for p in folder.rglob("*.md"))
+    assert git(folder, "status", "--porcelain") == ""  # everything committed
+    assert git(folder, "log", "--format=%s") == "Start Tese Ação from the template\n"
+    assert git(folder, "config", "receive.denyCurrentBranch") == "updateInstead\n"
+    assert project["folder"] == "tese-acao"
+
+
+def test_a_push_updates_the_files_on_the_server(client, data_dir, tmp_path_factory):
+    create(client, "Pushed")
+    server = data_dir / "projects" / "pushed"
+    pc = tmp_path_factory.mktemp("pc") / "pushed"
+    subprocess.run(["git", "clone", "--quiet", str(server), str(pc)], check=True)
+    (pc / "docs" / "new.md").write_text("from the PC\n")
+    git(pc, "add", "--all")
+    git(pc, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "new")
+    git(pc, "push", "--quiet", "origin", "main")
+    assert (server / "docs" / "new.md").read_text() == "from the PC\n"
+
+
+def test_create_refuses_a_folder_left_on_disk_and_keeps_no_row(client, data_dir):
+    (data_dir / "projects" / "leftover").mkdir(parents=True)
+    assert client.post("/api/projects", json={"name": "Leftover"}).status_code == 409
+    assert client.get("/api/projects").json() == []
+
+
+def test_tree_lists_files_and_folders_without_git(client):
+    project = create(client, "Tree")
+    tree = client.get(f"/api/projects/{project['id']}/tree").json()
+    paths = [e["path"] for e in tree]
+    assert paths == sorted(paths)
+    assert {"path": "CLAUDE.md", "kind": "file"} in tree
+    assert {"path": "planning/specs", "kind": "folder"} in tree
+    assert {"path": "planning/tasks/tasks.md", "kind": "file"} in tree
+    assert not any(p == ".git" or p.startswith(".git/") for p in paths)
+
+
+def test_file_sends_markdown_and_pdf_with_their_types(client, data_dir):
+    project = create(client, "Reader")
+    (data_dir / "projects" / "reader" / "docs" / "paper.pdf").write_bytes(b"%PDF-1.4 test")
+    url = f"/api/projects/{project['id']}/file"
+    md = client.get(url, params={"path": "planning/tasks/tasks.md"})
+    assert md.status_code == 200
+    assert md.headers["content-type"].startswith("text/markdown")
+    assert "# Tasks — Reader" in md.text
+    pdf = client.get(url, params={"path": "docs/paper.pdf"})
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.content == b"%PDF-1.4 test"
+
+
+@pytest.mark.parametrize("path", ["../reader2/CLAUDE.md", "../../templates/project/CLAUDE.md", "/etc/passwd", ".git/config", "."])
+def test_file_refuses_paths_outside_the_project(client, path):
+    project = create(client, "Inside")
+    response = client.get(f"/api/projects/{project['id']}/file", params={"path": path})
+    assert response.status_code == 400
+
+
+def test_file_missing_or_a_folder_is_404(client):
+    project = create(client, "Missing")
+    url = f"/api/projects/{project['id']}/file"
+    assert client.get(url, params={"path": "nope.md"}).status_code == 404
+    assert client.get(url, params={"path": "planning"}).status_code == 404
 
 
 def test_tree_and_file_need_a_known_project(client):

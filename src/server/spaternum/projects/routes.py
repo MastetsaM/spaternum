@@ -36,7 +36,11 @@ def create(new: NewProject, request: Request, conn: Connection = Depends(get_con
     except data.FolderTaken as e:
         raise HTTPException(409, str(e))
     # If the files can't be made, the error rolls back the row too (one transaction per request).
-    files.create(request.app.state.settings.data_dir, project["folder"], new.name, new.description)
+    try:
+        files.create(request.app.state.settings.data_dir, project["folder"], new.name, new.description)
+    except FileExistsError as e:
+        conn.rollback()
+        raise HTTPException(409, str(e))
     log.info("created project %s (%s)", project["id"], project["folder"])
     return project
 

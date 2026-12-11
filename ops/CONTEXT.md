@@ -17,6 +17,18 @@ Details and reasoning: [[TECH]] (Deployment), [[2026-10-20-deployment-docker-com
 ## Data folders (`DATA_ROOT`)
 `postgres/` (database), `files/` (the server's `/data`; audio in `files/audio/`), `backups/`. Docker does not create them — if the HDD isn't mounted, the containers fail to start instead of writing to the SD card.
 
+## Project repos over SSH (not set up yet)
+Projects live in `files/projects/<folder>/`, one git repo each, created by the server ([[projects_spec]], [[2026-12-03-project-git-over-ssh]]). The PC pushes and pulls them over SSH as a `git` user that can only run git. To do once on the Pi:
+```bash
+sudo useradd --create-home --shell /usr/bin/git-shell git
+sudo -u git mkdir -p ~git/.ssh && sudo -u git chmod 700 ~git/.ssh
+# paste the PC's public key (~/.ssh/id_ed25519.pub) into ~git/.ssh/authorized_keys, mode 600
+sudo -u git ln -s /mnt/hdd/spaternum/files/projects ~git/projects
+sudo -u git ln -s /mnt/hdd/spaternum/files/ai ~git/ai
+```
+- **Open:** the server runs as root in its container, so the repos it creates are owned by root and the `git` user can't push to them. Fix before the first push — either run the `api` container as the `git` user's uid/gid (`user:` in `docker-compose.yml`, and `chown` the existing `files/`), or a shared group. To decide on the Pi.
+- Clone from the PC: `git clone git@raspberrypi:projects/<folder>` (Tailscale name).
+
 ## Restore a backup
 ```bash
 cd ops
