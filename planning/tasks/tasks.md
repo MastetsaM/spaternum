@@ -222,9 +222,10 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [ ] Tests, including `../` paths being refused
 
 ### C. Template and shared file (parallel, no code)
-- [ ] Copy `ClaudeNow/templates/project/` into the server template; add `planning/{specs,decisions,risks,tasks}` and the `CONTEXT.md` per folder; drop `skills/`
-- [ ] Replace vault paths with server ones; strip identity and shared rules from `CLAUDE.md`/`CONTEXT.md`
-- [ ] Write `ai/shared.md` (identity + shared rules) and the `ai/` repo ([[2026-11-26-server-file-layout]])
+- [x] Template in `src/server/spaternum/projects/template/`: `CLAUDE.md` with placeholders and the `shared.md` import, `planning/{specs,decisions,risks,tasks}`, a `CONTEXT.md` per folder, `docs/portfolio.md`; no `skills/`, no root `CONTEXT.md` (2026-12-11)
+- [x] Vault paths replaced (`ai/installed.md`, `ai/about-me/`), knowledge wiki dropped; identity and shared rules moved out
+- [x] `shared.md` written to the local data folder `ops/data/files/ai/` (git-ignored, not in the public repo); copy to the Pi's `files/ai/` with the rest of the `ai/` repo setup
+- [ ] Make `files/ai/` a git repo on the Pi (with `agents/`, `skills/`) — with B's SSH setup
 
 ### D. Client: grid (parallel, against P0's stubs)
 - [ ] Projects section: cards (name, status, client blank, last updated), **New project** form, online only with "needs the server" + Retry like Archive

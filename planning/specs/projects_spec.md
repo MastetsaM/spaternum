@@ -42,7 +42,7 @@ projects
 - **Model behind a slot:** the UI talks to a "chat backend", not to Claude Code directly. Later the backend can be Mihail's own model on a proper server (not the Pi) without changing the UI ([[2026-10-20-ai-claude-code-now]]).
 
 ## Template
-Based on `ClaudeNow/templates/project/`, stored on the server, copied when a project is created:
+Based on `ClaudeNow/templates/project/`. Kept in this repo at `src/server/spaternum/projects/template/`, so it's versioned and ships in the server image; the server copies it into `files/templates/project/` on start, and from there into each new project (Mihail, 2026-12-11):
 ```
 <project>/
   CLAUDE.md
@@ -53,8 +53,10 @@ Based on `ClaudeNow/templates/project/`, stored on the server, copied when a pro
 ```
 Changes from the vault template:
 - `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}` filled in on creation.
-- Vault paths (`wiki/installed.md`, `wiki/about me/`, `@docs/knowledge-wiki.md`) replaced by their server equivalents.
-- Mihail's identity and goals, and the shared rules, move to **one shared file**, `ai/shared.md`, that every chat reads, instead of a copy in each project's `CONTEXT.md` and `CLAUDE.md`. Each `CLAUDE.md` keeps only the project's own rules ([[2026-11-26-server-file-layout]]).
+- Vault paths replaced: the install log becomes `ai/installed.md`, the daily observations `ai/about-me/YYYY-MM-DD.md` (both next to `shared.md`, private); the knowledge wiki import is dropped (the wiki isn't on the server).
+- Mihail's identity and goals, and the shared rules, move to **one shared file**, `ai/shared.md`, that every chat reads, instead of a copy in each project's `CONTEXT.md` and `CLAUDE.md`. Each `CLAUDE.md` keeps only the project's own rules, the workspaces and the planning commands, and imports the shared file with `@../../ai/shared.md` — so on the PC the `ai/` clone sits two folders above each project clone (e.g. `Spaternum/ai/` and `Spaternum/projects/<name>/`) ([[2026-11-26-server-file-layout]]).
+- `shared.md` holds personal details, so it's **never in this public repo**: it lives only in the data folder (`files/ai/`).
+- Empty `specs/` and `decisions/` keep a `.gitkeep`; `tasks/tasks.md` and `risks/risks.md` start with a stub.
 - `skills/` left out until the AI menu is specced.
 
 ## Archive
