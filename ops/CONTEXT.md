@@ -47,7 +47,7 @@ sudo -u git git -C /mnt/hdd/spaternum/files/ai -c user.name=Spaternum -c user.em
 # 6. Update and restart the server
 ./update.sh
 ```
-Check from the PC: `ssh git@raspberrypi` should answer that interactive git shell is not enabled and close — that's right. Then **Open chat** on a project clones it into `~/Documents/Spaternum/projects/<folder>/`.
+Check from the PC, **before the first Open chat**: `ssh git@raspberrypi.<tailnet>.ts.net` (the same host name as the app's server address), answer `yes` to trust the Pi's key, and it should say interactive git shell is not enabled and close — that's right. The app clones without a terminal, so it can't answer that first question itself. Then **Open chat** on a project clones it into `~/Documents/Spaternum/projects/<folder>/`.
 - If the Pi's `/etc/ssh/sshd_config` has an `AllowUsers` line, add `git` to it and `sudo systemctl restart ssh`.
 - The app clones from the server address's host name, e.g. `git@raspberrypi.<tailnet>.ts.net:projects/<folder>`.
 
