@@ -355,6 +355,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .markdown pre { background: var(--panel); padding: 8px; border-radius: 6px; overflow-x: auto; }
 .markdown code { font-size: 13px; }
 .markdown img { max-width: 100%; }
+.markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
+.markdown th, .markdown td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
 .pdf-pages canvas { display: block; width: 100%; margin-bottom: 8px; border: 1px solid var(--line); }
 
 /* ---- Recordings (inside notes; the vn- names are from the old Voice notes tool) ---- */

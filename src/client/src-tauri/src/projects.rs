@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// The terminal the chat opens in.
-const TERMINAL: &str = "kitty";
+const TERMINAL: &str = "alacritty"; // Mihail's terminal (2026-12-11)
 
 fn base() -> Result<PathBuf, String> {
     let home = std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?;
@@ -81,8 +81,8 @@ pub fn project_open_chat(host: String, folder: String) -> Result<(), String> {
     let tmux = ["tmux", "new-session", "-A", "-s", &session, "claude"];
     let mut command = Command::new(TERMINAL);
     match TERMINAL {
-        "kitty" => command.arg("--directory").arg(&dir).args(tmux),
-        _ => command.arg("--working-directory").arg(&dir).arg("-e").args(tmux), // alacritty
+        "alacritty" => command.arg("--working-directory").arg(&dir).arg("-e").args(tmux),
+        _ => command.arg("--directory").arg(&dir).args(tmux), // kitty
     };
     command
         .stdin(Stdio::null())
