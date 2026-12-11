@@ -1,3 +1,5 @@
+mod projects;
+
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -9,7 +11,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            projects::project_clone_state,
+            projects::project_open_chat,
+            projects::project_remove_clone,
+            projects::project_prune_clones
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -6,6 +6,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { loadSettings } from "../api/settings";
 import { Layout } from "../layout/Layout";
+import { RECORDS_HERE } from "../notes/recordings/uploads";
+import { pruneClones } from "../projects/pc";
 import { createProject, errorMessage, formatDate, listProjects, statusLabel, type Project } from "../projects/projects";
 
 export function ProjectsScreen() {
@@ -15,13 +17,19 @@ export function ProjectsScreen() {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0); // Retry bumps it to load again
   const [adding, setAdding] = useState(false);
+  const [unpushed, setUnpushed] = useState<string[]>([]); // PC: clones of archived projects kept
 
   useEffect(() => {
     let current = true;
     setProjects(null);
     setError("");
     listProjects(settings).then(
-      (list) => current && setProjects(list),
+      (list) => {
+        if (!current) return;
+        setProjects(list);
+        // PC: clones of projects archived elsewhere (e.g. on the phone) go, unless they have unpushed changes
+        if (!RECORDS_HERE) pruneClones(list.map((p) => p.folder)).then(setUnpushed, () => {});
+      },
       (e) => current && setError(errorMessage(e)),
     );
     return () => {
@@ -43,6 +51,12 @@ export function ProjectsScreen() {
       {error && (
         <p className="error">
           {error} <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+        </p>
+      )}
+      {unpushed.length > 0 && (
+        <p className="error">
+          Archived, but kept on this PC because of changes not pushed: {unpushed.join(", ")}. Push them, and
+          they'll be removed next time.
         </p>
       )}
       {projects === null && !error && <p className="muted">Loading…</p>}
