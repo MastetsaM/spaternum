@@ -1,9 +1,10 @@
-// The reader on the project page: markdown rendered (react-markdown), PDF drawn page by page
+// The reader on the project page: markdown rendered (react-markdown, with remark-gfm for tables), PDF drawn page by page
 // (pdf.js — Android's webview can't show PDFs by itself). projects_spec.md, Project page.
 
 import * as pdfjs from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { loadSettings } from "../api/settings";
 import { fileKind, readFile } from "../projects/files";
 import { errorMessage } from "../projects/projects";
@@ -44,7 +45,7 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
       {kind && !error && text === null && pdf === null && <p className="muted">Loading…</p>}
       {text !== null && (
         <div className="markdown">
-          <Markdown>{text}</Markdown>
+          <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
         </div>
       )}
       {pdf && <PdfPages data={pdf} />}
