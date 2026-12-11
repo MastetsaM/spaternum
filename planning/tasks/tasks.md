@@ -221,7 +221,8 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [x] Tree endpoint (skips `.git/`), file endpoint (refuses paths outside the project folder and inside `.git/`)
 - [x] `git` added to the server image (`Dockerfile`). On the dev PC the image only builds with `docker build --network host` — the default Docker network can't reach the internet there; unknown on the Pi
 - [x] SSH setup written in `ops/CONTEXT.md` ([[2026-12-03-project-git-over-ssh]])
-- [ ] **Mihail, on the Pi:** run that setup, and decide who owns the repos (the `api` container runs as root, so the `git` user can't push yet — see `ops/CONTEXT.md`)
+- [x] Who owns the repos: the `api` container runs as the `git` user (`API_UID`/`API_GID` in `ops/.env`; root when unset) — Mihail, 2026-12-11
+- [ ] **Mihail, on the Pi:** the setup in `ops/CONTEXT.md` (git user, key, owner of `files/`, `.env`, `ai/` repo with `shared.md`, `./update.sh`)
 - [x] Tests: create, a push from a clone updating the server's files, leftover folder, tree, file types, paths outside refused; 96 server tests pass (2026-12-11)
 
 ### C. Template and shared file (parallel, no code)
