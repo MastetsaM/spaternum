@@ -20,6 +20,8 @@ __pycache__/
 
 # Local Claude instructions (personal paths, not for the public repo)
 CLAUDE.md
+# …except the project template's, which is generic
+!src/server/spaternum/projects/template/CLAUDE.md
 
 # Claude Code agent worktrees
 .claude/
