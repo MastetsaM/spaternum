@@ -34,6 +34,9 @@ services:
   api:
     build: ../src/server
     image: spaternum-api
+    # Pi: runs as the `git` user, so SSH pushes can update the project repos it creates (ops/CONTEXT.md).
+    # Not set (e.g. on the dev PC): root, as before.
+    user: "${API_UID:-0}:${API_GID:-0}"
     environment:
       DATABASE_URL: postgresql://spaternum:${POSTGRES_PASSWORD}@db:5432/spaternum
       API_TOKEN: ${API_TOKEN:-}

@@ -14,7 +14,7 @@ The PC pushes and pulls project repos on the server over **SSH**, as a `git` use
 
 ## Consequences
 - Easier: nothing to build; clones are plain `git clone git@<pi>:projects/<name>`.
-- Harder: one more user and key to set up on the Pi (and again on the home server). The repos must be owned by that user or its group so pushes can update the checked-out files ([[2026-11-26-server-file-layout]]).
+- Harder: one more user and key to set up on the Pi (and again on the home server). The repos must be owned by that user so pushes can update the checked-out files: the `api` container runs as the `git` user (decided 2026-12-11; setup in `ops/CONTEXT.md`) ([[2026-11-26-server-file-layout]]).
 
 ## Related
 [[projects_spec]] · [[2026-11-26-project-files-on-server]] · [[2026-11-26-server-file-layout]] · [[2026-10-20-auth-tailscale-api-token]]
