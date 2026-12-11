@@ -15,14 +15,35 @@ projects
   name         text
   description  text
   status       text        -- active | paused | live | done
+  folder       text UNIQUE -- folder name under files/projects/, set at creation, never changed
   client_id    uuid NULL   -- empty until the Clients module exists; no foreign key ([[2026-10-20-architecture-modular-monolith]])
   created_at, updated_at   timestamptz
   archived_at  timestamptz NULL   -- NULL = not archived
 ```
 - **Statuses:** active, paused, **live** (done, but still being added to), done. Archived is not a status but `archived_at`, like every other module, so a project keeps its last status when restored.
+- **Folder name:** made from the name at creation — accents dropped, lower case, every run of characters other than `a–z` and `0–9` becomes one `-`, no `-` at either end (`"Kinodylo Whop!"` → `kinodylo-whop`, `"Tese Ação"` → `tese-acao`). A name that gives an empty folder name, or one already used by any project (archived included), is refused. Stored in `folder` because a rename doesn't move it (P0, 2026-12-11).
 - **Files** live on the server, one folder per project, named after the project at creation (a later rename doesn't move it) ([[2026-11-26-project-files-on-server]]). The database holds the project row, not the files.
 - **Each project folder is a git repo** on the server; the PC clones it and pushes/pulls (decided 2026-11-26). The phone reads the server's copy of the default branch.
 - **PC ↔ server git: over SSH**, as a `git` user on the Pi that can only run git (`git-shell`), reachable over Tailscale only ([[2026-12-03-project-git-over-ssh]]).
+
+## API (P0 contract, 2026-12-11)
+All under `/api/projects`, token required, **online only** — no sync, the server creates the ids.
+
+| Call | Does | Answers |
+|---|---|---|
+| `GET /api/projects` | non-archived projects, last updated first | `[Project]` |
+| `POST /api/projects` `{name, description}` | creates the row, then the folder from the template | `201 Project`; `409` folder name empty or taken; `422` blank name |
+| `GET /api/projects/{id}` | one project | `Project`; `404` unknown or archived |
+| `PATCH /api/projects/{id}` `{name?, description?, status?}` | changes only the fields sent; `updated_at` = now | `Project`; `404`; `422` blank name or unknown status |
+| `POST /api/projects/{id}/archive` | sets `archived_at` | `{status: "archived"}`; `404` unknown or already archived |
+| `GET /api/projects/{id}/tree` | every file and folder, `.git/` left out, sorted by path | `[{path, kind}]`, `kind` = `file` or `folder`, `path` relative with `/`; `404` |
+| `GET /api/projects/{id}/file?path=` | one file's raw bytes; `.md` as `text/markdown`, `.pdf` as `application/pdf`, others `application/octet-stream` | bytes; `404` no such file; `400` path outside the project folder |
+
+`Project` = `{id, name, description, status, folder, client_id, created_at, updated_at}`.
+
+Restore goes through the Archive page: the archive module lists archived projects as type **`project`** (`items` = 0) and restores them with `POST /api/archive/projects/{id}/restore` ([[archive_spec]]).
+
+Who builds what: rows and archive in track A; folder creation, tree and file in track B (P0 ships them as stubs: creation does nothing on disk, tree answers `[]`, file answers `404`).
 
 ## Grid
 - One card per non-archived project: name, status, client (blank for now), last updated.
@@ -31,18 +52,18 @@ projects
 
 ## Project page
 - **Folder tree** of the project's files (tool panel on the PC, drawer on the phone — same pattern as Notes folders).
-- **Reader:** `.md` rendered (**react-markdown**), `.pdf` shown inline (**pdf.js** — Android's webview can't show PDFs by itself). Other files are listed but don't open. Both libraries approved by Mihail, 2026-12-03.
+- **Reader:** `.md` rendered (**react-markdown**, with **remark-gfm** for tables), `.pdf` shown inline (**pdf.js** — Android's webview can't show PDFs by itself). Other files are listed but don't open. Both libraries approved by Mihail, 2026-12-03.
 - **Chat:** see below.
 - **Status** can be changed from the page.
 
 ## Chat
-- **Runs on the PC:** Claude Code started in the project's working copy, so it sees the project's files and `CLAUDE.md`. For now it opens in a **normal terminal window** next to the app, inside a **tmux** session named after the project (opening it again re-attaches). A chat panel inside the app (xterm.js) comes later (Mihail, 2026-12-03).
+- **Runs on the PC:** Claude Code started in the project's working copy, so it sees the project's files and `CLAUDE.md`. For now it opens in a **normal terminal window** (alacritty) next to the app, inside a **tmux** session named after the project (`spaternum-<folder>`; opening it again re-attaches). The PC keeps clones in `~/Documents/Spaternum/projects/<folder>/` and the AI library in `~/Documents/Spaternum/ai/`, cloned from `git@<server host>:…` on first open and pulled when clean. A chat panel inside the app (xterm.js) comes later (Mihail, 2026-12-03).
 - **Phone = remote:** the phone reaches the PC's session through **Claude Code's own Remote Control** (decided 2026-11-26), in the Claude app. The phone's project page shows "Chat runs on the PC" and an **Open Claude** button. Works only while the PC is on.
 - **Later — our own remote keyboard:** because the chat runs in tmux, the PC app can later stream the terminal to the phone through the server and type what the phone sends (a terminal view on the phone, an on/off switch on the PC, Tailscale + token only). A separate step after Projects works ([[tasks]], Ideas).
 - **Model behind a slot:** the UI talks to a "chat backend", not to Claude Code directly. Later the backend can be Mihail's own model on a proper server (not the Pi) without changing the UI ([[2026-10-20-ai-claude-code-now]]).
 
 ## Template
-Based on `ClaudeNow/templates/project/`, stored on the server, copied when a project is created:
+Based on `ClaudeNow/templates/project/`. Kept in this repo at `src/server/spaternum/projects/template/`, so it's versioned and ships in the server image; the server copies it into `files/templates/project/` on start, and from there into each new project (Mihail, 2026-12-11):
 ```
 <project>/
   CLAUDE.md
@@ -53,13 +74,15 @@ Based on `ClaudeNow/templates/project/`, stored on the server, copied when a pro
 ```
 Changes from the vault template:
 - `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}` filled in on creation.
-- Vault paths (`wiki/installed.md`, `wiki/about me/`, `@docs/knowledge-wiki.md`) replaced by their server equivalents.
-- Mihail's identity and goals, and the shared rules, move to **one shared file**, `ai/shared.md`, that every chat reads, instead of a copy in each project's `CONTEXT.md` and `CLAUDE.md`. Each `CLAUDE.md` keeps only the project's own rules ([[2026-11-26-server-file-layout]]).
+- Vault paths replaced: the install log becomes `ai/installed.md`, the daily observations `ai/about-me/YYYY-MM-DD.md` (both next to `shared.md`, private); the knowledge wiki import is dropped (the wiki isn't on the server).
+- Mihail's identity and goals, and the shared rules, move to **one shared file**, `ai/shared.md`, that every chat reads, instead of a copy in each project's `CONTEXT.md` and `CLAUDE.md`. Each `CLAUDE.md` keeps only the project's own rules, the workspaces and the planning commands, and imports the shared file with `@../../ai/shared.md` — so on the PC the `ai/` clone sits two folders above each project clone (e.g. `Spaternum/ai/` and `Spaternum/projects/<name>/`) ([[2026-11-26-server-file-layout]]).
+- `shared.md` holds personal details, so it's **never in this public repo**: it lives only in the data folder (`files/ai/`).
+- Empty `specs/` and `decisions/` keep a `.gitkeep`; `tasks/tasks.md` and `risks/risks.md` start with a stub.
 - `skills/` left out until the AI menu is specced.
 
 ## Archive
 - Archiving a project sets `archived_at`. It disappears from the grid on every device, and **the PC deletes its clone**. The server keeps everything. (The phone keeps no copies: online only.)
-- **Unpushed changes:** the PC never deletes a clone that has commits or changes not on the server; it warns "push first" and keeps the clone until they are pushed (Mihail, 2026-12-03).
+- **Unpushed changes:** the PC never deletes a clone that has commits or changes not on the server; it warns "push first" and keeps the clone until they are pushed (Mihail, 2026-12-03). Archiving on the PC is refused until they're pushed; for a project archived on the phone, the PC's Projects grid deletes the clone next time it loads, or lists it as kept.
 - It shows on the shared Archive page and restores from there: `projects` adds `list_archived` and `restore` ([[archive_spec]]).
 
 ## Acceptance criteria (done when…)

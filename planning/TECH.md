@@ -91,6 +91,9 @@ The template may pin slightly different versions; whatever it installs is what g
 | Docker image `pgvector/pgvector` | 0.8.7-pg18 (in use) | Postgres 18 + pgvector |
 | openapi-typescript | 7.13.0 | Generate client types |
 | monaco-editor / @monaco-editor/react | 0.57.0 / 4.7.0 | Code editor module (later phase) |
+| react-markdown | 10.1.0 (installed) | Renders `.md` files in the project reader ([[projects_spec]]). MIT |
+| remark-gfm | 4.0.1 (installed) | Tables, task lists and strikethrough in the markdown reader. MIT |
+| pdfjs-dist | 6.5.438 (installed) | Draws `.pdf` files in the project reader; Android's webview can't show PDFs by itself. Apache 2.0 |
 | faster-whisper | 1.2.1 | Transcription (phase 2) |
 | @fullcalendar/react | 7.1.3 (installed) | Calendar views: year, month, week, day ([[2026-10-29-calendar-fullcalendar]]). Brings `@fullcalendar/core` and `@full-ui/headless-calendar`; needs `temporal-polyfill` (1.0.6 installed, also used by rrule-temporal code) |
 | rrule-temporal | 2.2.8 (installed) | Expands repeating calendar events (RFC 5545 `RRULE`) on the device |

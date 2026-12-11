@@ -205,44 +205,53 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - **Who touches what:** A, B → `src/server/spaternum/projects/`; C → the template folder; D, E → `src/client/src/projects/` (D: grid, E: project page); F → PC-only client code. Shared files (`main.py`, routes list, archive module list, generated client types) change only in P0 or in I.
 
 ### P0. Contract (first, alone — unblocks everything)
-- [ ] Write the API into [[projects_spec]]: `GET/POST /api/projects`, `PATCH /api/projects/{id}` (name, description, status), `GET /api/projects/{id}/tree`, `GET /api/projects/{id}/file?path=` (raw bytes, `text/markdown` or `application/pdf`), archive/restore through the archive module
-- [ ] Empty `projects` module wired into `main.py` with stub routes returning the agreed shapes; regenerate client types
-- [ ] `DATA_ROOT/files/projects/` and `files/templates/project/` in the compose volume and config
+- [x] API written into [[projects_spec]] (API section), plus the `folder` column and its naming rule (2026-12-11)
+- [x] `projects` module wired into `main.py` and the archive module, stub routes with the agreed shapes; client types regenerated (from the app's schema, no running server needed)
+- [x] `files/projects/` and `files/templates/project/` need no compose or config change: they sit under `DATA_DIR`, already mounted
 
 ### A. Server: projects data (parallel)
-- [ ] Migration: `projects` table as in the spec
-- [ ] List (non-archived, newest update first), create row, change name/description/status; status limited to the four values
-- [ ] `list_archived` / `restore`, added to the archive module's list
-- [ ] Tests
+- [x] Migration `projects/001_projects.sql`: the table as in the spec, plus `folder` (unique) and a status check
+- [x] List (non-archived, last updated first), create row (folder name from the name, accents dropped; empty or taken → 409), change name/description/status
+- [x] `list_archived` / `restore` (type `project`), in the archive module's list
+- [x] Tests: `tests/projects_test.py`, 14 tests; 85 server tests in total pass (2026-12-11)
+- [x] Archive page filter "Projects" and the type label on the client (with D)
 
 ### B. Server: project files (parallel)
-- [ ] Create from template: copy, fill `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}`, `git init`, `receive.denyCurrentBranch=updateInstead`, first commit. Folder name from the project name, fixed; a name already taken → error
-- [ ] Tree endpoint (skip `.git/`), file endpoint (refuse paths outside the project folder)
-- [ ] PC access over SSH: a `git` user on the Pi with `git-shell`, the PC's key only, Tailscale only; document the setup in `ops/` ([[2026-12-03-project-git-over-ssh]])
-- [ ] Tests, including `../` paths being refused
+- [x] Template copied to `files/templates/project/` on start; create copies it, fills `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}`, `git init` (branch `main`, shared group), `receive.denyCurrentBranch=updateInstead`, first commit; a folder already on disk → 409, nothing half-made is left
+- [x] Tree endpoint (skips `.git/`), file endpoint (refuses paths outside the project folder and inside `.git/`)
+- [x] `git` added to the server image (`Dockerfile`). On the dev PC the image only builds with `docker build --network host` — the default Docker network can't reach the internet there; unknown on the Pi
+- [x] SSH setup written in `ops/CONTEXT.md` ([[2026-12-03-project-git-over-ssh]])
+- [ ] **Mihail, on the Pi:** run that setup, and decide who owns the repos (the `api` container runs as root, so the `git` user can't push yet — see `ops/CONTEXT.md`)
+- [x] Tests: create, a push from a clone updating the server's files, leftover folder, tree, file types, paths outside refused; 96 server tests pass (2026-12-11)
 
 ### C. Template and shared file (parallel, no code)
-- [ ] Copy `ClaudeNow/templates/project/` into the server template; add `planning/{specs,decisions,risks,tasks}` and the `CONTEXT.md` per folder; drop `skills/`
-- [ ] Replace vault paths with server ones; strip identity and shared rules from `CLAUDE.md`/`CONTEXT.md`
-- [ ] Write `ai/shared.md` (identity + shared rules) and the `ai/` repo ([[2026-11-26-server-file-layout]])
+- [x] Template in `src/server/spaternum/projects/template/`: `CLAUDE.md` with placeholders and the `shared.md` import, `planning/{specs,decisions,risks,tasks}`, a `CONTEXT.md` per folder, `docs/portfolio.md`; no `skills/`, no root `CONTEXT.md` (2026-12-11)
+- [x] Vault paths replaced (`ai/installed.md`, `ai/about-me/`), knowledge wiki dropped; identity and shared rules moved out
+- [x] `shared.md` written to the local data folder `ops/data/files/ai/` (git-ignored, not in the public repo); copy to the Pi's `files/ai/` with the rest of the `ai/` repo setup
+- [ ] Make `files/ai/` a git repo on the Pi (with `agents/`, `skills/`) — with B's SSH setup
 
 ### D. Client: grid (parallel, against P0's stubs)
-- [ ] Projects section: cards (name, status, client blank, last updated), **New project** form, online only with "needs the server" + Retry like Archive
-- [ ] Vitest for the display rules (status labels, dates)
+- [x] Projects section (`screens/ProjectsScreen.tsx`, `projects/projects.ts`): flat tiles with name, status, client ("No client"), last updated; **New project** inline form → opens the new project; online only with "need the server" + Retry like Archive; the server's reason shown on 409 (e.g. folder taken)
+- [x] Vitest for the display rules (status labels, dates, errors); 179 client tests pass (2026-12-11)
 
 ### E. Client: project page (parallel)
-- [ ] Folder tree (tool panel on PC, drawer on phone, Notes pattern), status change, Archive button
-- [ ] `.md` reader (react-markdown) and `.pdf` reader (pdf.js); log both in `installed.md`
-- [ ] Vitest for the tree and file-type rules
+- [x] Project page `/projects/:id` (`screens/ProjectScreen.tsx`): file tree in the tool panel (folders first, files that don't open shown greyed), status buttons, Archive with an inline confirmation, "← All projects"; the open file is in the address (`?file=`)
+- [x] `.md` reader (react-markdown 10.1.0) and `.pdf` reader (pdf.js 6.5.438, pages drawn as wide as the reader) in `screens/ProjectReader.tsx`; logged in `installed.md` and [[TECH]]
+- [x] Phone: "Chat runs on the PC" + **Open Claude** (opens `https://claude.ai/code`; whether Android hands that to the Claude app is untested)
+- [x] Vitest for the tree, file-type and path rules; 183 client tests pass, `pnpm build` passes (2026-12-11)
+- [x] Markdown tables: **remark-gfm 4.0.1** added (Mihail, 2026-12-11)
 
 ### F. PC: clone and chat (after B's git access)
-- [ ] Clone/pull a project into the PC's projects folder; open it
-- [ ] Chat: open a normal terminal window running Claude Code in the clone, inside a tmux session named after the project (re-attach if it exists)
-- [ ] Phone: "Chat runs on the PC" + **Open Claude** button (Remote Control)
-- [ ] Archive on the PC deletes the clone, unless it has unpushed changes — then warn "push first" and keep it
+- [x] Rust commands in `src-tauri/src/projects.rs`: clone `git@<server host>:projects/<folder>` into `~/Documents/Spaternum/projects/<folder>/` and `git@<host>:ai` into `~/Documents/Spaternum/ai/` when missing; pull when clean; folder and host names checked so they can't point elsewhere; 2 Rust tests
+- [x] **Open chat** (PC): an alacritty window running `tmux new-session -A -s spaternum-<folder> claude` in the clone (re-attaches if open)
+- [x] Phone: "Chat runs on the PC" + **Open Claude** (done in E)
+- [x] Archive on the PC: refused with "push first" if the clone has uncommitted or unpushed changes; otherwise archived and the clone deleted. The grid deletes clones of projects archived elsewhere (e.g. the phone) unless they have unpushed changes, and says which were kept
+- [x] 184 client tests pass (2026-12-11)
+- [x] Terminal: alacritty (Mihail, 2026-12-11)
+- [ ] Check that Claude Code follows the `@../../ai/shared.md` import from a project clone (needs the Pi's SSH setup first)
 
 ### I. Integrate and check (last)
-- [ ] Merge the tracks into `feature/projects`, run all tests, compare against [[projects_spec]]
+- [x] Tracks merged into `feature/projects`; 96 server, 184 client and 2 Rust tests pass, build passes; a live run of the server created a project, listed and read its files, refused a path outside it, archived it (2026-12-11). Compared against [[projects_spec]]: criteria 1–4 and 8–9 met in code; 5–7 (chat, phone, archive on devices) need the Pi's SSH setup and the device check
 - [ ] Merge into `main`, update the Pi, phone and PC; check every acceptance criterion on the devices; write the results in the spec
 
 Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an external terminal inside tmux, the phone uses Remote Control; unpushed clones are never deleted.

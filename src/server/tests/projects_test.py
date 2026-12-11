@@ -1,0 +1,204 @@
+"""planning/specs/projects_spec.md — project rows (track A)."""
+
+import dataclasses
+import subprocess
+import uuid
+from datetime import date
+
+import psycopg
+import pytest
+
+from conftest import TEST_URL
+from spaternum.projects import files
+from spaternum.projects.data import folder_name
+
+
+@pytest.fixture(autouse=True)
+def empty():
+    with psycopg.connect(TEST_URL, autocommit=True) as conn:
+        conn.execute("TRUNCATE projects")
+
+
+@pytest.fixture(autouse=True)
+def data_dir(client, tmp_path):
+    """Project files go to a temporary DATA_DIR, with the template installed as on start."""
+    settings = client.app.state.settings
+    client.app.state.settings = dataclasses.replace(settings, data_dir=tmp_path)
+    files.install_template(tmp_path)
+    yield tmp_path
+    client.app.state.settings = settings
+
+
+def create(client, name, description=""):
+    response = client.post("/api/projects", json={"name": name, "description": description})
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+@pytest.mark.parametrize(
+    "name, folder",
+    [
+        ("spaternum", "spaternum"),
+        ("Kinodylo Whop!", "kinodylo-whop"),
+        ("Tese Ação 2", "tese-acao-2"),
+        ("  --IASC--  ", "iasc"),
+        ("!!!", ""),
+    ],
+)
+def test_folder_name(name, folder):
+    assert folder_name(name) == folder
+
+
+def test_create_and_list(client):
+    project = create(client, "Kinodylo Whop", "Whop app")
+    assert project["folder"] == "kinodylo-whop"
+    assert project["status"] == "active"
+    assert project["client_id"] is None
+    assert client.get("/api/projects").json() == [project]
+    assert client.get(f"/api/projects/{project['id']}").json() == project
+
+
+def test_list_is_last_updated_first(client):
+    old, new = create(client, "Old"), create(client, "New")
+    assert [p["name"] for p in client.get("/api/projects").json()] == ["New", "Old"]
+    client.patch(f"/api/projects/{old['id']}", json={"status": "paused"})
+    assert [p["name"] for p in client.get("/api/projects").json()] == ["Old", "New"]
+
+
+def test_create_refuses_blank_name_and_names_without_a_folder(client):
+    assert client.post("/api/projects", json={"name": "   "}).status_code == 422
+    assert client.post("/api/projects", json={"name": "!!!"}).status_code == 409
+
+
+def test_create_refuses_a_folder_already_used_even_by_an_archived_project(client):
+    project = create(client, "Tese")
+    assert client.post("/api/projects", json={"name": "TESE!"}).status_code == 409
+    client.post(f"/api/projects/{project['id']}/archive")
+    assert client.post("/api/projects", json={"name": "tese"}).status_code == 409
+
+
+def test_change_only_sends_fields_and_never_moves_the_folder(client):
+    project = create(client, "First name", "desc")
+    changed = client.patch(f"/api/projects/{project['id']}", json={"name": "Second name"}).json()
+    assert changed["name"] == "Second name"
+    assert changed["description"] == "desc"
+    assert changed["folder"] == "first-name"
+    assert changed["updated_at"] > project["updated_at"]
+    changed = client.patch(f"/api/projects/{project['id']}", json={"status": "live"}).json()
+    assert (changed["name"], changed["status"]) == ("Second name", "live")
+
+
+def test_change_refuses_unknown_status_blank_name_and_unknown_project(client):
+    project = create(client, "P")
+    url = f"/api/projects/{project['id']}"
+    assert client.patch(url, json={"status": "archived"}).status_code == 422
+    assert client.patch(url, json={"name": " "}).status_code == 422
+    assert client.patch(f"/api/projects/{uuid.uuid4()}", json={"status": "done"}).status_code == 404
+
+
+def test_archive_hides_it_and_the_archive_page_restores_it(client):
+    project = create(client, "Archived one")
+    url = f"/api/projects/{project['id']}"
+    assert client.post(f"{url}/archive").json() == {"status": "archived"}
+    assert client.get("/api/projects").json() == []
+    assert client.get(url).status_code == 404
+    assert client.patch(url, json={"status": "done"}).status_code == 404
+    assert client.post(f"{url}/archive").status_code == 404
+
+    archived = client.get("/api/archive?type=project").json()
+    assert [(i["module"], i["type"], i["id"], i["title"]) for i in archived] == [
+        ("projects", "project", project["id"], "Archived one")
+    ]
+    restore = f"/api/archive/projects/{project['id']}/restore"
+    assert client.post(restore).status_code == 200
+    assert client.get("/api/archive?type=project").json() == []
+    assert client.get(url).json()["status"] == "active"
+    assert client.post(restore).status_code == 404
+
+
+def test_restore_keeps_the_last_status(client):
+    project = create(client, "Kept status")
+    url = f"/api/projects/{project['id']}"
+    client.patch(url, json={"status": "live"})
+    client.post(f"{url}/archive")
+    client.post(f"/api/archive/projects/{project['id']}/restore")
+    assert client.get(url).json()["status"] == "live"
+
+
+def git(folder, *args):
+    return subprocess.run(["git", *args], cwd=folder, check=True, capture_output=True, text=True).stdout
+
+
+def test_create_makes_a_git_repo_from_the_template(client, data_dir):
+    project = create(client, "Tese Ação", "My thesis")
+    folder = data_dir / "projects" / "tese-acao"
+    claude = (folder / "CLAUDE.md").read_text()
+    assert "# Tese Ação" in claude and "My thesis" in claude
+    assert f"Created {date.today().isoformat()}" in claude
+    assert "{{" not in "".join(p.read_text() for p in folder.rglob("*.md"))
+    assert git(folder, "status", "--porcelain") == ""  # everything committed
+    assert git(folder, "log", "--format=%s") == "Start Tese Ação from the template\n"
+    assert git(folder, "config", "receive.denyCurrentBranch") == "updateInstead\n"
+    assert project["folder"] == "tese-acao"
+
+
+def test_a_push_updates_the_files_on_the_server(client, data_dir, tmp_path_factory):
+    create(client, "Pushed")
+    server = data_dir / "projects" / "pushed"
+    pc = tmp_path_factory.mktemp("pc") / "pushed"
+    subprocess.run(["git", "clone", "--quiet", str(server), str(pc)], check=True)
+    (pc / "docs" / "new.md").write_text("from the PC\n")
+    git(pc, "add", "--all")
+    git(pc, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "new")
+    git(pc, "push", "--quiet", "origin", "main")
+    assert (server / "docs" / "new.md").read_text() == "from the PC\n"
+
+
+def test_create_refuses_a_folder_left_on_disk_and_keeps_no_row(client, data_dir):
+    (data_dir / "projects" / "leftover").mkdir(parents=True)
+    assert client.post("/api/projects", json={"name": "Leftover"}).status_code == 409
+    assert client.get("/api/projects").json() == []
+
+
+def test_tree_lists_files_and_folders_without_git(client):
+    project = create(client, "Tree")
+    tree = client.get(f"/api/projects/{project['id']}/tree").json()
+    paths = [e["path"] for e in tree]
+    assert paths == sorted(paths)
+    assert {"path": "CLAUDE.md", "kind": "file"} in tree
+    assert {"path": "planning/specs", "kind": "folder"} in tree
+    assert {"path": "planning/tasks/tasks.md", "kind": "file"} in tree
+    assert not any(p == ".git" or p.startswith(".git/") for p in paths)
+
+
+def test_file_sends_markdown_and_pdf_with_their_types(client, data_dir):
+    project = create(client, "Reader")
+    (data_dir / "projects" / "reader" / "docs" / "paper.pdf").write_bytes(b"%PDF-1.4 test")
+    url = f"/api/projects/{project['id']}/file"
+    md = client.get(url, params={"path": "planning/tasks/tasks.md"})
+    assert md.status_code == 200
+    assert md.headers["content-type"].startswith("text/markdown")
+    assert "# Tasks — Reader" in md.text
+    pdf = client.get(url, params={"path": "docs/paper.pdf"})
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.content == b"%PDF-1.4 test"
+
+
+@pytest.mark.parametrize("path", ["../reader2/CLAUDE.md", "../../templates/project/CLAUDE.md", "/etc/passwd", ".git/config", "."])
+def test_file_refuses_paths_outside_the_project(client, path):
+    project = create(client, "Inside")
+    response = client.get(f"/api/projects/{project['id']}/file", params={"path": path})
+    assert response.status_code == 400
+
+
+def test_file_missing_or_a_folder_is_404(client):
+    project = create(client, "Missing")
+    url = f"/api/projects/{project['id']}/file"
+    assert client.get(url, params={"path": "nope.md"}).status_code == 404
+    assert client.get(url, params={"path": "planning"}).status_code == 404
+
+
+def test_tree_and_file_need_a_known_project(client):
+    unknown = uuid.uuid4()
+    assert client.get(f"/api/projects/{unknown}/tree").status_code == 404
+    assert client.get(f"/api/projects/{unknown}/file?path=CLAUDE.md").status_code == 404

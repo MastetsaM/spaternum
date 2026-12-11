@@ -319,6 +319,46 @@ button.danger { color: var(--error); border-color: var(--error); }
 .archive-list .muted { font-size: 13px; }
 .archive-list button { flex-shrink: 0; }
 
+/* ---- Projects (projects_spec.md) ---- */
+
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.project-form { display: flex; flex-direction: column; gap: 8px; max-width: 480px; margin-bottom: 12px; }
+.project-form .new-buttons { margin-bottom: 0; }
+.project-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+}
+/* Flat tiles: a thin line, no shadow (ui-design_spec.md) */
+.project-grid a {
+  display: block;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.project-grid a:hover { border-color: var(--accent); }
+.project-grid .muted { font-size: 13px; }
+.project-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; }
+
+.project-title { font-size: 17px; margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-chat { margin: 0 0 12px; }
+.project-archive { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.folder-tree a { cursor: pointer; }
+.reader { border-top: 1px solid var(--line); padding-top: 12px; }
+.reader-path { font-size: 13px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.markdown { line-height: 1.5; overflow-wrap: anywhere; }
+.markdown pre { background: var(--panel); padding: 8px; border-radius: 6px; overflow-x: auto; }
+.markdown code { font-size: 13px; }
+.markdown img { max-width: 100%; }
+.markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
+.markdown th, .markdown td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.pdf-pages canvas { display: block; width: 100%; margin-bottom: 8px; border: 1px solid var(--line); }
+
 /* ---- Recordings (inside notes; the vn- names are from the old Voice notes tool) ---- */
 
 .vn-start, .vn-stop { display: inline-flex; align-items: center; gap: 6px; }

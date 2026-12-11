@@ -8,9 +8,10 @@ import { useStatus } from "./sync/status";
 import {
   ClientsScreen,
   HomeScreen,
-  ProjectsScreen,
   ToolsScreen,
 } from "./screens/Placeholders";
+import { ProjectsScreen } from "./screens/ProjectsScreen";
+import { ProjectScreen } from "./screens/ProjectScreen";
 import { NotesScreen } from "./screens/NotesScreen";
 import { CalendarScreen } from "./screens/CalendarScreen";
 import { ArchiveScreen } from "./screens/ArchiveScreen";
@@ -39,6 +40,7 @@ const router = createHashRouter([
   { path: "/tools/archive", element: connected(<ArchiveScreen />) },
   { path: "/clients", element: connected(<ClientsScreen />) },
   { path: "/projects", element: connected(<ProjectsScreen />) },
+  { path: "/projects/:projectId", element: connected(<ProjectScreen />) },
   { path: "/settings", element: <SettingsScreen /> },
   { path: "*", element: <Navigate to="/home" replace /> },
 ]);
