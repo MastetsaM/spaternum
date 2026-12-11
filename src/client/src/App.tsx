@@ -8,9 +8,9 @@ import { useStatus } from "./sync/status";
 import {
   ClientsScreen,
   HomeScreen,
-  ProjectsScreen,
   ToolsScreen,
 } from "./screens/Placeholders";
+import { ProjectsScreen } from "./screens/ProjectsScreen";
 import { NotesScreen } from "./screens/NotesScreen";
 import { CalendarScreen } from "./screens/CalendarScreen";
 import { ArchiveScreen } from "./screens/ArchiveScreen";

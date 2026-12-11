@@ -214,7 +214,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [x] List (non-archived, last updated first), create row (folder name from the name, accents dropped; empty or taken → 409), change name/description/status
 - [x] `list_archived` / `restore` (type `project`), in the archive module's list
 - [x] Tests: `tests/projects_test.py`, 14 tests; 85 server tests in total pass (2026-12-11)
-- [ ] Archive page filter "Projects" on the client — with D or I
+- [x] Archive page filter "Projects" and the type label on the client (with D)
 
 ### B. Server: project files (parallel)
 - [x] Template copied to `files/templates/project/` on start; create copies it, fills `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}`, `git init` (branch `main`, shared group), `receive.denyCurrentBranch=updateInstead`, first commit; a folder already on disk → 409, nothing half-made is left
@@ -231,8 +231,8 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [ ] Make `files/ai/` a git repo on the Pi (with `agents/`, `skills/`) — with B's SSH setup
 
 ### D. Client: grid (parallel, against P0's stubs)
-- [ ] Projects section: cards (name, status, client blank, last updated), **New project** form, online only with "needs the server" + Retry like Archive
-- [ ] Vitest for the display rules (status labels, dates)
+- [x] Projects section (`screens/ProjectsScreen.tsx`, `projects/projects.ts`): flat tiles with name, status, client ("No client"), last updated; **New project** inline form → opens the new project; online only with "need the server" + Retry like Archive; the server's reason shown on 409 (e.g. folder taken)
+- [x] Vitest for the display rules (status labels, dates, errors); 179 client tests pass (2026-12-11)
 
 ### E. Client: project page (parallel)
 - [ ] Folder tree (tool panel on PC, drawer on phone, Notes pattern), status change, Archive button

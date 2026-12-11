@@ -32,6 +32,7 @@ describe("archive display", () => {
     expect(itemKind(item({ type: "recording" }))).toBe("Recording");
     expect(itemKind(item({ type: "folder", items: 1 }))).toBe("Folder · 1 item");
     expect(itemKind(item({ type: "folder", items: 50 }))).toBe("Folder · 50 items");
+    expect(itemKind(item({ module: "projects", type: "project" }))).toBe("Project");
     expect(typeLabel("task")).toBe("task"); // a future module still shows something
   });
 
@@ -43,7 +44,7 @@ describe("archive display", () => {
   });
 
   it("offers All plus one filter per server type", () => {
-    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series"]);
+    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project"]);
   });
 
   it("explains failures", () => {
