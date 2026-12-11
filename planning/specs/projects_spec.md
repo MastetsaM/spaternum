@@ -57,7 +57,7 @@ Who builds what: rows and archive in track A; folder creation, tree and file in 
 - **Status** can be changed from the page.
 
 ## Chat
-- **Runs on the PC:** Claude Code started in the project's working copy, so it sees the project's files and `CLAUDE.md`. For now it opens in a **normal terminal window** next to the app, inside a **tmux** session named after the project (opening it again re-attaches). A chat panel inside the app (xterm.js) comes later (Mihail, 2026-12-03).
+- **Runs on the PC:** Claude Code started in the project's working copy, so it sees the project's files and `CLAUDE.md`. For now it opens in a **normal terminal window** (kitty) next to the app, inside a **tmux** session named after the project (`spaternum-<folder>`; opening it again re-attaches). The PC keeps clones in `~/Documents/Spaternum/projects/<folder>/` and the AI library in `~/Documents/Spaternum/ai/`, cloned from `git@<server host>:…` on first open and pulled when clean. A chat panel inside the app (xterm.js) comes later (Mihail, 2026-12-03).
 - **Phone = remote:** the phone reaches the PC's session through **Claude Code's own Remote Control** (decided 2026-11-26), in the Claude app. The phone's project page shows "Chat runs on the PC" and an **Open Claude** button. Works only while the PC is on.
 - **Later — our own remote keyboard:** because the chat runs in tmux, the PC app can later stream the terminal to the phone through the server and type what the phone sends (a terminal view on the phone, an on/off switch on the PC, Tailscale + token only). A separate step after Projects works ([[tasks]], Ideas).
 - **Model behind a slot:** the UI talks to a "chat backend", not to Claude Code directly. Later the backend can be Mihail's own model on a proper server (not the Pi) without changing the UI ([[2026-10-20-ai-claude-code-now]]).
@@ -82,7 +82,7 @@ Changes from the vault template:
 
 ## Archive
 - Archiving a project sets `archived_at`. It disappears from the grid on every device, and **the PC deletes its clone**. The server keeps everything. (The phone keeps no copies: online only.)
-- **Unpushed changes:** the PC never deletes a clone that has commits or changes not on the server; it warns "push first" and keeps the clone until they are pushed (Mihail, 2026-12-03).
+- **Unpushed changes:** the PC never deletes a clone that has commits or changes not on the server; it warns "push first" and keeps the clone until they are pushed (Mihail, 2026-12-03). Archiving on the PC is refused until they're pushed; for a project archived on the phone, the PC's Projects grid deletes the clone next time it loads, or lists it as kept.
 - It shows on the shared Archive page and restores from there: `projects` adds `list_archived` and `restore` ([[archive_spec]]).
 
 ## Acceptance criteria (done when…)

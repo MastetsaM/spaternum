@@ -242,10 +242,13 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [ ] Markdown tables: react-markdown alone shows `| a | b |` tables as plain text; they need **remark-gfm** (another dependency) — **ask Mihail**
 
 ### F. PC: clone and chat (after B's git access)
-- [ ] Clone/pull a project into the PC's projects folder; open it
-- [ ] Chat: open a normal terminal window running Claude Code in the clone, inside a tmux session named after the project (re-attach if it exists)
-- [ ] Phone: "Chat runs on the PC" + **Open Claude** button (Remote Control)
-- [ ] Archive on the PC deletes the clone, unless it has unpushed changes — then warn "push first" and keep it
+- [x] Rust commands in `src-tauri/src/projects.rs`: clone `git@<server host>:projects/<folder>` into `~/Documents/Spaternum/projects/<folder>/` and `git@<host>:ai` into `~/Documents/Spaternum/ai/` when missing; pull when clean; folder and host names checked so they can't point elsewhere; 2 Rust tests
+- [x] **Open chat** (PC): a kitty window running `tmux new-session -A -s spaternum-<folder> claude` in the clone (re-attaches if open)
+- [x] Phone: "Chat runs on the PC" + **Open Claude** (done in E)
+- [x] Archive on the PC: refused with "push first" if the clone has uncommitted or unpushed changes; otherwise archived and the clone deleted. The grid deletes clones of projects archived elsewhere (e.g. the phone) unless they have unpushed changes, and says which were kept
+- [x] 184 client tests pass (2026-12-11)
+- [ ] **Mihail:** which terminal — kitty or alacritty (both installed; kitty for now, one line in `projects.rs`)
+- [ ] Check that Claude Code follows the `@../../ai/shared.md` import from a project clone (needs the Pi's SSH setup first)
 
 ### I. Integrate and check (last)
 - [ ] Merge the tracks into `feature/projects`, run all tests, compare against [[projects_spec]]

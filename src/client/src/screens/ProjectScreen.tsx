@@ -20,6 +20,7 @@ import {
   type TreeEntry,
 } from "../projects/projects";
 import { call } from "../api/client";
+import { cloneState, openChat, removeClone } from "../projects/pc";
 import { ProjectReader } from "./ProjectReader";
 
 const ON_PHONE = RECORDS_HERE; // Android = the phone; the chat runs on the PC
@@ -70,7 +71,15 @@ export function ProjectScreen() {
   async function archive() {
     setBusy(true);
     try {
+      // The PC never deletes a clone with unpushed changes, so it isn't archived until they're pushed
+      if (!ON_PHONE && (await cloneState(project!.folder)) === "unpushed") {
+        setError(`This PC has changes in "${project!.name}" that aren't on the server. Push them first.`);
+        setConfirmArchive(false);
+        setBusy(false);
+        return;
+      }
       await archiveProject(settings, projectId);
+      if (!ON_PHONE) await removeClone(project!.folder);
       navigate("/projects", { replace: true });
     } catch (e) {
       setError(errorMessage(e));
@@ -114,7 +123,7 @@ export function ProjectScreen() {
             ))}
           </div>
 
-          <ProjectChat />
+          <ProjectChat project={project} />
 
           {file ? (
             <ProjectReader projectId={projectId} path={file} />
@@ -146,9 +155,28 @@ export function ProjectScreen() {
   );
 }
 
-/** The chat runs on the PC; the phone reaches it through Claude Code's Remote Control. */
-function ProjectChat() {
-  if (!ON_PHONE) return null; // the PC's Open chat comes with track F
+/**
+ * The chat runs on the PC: Claude Code in a terminal window, inside tmux (pc.ts). The phone reaches
+ * it through Claude Code's Remote Control, in the Claude app.
+ */
+function ProjectChat({ project }: { project: Project }) {
+  const [state, setState] = useState("");
+  if (!ON_PHONE) {
+    async function open() {
+      setState("Opening…");
+      try {
+        await openChat(loadSettings()!, project.folder);
+        setState("");
+      } catch (e) {
+        setState(`The chat couldn't open: ${e}`);
+      }
+    }
+    return (
+      <p className="project-chat">
+        <button onClick={open}>Open chat</button> {state && <span className="muted">{state}</span>}
+      </p>
+    );
+  }
   return (
     <p className="project-chat">
       <span className="muted">Chat runs on the PC.</span>{" "}
