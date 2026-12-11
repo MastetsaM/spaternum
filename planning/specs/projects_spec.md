@@ -15,14 +15,35 @@ projects
   name         text
   description  text
   status       text        -- active | paused | live | done
+  folder       text UNIQUE -- folder name under files/projects/, set at creation, never changed
   client_id    uuid NULL   -- empty until the Clients module exists; no foreign key ([[2026-10-20-architecture-modular-monolith]])
   created_at, updated_at   timestamptz
   archived_at  timestamptz NULL   -- NULL = not archived
 ```
 - **Statuses:** active, paused, **live** (done, but still being added to), done. Archived is not a status but `archived_at`, like every other module, so a project keeps its last status when restored.
+- **Folder name:** made from the name at creation — lower case, every run of characters other than `a–z` and `0–9` becomes one `-`, no `-` at either end (`"Kinodylo Whop!"` → `kinodylo-whop`). A name that gives an empty folder name, or one already used by any project (archived included), is refused. Stored in `folder` because a rename doesn't move it (P0, 2026-12-11).
 - **Files** live on the server, one folder per project, named after the project at creation (a later rename doesn't move it) ([[2026-11-26-project-files-on-server]]). The database holds the project row, not the files.
 - **Each project folder is a git repo** on the server; the PC clones it and pushes/pulls (decided 2026-11-26). The phone reads the server's copy of the default branch.
 - **PC ↔ server git: over SSH**, as a `git` user on the Pi that can only run git (`git-shell`), reachable over Tailscale only ([[2026-12-03-project-git-over-ssh]]).
+
+## API (P0 contract, 2026-12-11)
+All under `/api/projects`, token required, **online only** — no sync, the server creates the ids.
+
+| Call | Does | Answers |
+|---|---|---|
+| `GET /api/projects` | non-archived projects, last updated first | `[Project]` |
+| `POST /api/projects` `{name, description}` | creates the row, then the folder from the template | `201 Project`; `409` folder name empty or taken; `422` blank name |
+| `GET /api/projects/{id}` | one project | `Project`; `404` unknown or archived |
+| `PATCH /api/projects/{id}` `{name?, description?, status?}` | changes only the fields sent; `updated_at` = now | `Project`; `404`; `422` blank name or unknown status |
+| `POST /api/projects/{id}/archive` | sets `archived_at` | `{status: "archived"}`; `404` unknown or already archived |
+| `GET /api/projects/{id}/tree` | every file and folder, `.git/` left out, sorted by path | `[{path, kind}]`, `kind` = `file` or `folder`, `path` relative with `/`; `404` |
+| `GET /api/projects/{id}/file?path=` | one file's raw bytes; `.md` as `text/markdown`, `.pdf` as `application/pdf`, others `application/octet-stream` | bytes; `404` no such file; `400` path outside the project folder |
+
+`Project` = `{id, name, description, status, folder, client_id, created_at, updated_at}`.
+
+Restore goes through the Archive page: the archive module lists archived projects as type **`project`** (`items` = 0) and restores them with `POST /api/archive/projects/{id}/restore` ([[archive_spec]]).
+
+Who builds what: rows and archive in track A; folder creation, tree and file in track B (P0 ships them as stubs: creation does nothing on disk, tree answers `[]`, file answers `404`).
 
 ## Grid
 - One card per non-archived project: name, status, client (blank for now), last updated.

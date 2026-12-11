@@ -240,9 +240,10 @@ def test_every_json_route_declares_its_response(app):
     schema = app.openapi()
     for path, methods in schema["paths"].items():
         for method, op in methods.items():
-            if path in ("/api/events",) or (path.endswith("/audio") and method == "get"):
-                continue  # a stream and a file, not JSON
-            content = op["responses"]["200"].get("content", {}).get("application/json", {})
+            if path in ("/api/events",) or (path.endswith(("/audio", "/file")) and method == "get"):
+                continue  # a stream and files, not JSON
+            ok = op["responses"].get("200") or op["responses"]["201"]
+            content = ok.get("content", {}).get("application/json", {})
             assert content.get("schema", {}) not in ({},), f"{method} {path} has no response shape"
     pulled = schema["components"]["schemas"]["NotePull"]["properties"]
     assert set(pulled) == {"documents", "checkpoint"}

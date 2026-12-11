@@ -205,9 +205,9 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - **Who touches what:** A, B → `src/server/spaternum/projects/`; C → the template folder; D, E → `src/client/src/projects/` (D: grid, E: project page); F → PC-only client code. Shared files (`main.py`, routes list, archive module list, generated client types) change only in P0 or in I.
 
 ### P0. Contract (first, alone — unblocks everything)
-- [ ] Write the API into [[projects_spec]]: `GET/POST /api/projects`, `PATCH /api/projects/{id}` (name, description, status), `GET /api/projects/{id}/tree`, `GET /api/projects/{id}/file?path=` (raw bytes, `text/markdown` or `application/pdf`), archive/restore through the archive module
-- [ ] Empty `projects` module wired into `main.py` with stub routes returning the agreed shapes; regenerate client types
-- [ ] `DATA_ROOT/files/projects/` and `files/templates/project/` in the compose volume and config
+- [x] API written into [[projects_spec]] (API section), plus the `folder` column and its naming rule (2026-12-11)
+- [x] `projects` module wired into `main.py` and the archive module, stub routes with the agreed shapes; client types regenerated (from the app's schema, no running server needed)
+- [x] `files/projects/` and `files/templates/project/` need no compose or config change: they sit under `DATA_DIR`, already mounted
 
 ### A. Server: projects data (parallel)
 - [ ] Migration: `projects` table as in the spec
