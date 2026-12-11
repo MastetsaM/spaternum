@@ -21,7 +21,7 @@ projects
   archived_at  timestamptz NULL   -- NULL = not archived
 ```
 - **Statuses:** active, paused, **live** (done, but still being added to), done. Archived is not a status but `archived_at`, like every other module, so a project keeps its last status when restored.
-- **Folder name:** made from the name at creation — lower case, every run of characters other than `a–z` and `0–9` becomes one `-`, no `-` at either end (`"Kinodylo Whop!"` → `kinodylo-whop`). A name that gives an empty folder name, or one already used by any project (archived included), is refused. Stored in `folder` because a rename doesn't move it (P0, 2026-12-11).
+- **Folder name:** made from the name at creation — accents dropped, lower case, every run of characters other than `a–z` and `0–9` becomes one `-`, no `-` at either end (`"Kinodylo Whop!"` → `kinodylo-whop`, `"Tese Ação"` → `tese-acao`). A name that gives an empty folder name, or one already used by any project (archived included), is refused. Stored in `folder` because a rename doesn't move it (P0, 2026-12-11).
 - **Files** live on the server, one folder per project, named after the project at creation (a later rename doesn't move it) ([[2026-11-26-project-files-on-server]]). The database holds the project row, not the files.
 - **Each project folder is a git repo** on the server; the PC clones it and pushes/pulls (decided 2026-11-26). The phone reads the server's copy of the default branch.
 - **PC ↔ server git: over SSH**, as a `git` user on the Pi that can only run git (`git-shell`), reachable over Tailscale only ([[2026-12-03-project-git-over-ssh]]).
