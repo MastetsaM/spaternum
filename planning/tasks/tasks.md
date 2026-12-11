@@ -210,10 +210,11 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [x] `files/projects/` and `files/templates/project/` need no compose or config change: they sit under `DATA_DIR`, already mounted
 
 ### A. Server: projects data (parallel)
-- [ ] Migration: `projects` table as in the spec
-- [ ] List (non-archived, newest update first), create row, change name/description/status; status limited to the four values
-- [ ] `list_archived` / `restore`, added to the archive module's list
-- [ ] Tests
+- [x] Migration `projects/001_projects.sql`: the table as in the spec, plus `folder` (unique) and a status check
+- [x] List (non-archived, last updated first), create row (folder name from the name, accents dropped; empty or taken → 409), change name/description/status
+- [x] `list_archived` / `restore` (type `project`), in the archive module's list
+- [x] Tests: `tests/projects_test.py`, 14 tests; 85 server tests in total pass (2026-12-11)
+- [ ] Archive page filter "Projects" on the client — with D or I
 
 ### B. Server: project files (parallel)
 - [ ] Create from template: copy, fill `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}`, `git init`, `receive.denyCurrentBranch=updateInstead`, first commit. Folder name from the project name, fixed; a name already taken → error
