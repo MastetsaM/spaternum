@@ -5,6 +5,7 @@
 
 import {
   Archive,
+  ArrowLeft,
   Briefcase,
   CalendarDays,
   FileText,
@@ -17,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { syncWarnings, useStatus } from "../sync/status";
 import { useFavorites } from "./favorites";
 import { clampWidth, DEFAULTS, loadWidths, saveWidths, type Panel, type Widths } from "./widths";
@@ -46,10 +47,11 @@ type Props = {
   tools?: ReactNode; // the tool's own navigation (e.g. the folder tree) and details
   showTools?: string; // a new non-empty value opens the tool panel (e.g. an event opened in it)
   actions?: ReactNode; // buttons at the right of the header, e.g. Home's Settings gear
+  back?: string; // a ← button before the title, to this route (e.g. a project back to the grid)
   children: ReactNode; // main content
 };
 
-export function Layout({ title, tools, showTools, actions, children }: Props) {
+export function Layout({ title, tools, showTools, actions, back, children }: Props) {
   const { pathname, search } = useLocation();
   const inTools = pathname.startsWith("/tools");
   const [drawerOpen, setDrawerOpen] = useState(false); // phone only
@@ -118,6 +120,11 @@ export function Layout({ title, tools, showTools, actions, children }: Props) {
             <button className="phone-only" onClick={() => setDrawerOpen(true)} aria-label="Open menu">
               <Menu size={20} />
             </button>
+          )}
+          {back && (
+            <Link to={back} className="back" aria-label="Back">
+              <ArrowLeft size={20} />
+            </Link>
           )}
           <h1>{title}</h1>
           {tools && (

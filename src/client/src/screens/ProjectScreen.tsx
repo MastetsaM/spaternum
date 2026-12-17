@@ -1,5 +1,6 @@
 // One project (projects_spec.md, Project page): its files in the tool panel, the reader, status,
-// Archive, and the chat. Online only. The header says "Projects", like every section.
+// Archive, and the chat. Online only. The header shows ← and the project's name; the tool panel
+// holds the status and the files (Mihail, 2026-12-17).
 
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ChevronDown, ChevronRight, File, FileText, Folder as FolderIcon } from "lucide-react";
@@ -87,30 +88,12 @@ export function ProjectScreen() {
     }
   }
 
-  const tools = tree && (
+  const tools = (project || tree) && (
     <>
-      <h3 className="panel-label">Files</h3>
-      <FileTree projectId={projectId} nodes={tree} current={file} />
-    </>
-  );
-
-  return (
-    <Layout title="Projects" tools={tools} showTools={file ?? undefined}>
-      <p>
-        <Link to="/projects">← All projects</Link>
-      </p>
-      {error && (
-        <p className="error">
-          {error} <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
-        </p>
-      )}
-      {!project && !error && <p className="muted">Loading…</p>}
       {project && (
         <>
-          <h2 className="project-title">{project.name}</h2>
-          {project.description && <p className="muted">{project.description}</p>}
-
-          <div className="archive-filters">
+          <h3 className="panel-label">Status</h3>
+          <div className="archive-filters project-status">
             {STATUSES.map((s) => (
               <button
                 key={s.status}
@@ -122,6 +105,24 @@ export function ProjectScreen() {
               </button>
             ))}
           </div>
+        </>
+      )}
+      <h3 className="panel-label">Files</h3>
+      {tree && <FileTree projectId={projectId} nodes={tree} current={file} />}
+    </>
+  );
+
+  return (
+    <Layout title={project?.name ?? "Projects"} back="/projects" tools={tools} showTools={file ?? undefined}>
+      {error && (
+        <p className="error">
+          {error} <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+        </p>
+      )}
+      {!project && !error && <p className="muted">Loading…</p>}
+      {project && (
+        <>
+          {project.description && <p className="muted">{project.description}</p>}
 
           <ProjectChat project={project} />
 

@@ -54,7 +54,8 @@ Who builds what: rows and archive in track A; folder creation, tree and file in 
 - **Folder tree** of the project's files (tool panel on the PC, drawer on the phone — same pattern as Notes folders).
 - **Reader:** `.md` rendered (**react-markdown**, with **remark-gfm** for tables), `.pdf` shown inline (**pdf.js** — Android's webview can't show PDFs by itself). Other files are listed but don't open. Both libraries approved by Mihail, 2026-12-03.
 - **Chat:** see below.
-- **Status** can be changed from the page.
+- **Header:** ← (back to the grid) and the project's name (Mihail, 2026-12-17, during the device check).
+- **Status** is changed in the tool panel, above the files (Mihail, 2026-12-17).
 
 ## Chat
 - **Runs on the PC:** Claude Code started in the project's working copy, so it sees the project's files and `CLAUDE.md`. For now it opens in a **normal terminal window** (alacritty) next to the app, inside a **tmux** session named after the project (`spaternum-<folder>`; opening it again re-attaches). The PC keeps clones in `~/Documents/Spaternum/projects/<folder>/` and the AI library in `~/Documents/Spaternum/ai/`, cloned from `git@<server host>:…` on first open and pulled when clean. A chat panel inside the app (xterm.js) comes later (Mihail, 2026-12-03).
