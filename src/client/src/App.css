@@ -157,6 +157,7 @@ main header {
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
 }
+main header .back { display: inline-flex; color: inherit; }
 main h1 { font-size: 17px; margin: 0; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .content { flex: 1; overflow: auto; padding: 16px; }
 /* A module the server refuses to sync, while online: one line each under the header */
@@ -345,7 +346,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .project-grid .muted { font-size: 13px; }
 .project-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; }
 
-.project-title { font-size: 17px; margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-status { margin-bottom: 16px; }
 .project-chat { margin: 0 0 12px; }
 .project-archive { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
 .folder-tree a { cursor: pointer; }
