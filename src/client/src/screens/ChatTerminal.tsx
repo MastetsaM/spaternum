@@ -36,6 +36,9 @@ export function ChatTerminal({ folder, session, visible, onExit }: Props) {
   useEffect(() => {
     const term = new Terminal({
       cursorBlink: true,
+      cursorStyle: "bar", // a vertical line where the typing goes, as in a text field
+      cursorInactiveStyle: "bar",
+      cursorWidth: 2,
       fontFamily: "ui-monospace, 'JetBrains Mono', 'DejaVu Sans Mono', monospace",
       fontSize: 13,
       scrollback: 5000,
