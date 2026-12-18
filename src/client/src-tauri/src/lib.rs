@@ -1,4 +1,5 @@
 mod projects;
+mod update;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
@@ -18,7 +19,9 @@ pub fn run() {
             projects::project_open_chat,
             projects::project_remove_clone,
             projects::project_prune_clones,
-            projects::project_bundle_folder
+            projects::project_bundle_folder,
+            update::app_update_check,
+            update::app_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
