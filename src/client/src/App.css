@@ -349,7 +349,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 
 .project-status { margin-bottom: 16px; }
 .project-chat { margin: 0 0 12px; }
-.project-archive { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+.project-archive { margin-left: auto; }
+.project-archive-confirm { margin: -4px 0 16px; }
 .folder-tree a { cursor: pointer; }
 .reader { border-top: 1px solid var(--line); padding-top: 12px; }
 .reader-path { font-size: 13px; margin-bottom: 8px; overflow-wrap: anywhere; }
