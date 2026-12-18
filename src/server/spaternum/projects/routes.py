@@ -1,11 +1,15 @@
 """The /api/projects routes (planning/specs/projects_spec.md, API). Online only: no sync."""
 
 import logging
+import uuid
+from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from psycopg import Connection
+from starlette.concurrency import run_in_threadpool
 
 from spaternum.db import get_conn
 from spaternum.projects import data, files
@@ -43,6 +47,56 @@ def create(new: NewProject, request: Request, conn: Connection = Depends(get_con
         raise HTTPException(409, str(e))
     log.info("created project %s (%s)", project["id"], project["folder"])
     return project
+
+
+MAX_UPLOAD = 1024**3  # 1 GB
+BINARY = {"schema": {"type": "string", "format": "binary"}}
+# The body is the raw zip or git bundle, read as a stream, so it's described by hand for the schema
+IMPORT_BODY = {"requestBody": {"required": True, "content": {"application/zip": BINARY, "application/x-git-bundle": BINARY}}}
+
+
+@router.post("/import", response_model=Project, status_code=201, openapi_extra=IMPORT_BODY)
+async def import_project(request: Request, name: str, kind: Literal["zip", "bundle"], description: str = ""):
+    """A new project from a zip (one commit) or a git bundle (history kept), as-is, no template."""
+    name, description = name.strip(), description.strip()
+    if not name:
+        raise HTTPException(422, "the name is empty")
+    data_dir = request.app.state.settings.data_dir
+    upload = files.projects_dir(data_dir) / f".import-{uuid.uuid4().hex}.part"
+    upload.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        size = 0
+        with open(upload, "wb") as f:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_UPLOAD:
+                    raise HTTPException(413, "the upload is bigger than 1 GB")
+                f.write(chunk)
+        project = await run_in_threadpool(
+            make_imported, request.app.state.pool, data_dir, upload, kind, name, description
+        )
+    finally:
+        upload.unlink(missing_ok=True)
+    log.info("imported project %s (%s) from a %s of %d bytes", project["id"], project["folder"], kind, size)
+    return project
+
+
+def make_imported(pool, data_dir: Path, upload: Path, kind: str, name: str, description: str) -> dict:
+    # One transaction: if the files can't be made, the row isn't kept either.
+    with pool.connection() as conn:
+        try:
+            project = data.create(conn, name, description)
+            if kind == "zip":
+                files.import_zip(data_dir, project["folder"], name, upload)
+            else:
+                files.import_bundle(data_dir, project["folder"], upload)
+        except data.FolderTaken as e:
+            raise HTTPException(409, str(e))
+        except FileExistsError as e:
+            raise HTTPException(409, str(e))
+        except files.BadImport as e:
+            raise HTTPException(400, str(e))
+        return project
 
 
 @router.get("/{id}", response_model=Project)

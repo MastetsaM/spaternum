@@ -33,6 +33,7 @@ All under `/api/projects`, token required, **online only** — no sync, the serv
 |---|---|---|
 | `GET /api/projects` | non-archived projects, last updated first | `[Project]` |
 | `POST /api/projects` `{name, description}` | creates the row, then the folder from the template | `201 Project`; `409` folder name empty or taken; `422` blank name |
+| `POST /api/projects/import?name=&description=&kind=zip\|bundle` body = the raw zip or git bundle (≤ 1 GB) | creates the row, then the folder from the upload, as-is (see Import) | `201 Project`; `400` not a usable zip/bundle; `409` folder taken; `413` too big; `422` blank name or unknown kind |
 | `GET /api/projects/{id}` | one project | `Project`; `404` unknown or archived |
 | `PATCH /api/projects/{id}` `{name?, description?, status?}` | changes only the fields sent; `updated_at` = now | `Project`; `404`; `422` blank name or unknown status |
 | `POST /api/projects/{id}/archive` | sets `archived_at` | `{status: "archived"}`; `404` unknown or already archived |
@@ -49,6 +50,14 @@ Who builds what: rows and archive in track A; folder creation, tree and file in 
 - One card per non-archived project: name, status, client (blank for now), last updated.
 - Click → the project page.
 - **New project** button → name + description → the server creates the row and the folder from the template.
+
+## Import (Mihail, 2026-12-18)
+An **Import** next to **New project** makes a project from something that already exists:
+- **Zip** (PC and phone): unpacked on the server and committed as one commit. A single top folder inside the zip is dropped; `.git/` folders are left out; files the project's own `.gitignore` lists are not imported.
+- **Folder** (PC only, picked with the Tauri dialog plugin): if it's a **git repo**, its current branch comes with **its whole history** (the PC sends a git bundle of `HEAD`; on the server it becomes `main`). Files git ignores (e.g. `CLAUDE.md`, `.env`) don't come along and are copied by hand if needed. A repo with changes not committed is refused ("commit first"). A folder that isn't a git repo is sent as one commit, same as a zip.
+- **As-is:** no template files are added. The name (prefilled from the folder or zip name) and the description are asked as for a new project; the folder name follows the same rule.
+- Nothing half-made is kept: if the upload can't be used, neither the row nor the folder stay.
+- The original folder on the PC is not touched. Working on it afterwards happens in the Projects clone (`Open chat` clones it).
 
 ## Project page
 - **Folder tree** of the project's files (tool panel on the PC, drawer on the phone — same pattern as Notes folders).
@@ -96,6 +105,7 @@ Changes from the vault template:
 7. Archiving hides the project on every device and removes the PC's clone — unless it has unpushed changes, then it warns and keeps it; the server still has the files; restore from the Archive page brings it back.
 8. `client_id` exists and is empty; nothing breaks without a Clients module.
 9. Tests pass.
+10. Import makes a project from a zip (PC and phone) or a folder (PC); a git folder keeps its history; nothing is added to it.
 
 ## Out of scope
 - Code editor (Monaco, editing files) — its own module, PC only.
@@ -106,7 +116,8 @@ Changes from the vault template:
 - Linking clients (only the empty `client_id` now).
 - Offline access to project files.
 - Deleting a project for good.
-- Moving the existing vault projects (ES, IASC, kinodylo-whop, Tese, spaternum) in — later, once Projects is more complete.
+- Moving the existing vault projects (ES, IASC, kinodylo-whop, Tese) in — later, once Projects is more complete; spaternum goes first, as the test drive of Import (Mihail, 2026-12-18).
+- Import: other branches and tags of a git folder, folder import on the phone, `.tar`/`.7z`.
 - AI menu, agents, skills, RAG, deep search — separate specs.
 
 ## Decided along the way (2026-11-26)
