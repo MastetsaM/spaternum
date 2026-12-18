@@ -8,6 +8,16 @@ import { useEffect, useRef, useState } from "react";
 import { loadSettings } from "../api/settings";
 import { attachChat, detachChat, resizeChat, writeChat } from "../projects/chats";
 
+// Always dark, also when the app is light: Claude Code is set to its dark theme, so on white its
+// gray text is faint, and xterm's white cursor can't be seen at all
+const THEME = {
+  background: "#1b1b1f",
+  foreground: "#e8e8ec",
+  cursor: "#e8e8ec",
+  cursorAccent: "#1b1b1f",
+  selectionBackground: "#4f5bd580",
+};
+
 type Props = {
   folder: string;
   session: string;
@@ -24,16 +34,12 @@ export function ChatTerminal({ folder, session, visible, onExit }: Props) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const css = getComputedStyle(document.documentElement);
     const term = new Terminal({
       cursorBlink: true,
       fontFamily: "ui-monospace, 'JetBrains Mono', 'DejaVu Sans Mono', monospace",
       fontSize: 13,
       scrollback: 5000,
-      theme: {
-        background: css.getPropertyValue("--bg").trim() || undefined,
-        foreground: css.getPropertyValue("--text").trim() || undefined,
-      },
+      theme: THEME,
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
