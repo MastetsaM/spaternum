@@ -7,7 +7,7 @@ import { Link, useNavigate } from "react-router";
 import { loadSettings } from "../api/settings";
 import { Layout } from "../layout/Layout";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
-import { bundleFolder, pickFolder, pruneClones } from "../projects/pc";
+import { bundleFolder, pickFolders, pruneClones } from "../projects/pc";
 import {
   createProject,
   errorMessage,
@@ -19,7 +19,8 @@ import {
   type Project,
 } from "../projects/projects";
 
-/** What the open form makes: a new project from the template, or an import of a zip or folder. */
+/** What one row of the open form makes: a new project from the template, or an import of a zip or folder.
+ * Picking several zips or folders opens one row each, so each becomes its own project. */
 type Making = { kind: "new" } | { kind: "zip"; file: File } | { kind: "folder"; path: string };
 
 export function ProjectsScreen() {
@@ -28,7 +29,7 @@ export function ProjectsScreen() {
   const [projects, setProjects] = useState<Project[] | null>(null); // null = loading or failed
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0); // Retry bumps it to load again
-  const [making, setMaking] = useState<Making | null>(null);
+  const [making, setMaking] = useState<Making[] | null>(null);
   const zipInput = useRef<HTMLInputElement>(null);
   const [unpushed, setUnpushed] = useState<string[]>([]); // PC: clones of archived projects kept
 
@@ -54,14 +55,18 @@ export function ProjectsScreen() {
     <Layout title="Projects">
       {!making && (
         <div className="new-buttons">
-          <button onClick={() => setMaking({ kind: "new" })}>
+          <button onClick={() => setMaking([{ kind: "new" }])}>
             <Plus size={16} /> New project
           </button>
           <button onClick={() => zipInput.current?.click()}>
             <FileArchive size={16} /> Import zip
           </button>
           {!RECORDS_HERE && (
-            <button onClick={() => pickFolder().then((path) => path && setMaking({ kind: "folder", path }))}>
+            <button
+              onClick={() =>
+                pickFolders().then((paths) => paths.length && setMaking(paths.map((path) => ({ kind: "folder", path }))))
+              }
+            >
               <FolderInput size={16} /> Import folder
             </button>
           )}
@@ -69,21 +74,26 @@ export function ProjectsScreen() {
             ref={zipInput}
             type="file"
             accept=".zip,application/zip"
+            multiple
             hidden
             onChange={(e) => {
-              const file = e.target.files?.[0];
+              const files = [...(e.target.files ?? [])];
               e.target.value = ""; // picking the same file again still fires
-              if (file) setMaking({ kind: "zip", file });
+              if (files.length) setMaking(files.map((file) => ({ kind: "zip", file })));
             }}
           />
         </div>
       )}
       {making && (
         <ProjectForm
-          key={making.kind}
           making={making}
           onCancel={() => setMaking(null)}
-          onCreated={(p) => navigate(`/projects/${p.id}`)}
+          onOne={(p) => navigate(`/projects/${p.id}`)}
+          onAllMade={() => {
+            setMaking(null);
+            setAttempt((n) => n + 1);
+          }}
+          onSomeMade={() => setAttempt((n) => n + 1)}
         />
       )}
 
@@ -119,51 +129,83 @@ export function ProjectsScreen() {
   );
 }
 
+/** One row per project to make. Rows are made one after another; with a single row the app opens the
+ * new project, with several it goes back to the grid, keeping only the rows that failed, with their reason. */
 function ProjectForm({
   making,
   onCancel,
-  onCreated,
+  onOne,
+  onAllMade,
+  onSomeMade,
 }: {
-  making: Making;
+  making: Making[];
   onCancel: () => void;
-  onCreated: (p: Project) => void;
+  onOne: (p: Project) => void;
+  onAllMade: () => void;
+  onSomeMade: () => void;
 }) {
   const settings = loadSettings()!;
-  const source = making.kind === "zip" ? making.file.name : making.kind === "folder" ? making.path : "";
-  const [name, setName] = useState(source ? importName(source) : "");
-  const [description, setDescription] = useState("");
+  const [rows, setRows] = useState(() =>
+    making.map((m) => {
+      const source = sourceOf(m);
+      return { making: m, source, name: source ? importName(source) : "", description: "", error: "" };
+    }),
+  );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const single = making.length === 1;
 
-  function make(name: string, description: string): Promise<Project> {
-    if (making.kind === "zip") return importProject(settings, name, description, "zip", making.file);
-    if (making.kind === "folder")
-      return bundleFolder(making.path).then((bundle) => importProject(settings, name, description, "bundle", bundle));
+  function make(m: Making, name: string, description: string): Promise<Project> {
+    if (m.kind === "zip") return importProject(settings, name, description, "zip", m.file);
+    if (m.kind === "folder")
+      return bundleFolder(m.path).then((bundle) => importProject(settings, name, description, "bundle", bundle));
     return createProject(settings, name, description);
+  }
+
+  function update(index: number, fields: { name?: string; description?: string }) {
+    setRows((now) => now.map((r, i) => (i === index ? { ...r, ...fields } : r)));
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError("");
-    try {
-      onCreated(await make(name.trim(), description.trim()));
-    } catch (err) {
-      setError(errorMessage(err));
-      setBusy(false);
+    const failed = [];
+    for (const row of rows) {
+      try {
+        const project = await make(row.making, row.name.trim(), row.description.trim());
+        if (single) return onOne(project);
+      } catch (err) {
+        failed.push({ ...row, error: errorMessage(err) });
+      }
     }
+    if (failed.length === 0) return onAllMade();
+    if (failed.length < rows.length) onSomeMade();
+    setRows(failed);
+    setBusy(false);
   }
 
-  const verb = making.kind === "new" ? "Create" : "Import";
+  const verb = making[0].kind === "new" ? "Create" : "Import";
   return (
     <form className="project-form" onSubmit={submit}>
-      {source && <p className="muted">Importing {source}, as it is (no template).</p>}
-      <input autoFocus placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-      <input placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
-      {error && <p className="error">{error}</p>}
+      {rows.map((row, i) => (
+        <fieldset key={row.source || i} className="project-form-row">
+          {row.source && <p className="muted">Importing {row.source}, as it is (no template).</p>}
+          <input
+            autoFocus={i === 0}
+            placeholder="Name"
+            value={row.name}
+            onChange={(e) => update(i, { name: e.target.value })}
+          />
+          <input
+            placeholder="Description"
+            value={row.description}
+            onChange={(e) => update(i, { description: e.target.value })}
+          />
+          {row.error && <p className="error">{row.error}</p>}
+        </fieldset>
+      ))}
       <div className="new-buttons">
-        <button type="submit" className="primary" disabled={busy || !name.trim()}>
-          {busy ? `${verb === "Create" ? "Creating" : "Importing"}…` : verb}
+        <button type="submit" className="primary" disabled={busy || rows.some((r) => !r.name.trim())}>
+          {busy ? `${verb === "Create" ? "Creating" : "Importing"}…` : rows.length > 1 ? `${verb} ${rows.length}` : verb}
         </button>
         <button type="button" onClick={onCancel} disabled={busy}>
           Cancel
@@ -171,4 +213,8 @@ function ProjectForm({
       </div>
     </form>
   );
+}
+
+function sourceOf(m: Making): string {
+  return m.kind === "zip" ? m.file.name : m.kind === "folder" ? m.path : "";
 }

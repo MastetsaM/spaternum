@@ -56,6 +56,7 @@ An **Import** next to **New project** makes a project from something that alread
 - **Zip** (PC and phone): unpacked on the server and committed as one commit. A single top folder inside the zip is dropped; `.git/` folders are left out; files the project's own `.gitignore` lists are not imported.
 - **Folder** (PC only, picked with the Tauri dialog plugin): if it's a **git repo**, its current branch comes with **its whole history** (the PC sends a git bundle of `HEAD`; on the server it becomes `main`). Files git ignores (e.g. `CLAUDE.md`, `.env`) don't come along and are copied by hand if needed. A repo with changes not committed is refused ("commit first"). A folder that isn't a git repo is sent as one commit, same as a zip.
 - **As-is:** no template files are added. The name (prefilled from the folder or zip name) and the description are asked as for a new project; the folder name follows the same rule.
+- **Several at once** (Mihail, 2026-12-18): picking several zips or folders makes **one project each**, one row per pick (name and description each), imported one after another. With one pick the app opens the new project; with several it goes back to the grid and keeps only the rows that failed, each with its reason, to fix and retry.
 - Nothing half-made is kept: if the upload can't be used, neither the row nor the folder stay.
 - The original folder on the PC is not touched. Working on it afterwards happens in the Projects clone (`Open chat` clones it).
 
