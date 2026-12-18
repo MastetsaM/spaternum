@@ -18,6 +18,7 @@ pub fn run() {
             greet,
             projects::project_clone_state,
             projects::project_open_chat,
+            projects::project_show_folder,
             projects::project_remove_clone,
             projects::project_prune_clones,
             projects::project_bundle_folder,
