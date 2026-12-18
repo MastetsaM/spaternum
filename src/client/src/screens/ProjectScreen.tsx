@@ -1,6 +1,6 @@
 // One project (projects_spec.md, Project page): its files in the tool panel, the reader, status,
 // Archive, and the chat. Online only. The header shows ← and the project's name; the tool panel
-// holds the status and the files (Mihail, 2026-12-17).
+// holds the status with Archive beside it, and the files (Mihail, 2026-12-17).
 
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ChevronDown, ChevronRight, File, FileText, Folder as FolderIcon } from "lucide-react";
@@ -104,7 +104,23 @@ export function ProjectScreen() {
                 {s.label}
               </button>
             ))}
+            {!confirmArchive && (
+              <button className="project-archive" onClick={() => setConfirmArchive(true)} disabled={busy}>
+                Archive
+              </button>
+            )}
           </div>
+          {confirmArchive && (
+            <p className="project-archive-confirm">
+              Archive "{project.name}"? It leaves every device; the files stay on the server.{" "}
+              <button className="danger" onClick={archive} disabled={busy}>
+                Archive
+              </button>{" "}
+              <button onClick={() => setConfirmArchive(false)} disabled={busy}>
+                Cancel
+              </button>
+            </p>
+          )}
         </>
       )}
       <h3 className="panel-label">Files</h3>
@@ -131,25 +147,6 @@ export function ProjectScreen() {
           ) : (
             <p className="muted">Pick a file in the tool panel to read it.</p>
           )}
-
-          <div className="project-archive">
-            {!confirmArchive && (
-              <button onClick={() => setConfirmArchive(true)} disabled={busy}>
-                Archive
-              </button>
-            )}
-            {confirmArchive && (
-              <p>
-                Archive "{project.name}"? It leaves every device; the files stay on the server.{" "}
-                <button className="danger" onClick={archive} disabled={busy}>
-                  Archive
-                </button>{" "}
-                <button onClick={() => setConfirmArchive(false)} disabled={busy}>
-                  Cancel
-                </button>
-              </p>
-            )}
-          </div>
         </>
       )}
     </Layout>
