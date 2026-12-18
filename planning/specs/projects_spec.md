@@ -68,7 +68,7 @@ An **Import** next to **New project** makes a project from something that alread
 - **Status** is changed in the tool panel, above the files (Mihail, 2026-12-17).
 
 ## Chat
-- **Runs on the PC:** Claude Code started in the project's working copy, so it sees the project's files and `CLAUDE.md`. For now it opens in a **normal terminal window** (alacritty) next to the app, inside a **tmux** session named after the project (`spaternum-<folder>`; opening it again re-attaches). The PC keeps clones in `~/Documents/Spaternum/projects/<folder>/` and the AI library in `~/Documents/Spaternum/ai/`, cloned from `git@<server host>:…` on first open and pulled when clean. A chat panel inside the app (xterm.js) comes later (Mihail, 2026-12-03).
+- **Runs on the PC:** Claude Code started in the project's working copy, so it sees the project's files and `CLAUDE.md`. Each chat is a **tmux** session (`spaternum-<folder>` first, then `spaternum-<folder>_2` and on), shown **in the app** (xterm.js): the project page's main area has tabs, **Files** (the reader) and one per running chat. **+ New chat** starts another chat beside the others (it never ends one); **End chat** ends the open one, after a confirm (its conversation stays in Claude Code's `/resume`); **Open in a window** also shows it in a terminal window (alacritty) outside the app. Leaving the page or reloading the app only detaches: the chats keep running and the tabs attach again (Mihail, 2026-12-18; before, the chat opened only in a terminal window). The PC keeps clones in `~/Documents/Spaternum/projects/<folder>/` and the AI library in `~/Documents/Spaternum/ai/`, cloned from `git@<server host>:…` on first open and pulled when clean.
 - **Phone = remote:** the phone reaches the PC's session through **Claude Code's own Remote Control** (decided 2026-11-26), in the Claude app. The phone's project page shows "Chat runs on the PC" and an **Open Claude** button. Works only while the PC is on.
 - **Later — our own remote keyboard:** because the chat runs in tmux, the PC app can later stream the terminal to the phone through the server and type what the phone sends (a terminal view on the phone, an on/off switch on the PC, Tailscale + token only). A separate step after Projects works ([[tasks]], Ideas).
 - **Model behind a slot:** the UI talks to a "chat backend", not to Claude Code directly. Later the backend can be Mihail's own model on a proper server (not the Pi) without changing the UI ([[2026-10-20-ai-claude-code-now]]).
@@ -101,7 +101,7 @@ Changes from the vault template:
 2. New project creates the row and the folder from the template, with placeholders filled in.
 3. The project page shows the folder tree; `.md` opens rendered, `.pdf` opens inline, on PC and phone.
 4. Status can be changed between the four values.
-5. On the PC, the chat opens Claude Code in the project's folder, in a terminal window inside tmux; opening it again re-attaches.
+5. On the PC, a chat runs Claude Code in the project's folder inside tmux, in a tab of the project page; New chat adds another, End chat ends one, and an app reload keeps them running.
 6. On the phone, the project page says the chat runs on the PC and **Open Claude** opens the Claude app, where the PC's session can be used through Remote Control.
 7. Archiving hides the project on every device and removes the PC's clone — unless it has unpushed changes, then it warns and keeps it; the server still has the files; restore from the Archive page brings it back.
 8. `client_id` exists and is empty; nothing breaks without a Clients module.
@@ -113,7 +113,7 @@ Changes from the vault template:
 - Editing files on the phone.
 - Viewers for other file types.
 - Own model as the chat backend — waits for the proper server.
-- Our own phone ↔ PC remote keyboard, and a chat panel inside the app — later steps.
+- Our own phone ↔ PC remote keyboard — a later step.
 - Linking clients (only the empty `client_id` now).
 - Offline access to project files.
 - Deleting a project for good.

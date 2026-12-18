@@ -1,8 +1,8 @@
 //! PC side of Projects (projects_spec.md, Chat and Archive): each project's clone lives in
 //! ~/Documents/Spaternum/projects/<folder>/, the AI library in ~/Documents/Spaternum/ai/ (so the
-//! template's `@../../ai/shared.md` import finds it). The chat is Claude Code in a terminal window,
-//! inside a tmux session named after the project, so opening it again re-attaches. The terminal
-//! runs detached from the app, so it outlives an app restart.
+//! template's `@../../ai/shared.md` import finds it). The chat is Claude Code,
+//! inside a tmux session per chat (chats.rs shows them in the app's tabs; a chat can also open in a
+//! terminal window of its own, which runs detached from the app, so it outlives an app restart).
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -68,29 +68,46 @@ pub fn project_clone_state(folder: String) -> Result<String, String> {
     Ok(state(&clone_dir(&folder)?)?.to_string())
 }
 
-/// Clone the project (and the AI library) if needed, pull when it's clean, then open the chat.
-/// `fresh` ends the project's running chat first (its tmux session), so a new one starts; the old
-/// conversation stays in Claude Code's history (/resume).
-#[tauri::command]
-pub fn project_open_chat(host: String, folder: String, fresh: Option<bool>) -> Result<(), String> {
-    check_host(&host)?;
-    let dir = clone_dir(&folder)?;
-    clone_if_missing(&host, &format!("projects/{folder}"), &dir)?;
-    clone_if_missing(&host, "ai", &base()?.join("ai"))?;
+/// Clone the project (and the AI library) if needed, and pull when it's clean. Answers the clone.
+pub(crate) fn prepare(host: &str, folder: &str) -> Result<PathBuf, String> {
+    check_host(host)?;
+    let dir = clone_dir(folder)?;
+    clone_if_missing(host, &format!("projects/{folder}"), &dir)?;
+    clone_if_missing(host, "ai", &base()?.join("ai"))?;
     if state(&dir)? == "clean" {
         let _ = git(&dir, &["pull", "--quiet", "--ff-only"]); // offline or diverged: open what's here
     }
-    let session = format!("spaternum-{folder}");
-    if fresh.unwrap_or(false) {
-        // "=" matches the name exactly; no session running is fine
-        let _ = Command::new("tmux").args(["kill-session", "-t", &format!("={session}")]).output();
-    }
-    let tmux = ["tmux", "new-session", "-A", "-s", &session, "claude"];
+    Ok(dir)
+}
+
+/// A project's chats are tmux sessions: `spaternum-<folder>` is the first, `spaternum-<folder>_2`
+/// and on are the ones New chat adds ('_' never appears in a folder name, so names can't clash).
+pub(crate) fn check_session(folder: &str, session: &str) -> Result<(), String> {
+    clone_dir(folder)?;
+    let first = format!("spaternum-{folder}");
+    let ok = session == first
+        || session
+            .strip_prefix(&format!("{first}_"))
+            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+    if ok { Ok(()) } else { Err(format!("not a chat of {folder}: {session}")) }
+}
+
+/// The tmux command that attaches to a chat, starting Claude Code in it if it isn't running.
+pub(crate) fn tmux_attach(session: &str) -> [&str; 6] {
+    ["tmux", "new-session", "-A", "-s", session, "claude"]
+}
+
+/// Open one of the project's chats in a terminal window of its own, next to the app.
+#[tauri::command]
+pub fn project_open_chat(host: String, folder: String, session: String) -> Result<(), String> {
+    check_session(&folder, &session)?;
+    let dir = prepare(&host, &folder)?;
+    let tmux = tmux_attach(&session);
     // `setsid -f` starts the terminal in a session of its own, outside the app's process group, so
     // the window stays open when the app restarts (`pnpm tauri dev` reloading after an update).
     // setsid's own process exits at once; waiting for it leaves no zombie behind.
     let mut command = Command::new("setsid");
-    command.arg("-f").arg(TERMINAL);
+    command.arg("-f").arg(TERMINAL).env_remove("TMUX");
     match TERMINAL {
         "alacritty" => command.arg("--working-directory").arg(&dir).arg("-e").args(tmux),
         _ => command.arg("--directory").arg(&dir).args(tmux), // kitty

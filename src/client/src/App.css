@@ -350,6 +350,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 
 .project-status { margin-bottom: 16px; }
 .project-chat { margin: 0 0 12px; }
+.tab-bar { margin-bottom: 8px; }
+.chat-actions { margin: 0 0 8px; }
+.chat-term-box { height: calc(100vh - 190px); min-height: 240px; }
 .project-archive { margin-left: auto; }
 .project-archive-confirm { margin: -4px 0 16px; }
 .folder-tree a { cursor: pointer; }
