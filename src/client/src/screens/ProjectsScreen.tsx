@@ -1,14 +1,26 @@
-// The Projects section: a grid of projects, and New project (projects_spec.md, Grid).
+// The Projects section: a grid of projects, New project and Import (projects_spec.md, Grid and Import).
 // Online only — it calls the server each time.
 
-import { Plus } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { FileArchive, FolderInput, Plus } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { loadSettings } from "../api/settings";
 import { Layout } from "../layout/Layout";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
-import { pruneClones } from "../projects/pc";
-import { createProject, errorMessage, formatDate, listProjects, statusLabel, type Project } from "../projects/projects";
+import { bundleFolder, pickFolder, pruneClones } from "../projects/pc";
+import {
+  createProject,
+  errorMessage,
+  formatDate,
+  importName,
+  importProject,
+  listProjects,
+  statusLabel,
+  type Project,
+} from "../projects/projects";
+
+/** What the open form makes: a new project from the template, or an import of a zip or folder. */
+type Making = { kind: "new" } | { kind: "zip"; file: File } | { kind: "folder"; path: string };
 
 export function ProjectsScreen() {
   const settings = loadSettings()!; // the app only opens this screen once settings are saved
@@ -16,7 +28,8 @@ export function ProjectsScreen() {
   const [projects, setProjects] = useState<Project[] | null>(null); // null = loading or failed
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0); // Retry bumps it to load again
-  const [adding, setAdding] = useState(false);
+  const [making, setMaking] = useState<Making | null>(null);
+  const zipInput = useRef<HTMLInputElement>(null);
   const [unpushed, setUnpushed] = useState<string[]>([]); // PC: clones of archived projects kept
 
   useEffect(() => {
@@ -39,14 +52,40 @@ export function ProjectsScreen() {
 
   return (
     <Layout title="Projects">
-      {!adding && (
+      {!making && (
         <div className="new-buttons">
-          <button onClick={() => setAdding(true)}>
+          <button onClick={() => setMaking({ kind: "new" })}>
             <Plus size={16} /> New project
           </button>
+          <button onClick={() => zipInput.current?.click()}>
+            <FileArchive size={16} /> Import zip
+          </button>
+          {!RECORDS_HERE && (
+            <button onClick={() => pickFolder().then((path) => path && setMaking({ kind: "folder", path }))}>
+              <FolderInput size={16} /> Import folder
+            </button>
+          )}
+          <input
+            ref={zipInput}
+            type="file"
+            accept=".zip,application/zip"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = ""; // picking the same file again still fires
+              if (file) setMaking({ kind: "zip", file });
+            }}
+          />
         </div>
       )}
-      {adding && <NewProjectForm onCancel={() => setAdding(false)} onCreated={(p) => navigate(`/projects/${p.id}`)} />}
+      {making && (
+        <ProjectForm
+          key={making.kind}
+          making={making}
+          onCancel={() => setMaking(null)}
+          onCreated={(p) => navigate(`/projects/${p.id}`)}
+        />
+      )}
 
       {error && (
         <p className="error">
@@ -80,33 +119,51 @@ export function ProjectsScreen() {
   );
 }
 
-function NewProjectForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: (p: Project) => void }) {
+function ProjectForm({
+  making,
+  onCancel,
+  onCreated,
+}: {
+  making: Making;
+  onCancel: () => void;
+  onCreated: (p: Project) => void;
+}) {
   const settings = loadSettings()!;
-  const [name, setName] = useState("");
+  const source = making.kind === "zip" ? making.file.name : making.kind === "folder" ? making.path : "";
+  const [name, setName] = useState(source ? importName(source) : "");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  function make(name: string, description: string): Promise<Project> {
+    if (making.kind === "zip") return importProject(settings, name, description, "zip", making.file);
+    if (making.kind === "folder")
+      return bundleFolder(making.path).then((bundle) => importProject(settings, name, description, "bundle", bundle));
+    return createProject(settings, name, description);
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      onCreated(await createProject(settings, name.trim(), description.trim()));
+      onCreated(await make(name.trim(), description.trim()));
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
     }
   }
 
+  const verb = making.kind === "new" ? "Create" : "Import";
   return (
     <form className="project-form" onSubmit={submit}>
+      {source && <p className="muted">Importing {source}, as it is (no template).</p>}
       <input autoFocus placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
       <input placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
       {error && <p className="error">{error}</p>}
       <div className="new-buttons">
         <button type="submit" className="primary" disabled={busy || !name.trim()}>
-          {busy ? "Creating…" : "Create"}
+          {busy ? `${verb === "Create" ? "Creating" : "Importing"}…` : verb}
         </button>
         <button type="button" onClick={onCancel} disabled={busy}>
           Cancel

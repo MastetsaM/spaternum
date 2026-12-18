@@ -124,6 +124,47 @@ pub fn project_prune_clones(keep: Vec<String>) -> Result<Vec<String>, String> {
     Ok(kept)
 }
 
+/// Import (projects_spec.md, Import): a git bundle of `folder` for the server.
+/// A git repo sends its current branch with its history and must have nothing uncommitted;
+/// any other folder is committed once in a temporary repo (its .gitignore is respected).
+/// The folder itself is never changed.
+fn bundle(folder: &Path, temp: &Path) -> Result<Vec<u8>, String> {
+    if !folder.is_dir() {
+        return Err(format!("not a folder: {}", folder.display()));
+    }
+    std::fs::create_dir_all(temp).map_err(|e| e.to_string())?;
+    let file = temp.join("import.bundle");
+    let file_arg = file.to_str().ok_or("temp path is not UTF-8")?;
+    if folder.join(".git").exists() {
+        if !git(folder, &["status", "--porcelain"])?.trim().is_empty() {
+            return Err("This folder has changes not committed. Commit them first, then import.".into());
+        }
+        git(folder, &["bundle", "create", "--quiet", file_arg, "HEAD"])?;
+    } else {
+        let repo = temp.join("repo.git");
+        let repo_arg = format!("--git-dir={}", repo.to_str().ok_or("temp path is not UTF-8")?);
+        let tree_arg = format!("--work-tree={}", folder.to_str().ok_or("folder path is not UTF-8")?);
+        git(temp, &["init", "--quiet", "--bare", "repo.git"])?;
+        git(folder, &[&repo_arg, &tree_arg, "add", "--all"])?;
+        let name = folder.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        git(folder, &[&repo_arg, &tree_arg, "-c", "user.name=Spaternum", "-c", "user.email=spaternum@localhost",
+                      "commit", "--quiet", "-m", &format!("Import {name}")])
+            .map_err(|e| if e.is_empty() { "the folder has no files to import".to_string() } else { e })?;
+        git(folder, &[&repo_arg, "bundle", "create", "--quiet", file_arg, "HEAD"])?;
+    }
+    std::fs::read(&file).map_err(|e| e.to_string())
+}
+
+/// The bundle as raw bytes (not JSON), so a big repo crosses to the page quickly.
+#[tauri::command]
+pub fn project_bundle_folder(path: String) -> Result<tauri::ipc::Response, String> {
+    let temp = std::env::temp_dir().join(format!("spaternum-import-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&temp);
+    let result = bundle(Path::new(&path), &temp);
+    let _ = std::fs::remove_dir_all(&temp);
+    Ok(tauri::ipc::Response::new(result?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,6 +199,43 @@ mod tests {
         git(&pc, &["add", "."]).unwrap();
         git(&pc, &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "b"]).unwrap();
         assert_eq!(state(&pc).unwrap(), "unpushed"); // committed, not pushed
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn bundle_keeps_history_refuses_uncommitted_and_handles_plain_folders() {
+        let root = std::env::temp_dir().join(format!("spaternum-bundle-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let repo = root.join("repo");
+        std::fs::create_dir_all(&repo).unwrap();
+        git(&repo, &["init", "--quiet", "--initial-branch=main"]).unwrap();
+        for n in ["one", "two"] {
+            std::fs::write(repo.join(format!("{n}.md")), n).unwrap();
+            git(&repo, &["add", "."]).unwrap();
+            git(&repo, &["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", n]).unwrap();
+        }
+        let bytes = bundle(&repo, &root.join("t1")).unwrap();
+        std::fs::write(root.join("r.bundle"), bytes).unwrap();
+        git(&root, &["clone", "--quiet", "r.bundle", "back"]).unwrap();
+        assert_eq!(git(&root.join("back"), &["log", "--format=%s"]).unwrap(), "two\none\n");
+
+        std::fs::write(repo.join("three.md"), "3").unwrap();
+        assert!(bundle(&repo, &root.join("t2")).unwrap_err().contains("not committed"));
+
+        let plain = root.join("plain");
+        std::fs::create_dir_all(plain.join("docs")).unwrap();
+        std::fs::write(plain.join("docs/a.md"), "a").unwrap();
+        std::fs::write(plain.join(".gitignore"), "secret.txt\n").unwrap();
+        std::fs::write(plain.join("secret.txt"), "s").unwrap();
+        std::fs::write(root.join("p.bundle"), bundle(&plain, &root.join("t3")).unwrap()).unwrap();
+        git(&root, &["clone", "--quiet", "p.bundle", "pback"]).unwrap();
+        assert!(root.join("pback/docs/a.md").exists());
+        assert!(!root.join("pback/secret.txt").exists());
+        assert!(!plain.join(".git").exists()); // the folder is not changed
+
+        let empty = root.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        assert!(bundle(&empty, &root.join("t4")).is_err());
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

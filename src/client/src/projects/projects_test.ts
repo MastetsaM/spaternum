@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
-import { errorMessage, formatDate, statusLabel, STATUSES } from "./projects";
+import { errorMessage, formatDate, importName, statusLabel, STATUSES } from "./projects";
 
 describe("projects display", () => {
   it("labels the four statuses, in order", () => {
@@ -19,5 +19,12 @@ describe("projects display", () => {
       "folder 'tese' is already used",
     );
     expect(errorMessage(new ApiError(500, "Internal Server Error"))).toBe("Server error 500");
+  });
+
+  it("suggests an import name from the zip or folder", () => {
+    expect(importName("Old Thesis.zip")).toBe("Old Thesis");
+    expect(importName("notes.ZIP")).toBe("notes");
+    expect(importName("/home/me/code/spaternum/")).toBe("spaternum");
+    expect(importName("C:\\code\\kinodylo")).toBe("kinodylo");
   });
 });

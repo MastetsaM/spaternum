@@ -65,3 +65,27 @@ export function changeProject(
 export function archiveProject(settings: Settings, id: string): Promise<unknown> {
   return call(settings, `/api/projects/${id}/archive`, { method: "POST" });
 }
+
+/** Import (projects_spec.md, Import): a zip from any device, or a git bundle the PC makes from a folder. */
+export type ImportKind = "zip" | "bundle";
+
+/** The suggested name: "Old Thesis.zip" → "Old Thesis", "/home/me/code/spaternum/" → "spaternum". */
+export function importName(fileOrPath: string): string {
+  const last = fileOrPath.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
+  return last.replace(/\.zip$/i, "");
+}
+
+export function importProject(
+  settings: Settings,
+  name: string,
+  description: string,
+  kind: ImportKind,
+  body: Blob | ArrayBuffer,
+): Promise<Project> {
+  const query = new URLSearchParams({ name, description, kind });
+  return call(settings, `/api/projects/import?${query}`, {
+    method: "POST",
+    body,
+    headers: { "Content-Type": kind === "zip" ? "application/zip" : "application/x-git-bundle" },
+  });
+}
