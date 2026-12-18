@@ -350,10 +350,15 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 
 .project-status { margin-bottom: 16px; }
 .project-chat { margin: 0 0 12px; }
-.tab-bar { margin-bottom: 8px; }
+.tab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; }
+.tab-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 32px; height: 32px; padding: 0 6px; font-size: 13px; }
+.tab-bar button:not(.on) { border-color: transparent; }
+.tab-bar button:hover { background: var(--panel); }
+.tab-actions { display: flex; gap: 4px; margin-left: auto; }
 .chat-actions { margin: 0 0 8px; }
-.chat-term-box { height: calc(100vh - 190px); min-height: 240px; border-radius: 6px; background: #1b1b1f; } /* = THEME in ChatTerminal.tsx */
+.chat-term-box { height: calc(100vh - 170px); min-height: 240px; border-radius: 6px; background: #1b1b1f; } /* = THEME in ChatTerminal.tsx */
 .chat-term-box .xterm { padding: 8px; } /* here, not on the box: the fit addon subtracts only this one */
+.chat-term-box .xterm .xterm-viewport { background-color: #1b1b1f; } /* xterm's own is black, seen in the padding */
 .project-archive { margin-left: auto; }
 .project-archive-confirm { margin: -4px 0 16px; }
 .folder-tree a { cursor: pointer; }

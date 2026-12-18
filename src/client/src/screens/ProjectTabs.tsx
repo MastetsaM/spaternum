@@ -1,7 +1,8 @@
 // PC: the project page's main area as tabs (projects_spec.md, Chat): Files (the reader) and one tab
-// per running chat. New chat starts another chat next to the others; End chat ends one. Every
+// per running chat, all as icons (a chat's number shows once there are several). New chat starts another chat next to the others; End chat ends one. Every
 // chat tab stays mounted, so switching tabs doesn't detach it.
 
+import { ExternalLink, FileText, MessageSquare, Plus, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { loadSettings } from "../api/settings";
 import { chatLabel, chatNumber, endChat, listChats, nextChat } from "../projects/chats";
@@ -79,37 +80,47 @@ export function ProjectTabs({ project, file, children }: Props) {
 
   return (
     <div className="project-tabs">
-      <div className="archive-filters tab-bar">
-        <button className={tab === "files" ? "on" : ""} onClick={() => setTab("files")}>
-          Files
+      <div className="tab-bar">
+        <button className={tab === "files" ? "on" : ""} onClick={() => setTab("files")} title="Files" aria-label="Files">
+          <FileText size={18} />
         </button>
         {chats.map((s) => (
-          <button key={s} className={tab === s ? "on" : ""} onClick={() => setTab(s)}>
-            {chatLabel(folder, s)}
+          <button
+            key={s}
+            className={tab === s ? "on" : ""}
+            onClick={() => setTab(s)}
+            title={chatLabel(folder, s)}
+            aria-label={chatLabel(folder, s)}
+          >
+            <MessageSquare size={18} />
+            {chats.length > 1 && <span>{chatNumber(folder, s)}</span>}
           </button>
         ))}
-        <button onClick={newChat}>+ New chat</button>
+        <button onClick={newChat} title="New chat" aria-label="New chat">
+          <Plus size={18} />
+        </button>
+        {chat && (
+          <div className="tab-actions">
+            <button onClick={() => popOut(chat)} title="Open in a window" aria-label="Open in a window">
+              <ExternalLink size={18} />
+            </button>
+            <button onClick={() => setConfirmEnd(true)} title="End chat" aria-label="End chat">
+              <X size={18} />
+            </button>
+          </div>
+        )}
       </div>
 
-      {chat && (
+      {chat && confirmEnd && (
         <p className="chat-actions">
-          {confirmEnd ? (
-            <>
-              End {chatLabel(folder, chat)}? The conversation stays in Claude Code's /resume.{" "}
-              <button className="danger" onClick={() => end(chat)}>
-                End chat
-              </button>{" "}
-              <button onClick={() => setConfirmEnd(false)}>Cancel</button>
-            </>
-          ) : (
-            <>
-              <button onClick={() => popOut(chat)}>Open in a window</button>{" "}
-              <button onClick={() => setConfirmEnd(true)}>End chat</button>{" "}
-              {state && <span className="muted">{state}</span>}
-            </>
-          )}
+          End {chatLabel(folder, chat)}? The conversation stays in Claude Code's /resume.{" "}
+          <button className="danger" onClick={() => end(chat)}>
+            End chat
+          </button>{" "}
+          <button onClick={() => setConfirmEnd(false)}>Cancel</button>
         </p>
       )}
+      {chat && !confirmEnd && state && <p className="chat-actions muted">{state}</p>}
 
       {tab === "files" && children}
       {chats.map((s) => (
