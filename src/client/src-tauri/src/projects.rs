@@ -1,7 +1,8 @@
 //! PC side of Projects (projects_spec.md, Chat and Archive): each project's clone lives in
 //! ~/Documents/Spaternum/projects/<folder>/, the AI library in ~/Documents/Spaternum/ai/ (so the
 //! template's `@../../ai/shared.md` import finds it). The chat is Claude Code in a terminal window,
-//! inside a tmux session named after the project, so opening it again re-attaches.
+//! inside a tmux session named after the project, so opening it again re-attaches. The terminal
+//! runs detached from the app, so it outlives an app restart.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -79,17 +80,24 @@ pub fn project_open_chat(host: String, folder: String) -> Result<(), String> {
     }
     let session = format!("spaternum-{folder}");
     let tmux = ["tmux", "new-session", "-A", "-s", &session, "claude"];
-    let mut command = Command::new(TERMINAL);
+    // `setsid -f` starts the terminal in a session of its own, outside the app's process group, so
+    // the window stays open when the app restarts (`pnpm tauri dev` reloading after an update).
+    // setsid's own process exits at once; waiting for it leaves no zombie behind.
+    let mut command = Command::new("setsid");
+    command.arg("-f").arg(TERMINAL);
     match TERMINAL {
         "alacritty" => command.arg("--working-directory").arg(&dir).arg("-e").args(tmux),
         _ => command.arg("--directory").arg(&dir).args(tmux), // kitty
     };
-    command
+    let status = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .spawn()
+        .status()
         .map_err(|e| format!("couldn't open {TERMINAL}: {e}"))?;
+    if !status.success() {
+        return Err(format!("couldn't open {TERMINAL}: setsid failed ({status})"));
+    }
     Ok(())
 }
 
