@@ -73,3 +73,18 @@ pub async fn app_update() -> Result<(), String> {
     }
     Ok(())
 }
+
+/// Append an error the app didn't handle to ~/.local/state/spaternum/client-errors.log (errors.tsx).
+#[tauri::command]
+pub fn app_log_error(text: String) -> Result<(), String> {
+    use std::io::Write;
+    let home = std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?;
+    let dir = Path::new(&home).join(".local/state/spaternum");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut file = std::fs::File::options()
+        .create(true)
+        .append(true)
+        .open(dir.join("client-errors.log"))
+        .map_err(|e| e.to_string())?;
+    writeln!(file, "{text}").map_err(|e| e.to_string())
+}

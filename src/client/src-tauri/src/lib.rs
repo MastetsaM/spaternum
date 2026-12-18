@@ -23,6 +23,7 @@ pub fn run() {
             projects::project_bundle_folder,
             update::app_update_check,
             update::app_update,
+            update::app_log_error,
             chats::chat_list,
             chats::chat_attach,
             chats::chat_write,

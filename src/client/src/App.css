@@ -510,3 +510,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 /* In the PC's tool panel: the fields stack, since the panel is narrow */
 .tools .cal-form { max-width: none; }
 .tools .cal-times label { min-width: 0; flex-basis: 100%; }
+
+/* An error the app didn't handle (errors.tsx) */
+.error-screen { padding: 24px; }
+.error-screen pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; background: var(--panel); padding: 12px; border-radius: 6px; }
