@@ -69,8 +69,10 @@ pub fn project_clone_state(folder: String) -> Result<String, String> {
 }
 
 /// Clone the project (and the AI library) if needed, pull when it's clean, then open the chat.
+/// `fresh` ends the project's running chat first (its tmux session), so a new one starts; the old
+/// conversation stays in Claude Code's history (/resume).
 #[tauri::command]
-pub fn project_open_chat(host: String, folder: String) -> Result<(), String> {
+pub fn project_open_chat(host: String, folder: String, fresh: Option<bool>) -> Result<(), String> {
     check_host(&host)?;
     let dir = clone_dir(&folder)?;
     clone_if_missing(&host, &format!("projects/{folder}"), &dir)?;
@@ -79,6 +81,10 @@ pub fn project_open_chat(host: String, folder: String) -> Result<(), String> {
         let _ = git(&dir, &["pull", "--quiet", "--ff-only"]); // offline or diverged: open what's here
     }
     let session = format!("spaternum-{folder}");
+    if fresh.unwrap_or(false) {
+        // "=" matches the name exactly; no session running is fine
+        let _ = Command::new("tmux").args(["kill-session", "-t", &format!("={session}")]).output();
+    }
     let tmux = ["tmux", "new-session", "-A", "-s", &session, "claude"];
     // `setsid -f` starts the terminal in a session of its own, outside the app's process group, so
     // the window stays open when the app restarts (`pnpm tauri dev` reloading after an update).

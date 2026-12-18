@@ -159,19 +159,32 @@ export function ProjectScreen() {
  */
 function ProjectChat({ project }: { project: Project }) {
   const [state, setState] = useState("");
+  const [confirmNew, setConfirmNew] = useState(false);
   if (!ON_PHONE) {
-    async function open() {
+    async function open(fresh: boolean) {
+      setConfirmNew(false);
       setState("Opening…");
       try {
-        await openChat(loadSettings()!, project.folder);
+        await openChat(loadSettings()!, project.folder, fresh);
         setState("");
       } catch (e) {
         setState(`The chat couldn't open: ${e}`);
       }
     }
+    if (confirmNew) {
+      return (
+        <p className="project-chat">
+          End the current chat and start a new one? The old one stays in Claude Code's /resume.{" "}
+          <button onClick={() => open(true)}>New chat</button>{" "}
+          <button onClick={() => setConfirmNew(false)}>Cancel</button>
+        </p>
+      );
+    }
     return (
       <p className="project-chat">
-        <button onClick={open}>Open chat</button> {state && <span className="muted">{state}</span>}
+        <button onClick={() => open(false)}>Open chat</button>{" "}
+        <button onClick={() => setConfirmNew(true)}>New chat</button>{" "}
+        {state && <span className="muted">{state}</span>}
       </p>
     );
   }
