@@ -202,3 +202,91 @@ def test_tree_and_file_need_a_known_project(client):
     unknown = uuid.uuid4()
     assert client.get(f"/api/projects/{unknown}/tree").status_code == 404
     assert client.get(f"/api/projects/{unknown}/file?path=CLAUDE.md").status_code == 404
+
+
+# --- Import (projects_spec.md, Import) ---
+
+
+def zip_bytes(entries: dict[str, str]) -> bytes:
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        for name, text in entries.items():
+            z.writestr(name, text)
+    return buffer.getvalue()
+
+
+def import_(client, name, body, kind="zip", description=""):
+    return client.post(
+        "/api/projects/import", params={"name": name, "kind": kind, "description": description}, content=body
+    )
+
+
+def test_import_zip_as_is_drops_the_top_folder_and_ignored_files(client, data_dir):
+    body = zip_bytes({
+        "thesis/README.md": "# Thesis\n",
+        "thesis/notes/a.md": "a\n",
+        "thesis/.gitignore": "build/\n",
+        "thesis/build/out.pdf": "x",
+        "thesis/.git/config": "x",
+    })
+    response = import_(client, "Old Thesis", body, description="from a zip")
+    assert response.status_code == 201, response.text
+    assert response.json()["folder"] == "old-thesis"
+    assert response.json()["description"] == "from a zip"
+    folder = data_dir / "projects" / "old-thesis"
+    assert (folder / "README.md").read_text() == "# Thesis\n"
+    assert not (folder / "CLAUDE.md").exists()  # no template
+    assert not (folder / "build").exists()  # ignored: not imported
+    assert git(folder, "log", "--format=%s") == "Import Old Thesis\n"
+    assert git(folder, "status", "--porcelain") == ""
+    assert git(folder, "config", "receive.denyCurrentBranch") == "updateInstead\n"
+    assert [e["path"] for e in client.get(f"/api/projects/{response.json()['id']}/tree").json()] == [
+        ".gitignore", "README.md", "notes", "notes/a.md",
+    ]
+    assert list((data_dir / "projects").glob(".import-*")) == []  # the upload is deleted
+
+
+def test_import_zip_keeps_several_top_entries(client, data_dir):
+    assert import_(client, "Loose", zip_bytes({"a.md": "a", "docs/b.md": "b"})).status_code == 201
+    assert (data_dir / "projects" / "loose" / "docs" / "b.md").exists()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [b"not a zip", zip_bytes({}), zip_bytes({"../evil.md": "x"}), zip_bytes({"/etc/evil.md": "x"})],
+)
+def test_import_refuses_bad_zips_and_keeps_nothing(client, data_dir, body):
+    assert import_(client, "Bad", body).status_code == 400
+    assert client.get("/api/projects").json() == []
+    assert not (data_dir / "projects" / "bad").exists()
+
+
+def test_import_bundle_keeps_the_history(client, data_dir, tmp_path_factory):
+    pc = tmp_path_factory.mktemp("pc")
+    git(pc, "init", "--quiet", "--initial-branch=dev")
+    for n in ("one", "two"):
+        (pc / f"{n}.md").write_text(n)
+        git(pc, "add", "--all")
+        git(pc, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", n)
+    bundle = pc.parent / "pc.bundle"
+    git(pc, "bundle", "create", "--quiet", str(bundle), "HEAD")
+    response = import_(client, "Spaternum", bundle.read_bytes(), kind="bundle")
+    assert response.status_code == 201, response.text
+    folder = data_dir / "projects" / "spaternum"
+    assert git(folder, "log", "--format=%s") == "two\none\n"
+    assert git(folder, "branch", "--show-current") == "main\n"
+    assert git(folder, "status", "--porcelain") == ""
+    assert (folder / "two.md").read_text() == "two"
+
+
+def test_import_refuses_a_bad_bundle_a_taken_folder_and_a_blank_name(client, data_dir):
+    assert import_(client, "Bad", b"nope", kind="bundle").status_code == 400
+    assert not (data_dir / "projects" / "bad").exists()
+    create(client, "Taken")
+    assert import_(client, "Taken", zip_bytes({"a.md": "a"})).status_code == 409
+    assert import_(client, "  ", zip_bytes({"a.md": "a"})).status_code == 422
+    assert import_(client, "X", zip_bytes({"a.md": "a"}), kind="tar").status_code == 422
+    assert [p["name"] for p in client.get("/api/projects").json()] == ["Taken"]

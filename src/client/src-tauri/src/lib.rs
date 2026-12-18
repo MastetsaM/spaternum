@@ -9,6 +9,7 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
@@ -16,7 +17,8 @@ pub fn run() {
             projects::project_clone_state,
             projects::project_open_chat,
             projects::project_remove_clone,
-            projects::project_prune_clones
+            projects::project_prune_clones,
+            projects::project_bundle_folder
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -254,6 +254,8 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 ### I. Integrate and check (last)
 - [x] Tracks merged into `feature/projects`; 96 server, 184 client and 2 Rust tests pass, build passes; a live run of the server created a project, listed and read its files, refused a path outside it, archived it (2026-12-11). Compared against [[projects_spec]]: criteria 1–4 and 8–9 met in code; 5–7 (chat, phone, archive on devices) need the Pi's SSH setup and the device check
 - [ ] Merge into `main`, update the Pi, phone and PC; check every acceptance criterion on the devices; write the results in the spec
+- [x] Import from a zip (PC, phone) or a folder (PC; a git repo keeps its history), as-is — asked during the device check (Mihail, 2026-12-18). 104 server, 185 client, 3 Rust tests pass; a live run imported spaternum with all 307 commits
+- [ ] Test drive: import spaternum itself on the PC, then work on it from its Projects clone (`~/Documents/Spaternum/projects/spaternum/`), with GitHub kept as a second remote; copy the git-ignored files (`CLAUDE.md`, `ops/.env`, signing keys) by hand
 
 Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an external terminal inside tmux, the phone uses Remote Control; unpushed clones are never deleted.
 

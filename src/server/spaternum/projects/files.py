@@ -1,4 +1,4 @@
-"""A project's files on disk: create from the template, list, read.
+"""A project's files on disk: create from the template or import, list, read.
 
 Layout (planning/decisions/2026-11-26-server-file-layout.md): DATA_DIR/projects/<folder>/ is a
 git repo with a checked-out copy, so pushes from the PC update the files directly
@@ -8,15 +8,23 @@ DATA_DIR/templates/project/ on start.
 
 import shutil
 import subprocess
+import zipfile
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 PACKAGE_TEMPLATE = Path(__file__).parent / "template"
 AUTHOR = ["-c", "user.name=Spaternum", "-c", "user.email=spaternum@localhost"]
 
 
+MAX_UNZIPPED = 4 * 1024**3  # a zip that unpacks to more than this is refused
+
+
 class OutsideProject(Exception):
     """The asked path leaves the project folder."""
+
+
+class BadImport(Exception):
+    """The uploaded zip or git bundle can't be imported."""
 
 
 def projects_dir(data_dir: Path) -> Path:
@@ -39,15 +47,24 @@ def git(folder: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=folder, check=True, capture_output=True)
 
 
-def create(data_dir: Path, folder: str, name: str, description: str) -> None:
-    """Make projects/<folder>/ from the template, fill the placeholders, and commit it.
-
-    Raises FileExistsError if the folder is already on disk (e.g. left from a failed attempt).
-    """
+def new_folder(data_dir: Path, folder: str) -> Path:
+    """The empty projects/<folder>/ to fill. Raises FileExistsError if it's already on disk
+    (e.g. left from a failed attempt)."""
     target = projects_dir(data_dir) / folder
     if target.exists():
         raise FileExistsError(f"folder '{folder}' already exists on the server")
     target.parent.mkdir(parents=True, exist_ok=True)
+    return target
+
+
+def init_repo(target: Path) -> None:
+    git(target, "init", "--quiet", "--initial-branch=main", "--shared=group")
+    git(target, "config", "receive.denyCurrentBranch", "updateInstead")
+
+
+def create(data_dir: Path, folder: str, name: str, description: str) -> None:
+    """Make projects/<folder>/ from the template, fill the placeholders, and commit it."""
+    target = new_folder(data_dir, folder)
     shutil.copytree(template_dir(data_dir), target)
     values = {"{{PROJECT_NAME}}": name, "{{DESCRIPTION}}": description, "{{DATE}}": date.today().isoformat()}
     for path in target.rglob("*.md"):
@@ -56,12 +73,76 @@ def create(data_dir: Path, folder: str, name: str, description: str) -> None:
             text = text.replace(key, value)
         path.write_text(text)
     try:
-        git(target, "init", "--quiet", "--initial-branch=main", "--shared=group")
-        git(target, "config", "receive.denyCurrentBranch", "updateInstead")
+        init_repo(target)
         git(target, "add", "--all")
         git(target, *AUTHOR, "commit", "--quiet", "-m", f"Start {name} from the template")
     except BaseException:
         shutil.rmtree(target)  # nothing half-made is left; the row is rolled back by the caller
+        raise
+
+
+def import_zip(data_dir: Path, folder: str, name: str, upload: Path) -> None:
+    """Unpack a zip into projects/<folder>/ as one commit, as-is (no template).
+
+    A single top folder inside the zip is dropped; .git/ folders are left out; files the
+    project's .gitignore lists are not committed and are deleted. Raises BadImport.
+    """
+    target = new_folder(data_dir, folder)
+    target.mkdir()
+    try:
+        unzip(upload, target)
+        init_repo(target)
+        git(target, "add", "--all")
+        git(target, *AUTHOR, "commit", "--quiet", "-m", f"Import {name}")
+        git(target, "clean", "-fdXq")  # ignored files: not imported
+    except subprocess.CalledProcessError as e:
+        shutil.rmtree(target)
+        raise BadImport(f"git: {e.stderr.decode(errors='replace').strip()}")
+    except BaseException:
+        shutil.rmtree(target)
+        raise
+
+
+def unzip(upload: Path, target: Path) -> None:
+    try:
+        archive = zipfile.ZipFile(upload)
+    except zipfile.BadZipFile:
+        raise BadImport("not a zip file")
+    with archive:
+        entries = [(info, PurePosixPath(info.filename)) for info in archive.infolist() if not info.is_dir()]
+        entries = [(i, p) for i, p in entries if ".git" not in p.parts and "__MACOSX" not in p.parts]
+        if not entries:
+            raise BadImport("the zip has no files")
+        if any(p.is_absolute() or ".." in p.parts for _, p in entries):
+            raise BadImport("the zip has paths that leave its folder")
+        if sum(i.file_size for i, _ in entries) > MAX_UNZIPPED:
+            raise BadImport("the zip unpacks to more than 4 GB")
+        tops = {p.parts[0] for _, p in entries}
+        strip = len(tops) == 1 and all(len(p.parts) > 1 for _, p in entries)
+        for info, path in entries:
+            out = target.joinpath(*(path.parts[1:] if strip else path.parts))
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(info) as src, open(out, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+
+
+def import_bundle(data_dir: Path, folder: str, upload: Path) -> None:
+    """Make projects/<folder>/ from a git bundle of one branch (HEAD), keeping its history.
+
+    The PC makes the bundle from a folder (projects_spec.md, Import). Raises BadImport.
+    """
+    target = new_folder(data_dir, folder)
+    target.mkdir()
+    try:
+        init_repo(target)
+        git(target, "bundle", "verify", "--quiet", str(upload))
+        git(target, "fetch", "--quiet", "--update-head-ok", str(upload), "HEAD:refs/heads/main")
+        git(target, "reset", "--quiet", "--hard")
+    except subprocess.CalledProcessError as e:
+        shutil.rmtree(target)
+        raise BadImport(f"not a usable git bundle: {e.stderr.decode(errors='replace').strip()}")
+    except BaseException:
+        shutil.rmtree(target)
         raise
 
 
