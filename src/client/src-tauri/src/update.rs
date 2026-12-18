@@ -66,6 +66,10 @@ pub async fn app_update() -> Result<(), String> {
         if !out.status.success() {
             return Err(format!("pulled, but pnpm install failed: {}", String::from_utf8_lossy(&out.stderr).trim()));
         }
+        // The dev server finds new packages only when it starts; a touched config restarts it
+        // (the app itself keeps running)
+        let config = dir.join("src/client/vite.config.ts");
+        let _ = std::fs::File::options().append(true).open(&config).and_then(|f| f.set_modified(std::time::SystemTime::now()));
     }
     Ok(())
 }
