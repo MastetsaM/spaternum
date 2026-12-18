@@ -4,6 +4,9 @@ import App from "./App";
 import { loadSettings } from "./api/settings";
 import { startSync } from "./sync/db";
 import { startRecordings } from "./notes/recordings/uploads";
+import { catchErrors, ErrorScreen } from "./errors";
+
+catchErrors();
 
 // Sync runs for the whole app, independent of which screen is open
 const settings = loadSettings();
@@ -13,6 +16,8 @@ if (settings) startRecordings(settings);
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    <ErrorScreen>
+      <App />
+    </ErrorScreen>
   </React.StrictMode>,
 );

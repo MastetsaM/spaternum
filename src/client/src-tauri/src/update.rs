@@ -66,6 +66,25 @@ pub async fn app_update() -> Result<(), String> {
         if !out.status.success() {
             return Err(format!("pulled, but pnpm install failed: {}", String::from_utf8_lossy(&out.stderr).trim()));
         }
+        // The dev server finds new packages only when it starts; a touched config restarts it
+        // (the app itself keeps running)
+        let config = dir.join("src/client/vite.config.ts");
+        let _ = std::fs::File::options().append(true).open(&config).and_then(|f| f.set_modified(std::time::SystemTime::now()));
     }
     Ok(())
+}
+
+/// Append an error the app didn't handle to ~/.local/state/spaternum/client-errors.log (errors.tsx).
+#[tauri::command]
+pub fn app_log_error(text: String) -> Result<(), String> {
+    use std::io::Write;
+    let home = std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?;
+    let dir = Path::new(&home).join(".local/state/spaternum");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut file = std::fs::File::options()
+        .create(true)
+        .append(true)
+        .open(dir.join("client-errors.log"))
+        .map_err(|e| e.to_string())?;
+    writeln!(file, "{text}").map_err(|e| e.to_string())
 }
