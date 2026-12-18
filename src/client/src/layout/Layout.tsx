@@ -21,6 +21,7 @@ import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactN
 import { Link, NavLink, useLocation } from "react-router";
 import { syncWarnings, useStatus } from "../sync/status";
 import { useFavorites } from "./favorites";
+import { runUpdate, updateLabel, useUpdate } from "./update";
 import { clampWidth, DEFAULTS, loadWidths, saveWidths, type Panel, type Widths } from "./widths";
 
 export const PHONE = "(max-width: 700px)"; // keep in sync with App.css
@@ -61,6 +62,7 @@ export function Layout({ title, tools, showTools, actions, back, children }: Pro
   const favorites = useFavorites(TOOL_KEYS);
   const { online, failing } = useStatus();
   const warnings = online ? syncWarnings(failing) : []; // offline: the status dot says it
+  const update = useUpdate(); // PC only
   const close = () => setDrawerOpen(false);
   useEffect(() => {
     if (showTools) setToolsOpen(true);
@@ -135,6 +137,14 @@ export function Layout({ title, tools, showTools, actions, back, children }: Pro
           {actions}
           <span className={`status phone-only ${online ? "online" : ""}`} />
         </header>
+        {(update.behind > 0 || update.error) && (
+          <p className="update-banner">
+            {update.error ? <span className="error">Update failed: {update.error}</span> : updateLabel(update.behind)}{" "}
+            <button onClick={runUpdate} disabled={update.busy}>
+              {update.busy ? "Updating…" : update.error ? "Try again" : "Update"}
+            </button>
+          </p>
+        )}
         {warnings.map((warning) => (
           <p key={warning} className="error sync-warning">
             {warning}
