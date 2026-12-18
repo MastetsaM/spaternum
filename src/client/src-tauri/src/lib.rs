@@ -1,3 +1,4 @@
+mod chats;
 mod projects;
 mod update;
 
@@ -21,7 +22,13 @@ pub fn run() {
             projects::project_prune_clones,
             projects::project_bundle_folder,
             update::app_update_check,
-            update::app_update
+            update::app_update,
+            chats::chat_list,
+            chats::chat_attach,
+            chats::chat_write,
+            chats::chat_resize,
+            chats::chat_detach,
+            chats::chat_end
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

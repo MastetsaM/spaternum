@@ -1,5 +1,6 @@
 //! PC: updating the app from its own git checkout. The PC app runs with `pnpm tauri dev` from a
-//! clone of the Spaternum repo, so an update is a `git pull`: the dev server reloads the screens,
+//! clone of the Spaternum repo, so an update is a `git pull` (and `pnpm install` when packages
+//! changed): the dev server reloads the screens,
 //! and a Rust change rebuilds and restarts the app (the chat terminals stay open, projects.rs).
 //! The checkout is found from where this crate was compiled; a build run anywhere else finds none
 //! and never offers an update.
@@ -43,12 +44,28 @@ pub async fn app_update_check() -> Result<u32, String> {
     }
 }
 
-/// Pull the new commits (fast-forward only). Refuses when the checkout has local changes.
+/// Pull the new commits (fast-forward only), then install the client's packages if the lockfile
+/// changed (the dev server can't load a new package otherwise). Refuses when the checkout has
+/// local changes. Rust crates need nothing: the rebuild fetches them.
 #[tauri::command]
 pub async fn app_update() -> Result<(), String> {
     let dir = checkout().ok_or("the app's checkout wasn't found")?;
     if has_local_changes(&dir)? {
         return Err(format!("{} has local changes; commit or undo them, then update", dir.display()));
     }
-    git(&dir, &["pull", "--quiet", "--ff-only"]).map(|_| ())
+    let before = git(&dir, &["rev-parse", "HEAD"])?;
+    git(&dir, &["pull", "--quiet", "--ff-only"])?;
+    let lockfile = "src/client/pnpm-lock.yaml";
+    let changed = git(&dir, &["diff", "--name-only", &before, "HEAD", "--", lockfile])?;
+    if !changed.is_empty() {
+        let out = Command::new("pnpm")
+            .args(["install", "--frozen-lockfile"])
+            .current_dir(dir.join("src/client"))
+            .output()
+            .map_err(|e| format!("pnpm: {e}"))?;
+        if !out.status.success() {
+            return Err(format!("pulled, but pnpm install failed: {}", String::from_utf8_lossy(&out.stderr).trim()));
+        }
+    }
+    Ok(())
 }

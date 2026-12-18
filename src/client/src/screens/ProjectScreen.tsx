@@ -1,5 +1,5 @@
 // One project (projects_spec.md, Project page): its files in the tool panel, the reader, status,
-// Archive, and the chat. Online only. The header shows ← and the project's name; the tool panel
+// Archive, and the chats (on the PC in tabs beside the reader, ProjectTabs). Online only. The header shows ← and the project's name; the tool panel
 // holds the status with Archive beside it, and the files (Mihail, 2026-12-17).
 
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -21,8 +21,9 @@ import {
   type TreeEntry,
 } from "../projects/projects";
 import { call } from "../api/client";
-import { cloneState, openChat, removeClone } from "../projects/pc";
+import { cloneState, removeClone } from "../projects/pc";
 import { ProjectReader } from "./ProjectReader";
+import { ProjectTabs } from "./ProjectTabs";
 
 const ON_PHONE = RECORDS_HERE; // Android = the phone; the chat runs on the PC
 
@@ -128,6 +129,12 @@ export function ProjectScreen() {
     </>
   );
 
+  const reader = file ? (
+    <ProjectReader projectId={projectId} path={file} />
+  ) : (
+    <p className="muted">Pick a file in the tool panel to read it.</p>
+  );
+
   return (
     <Layout title={project?.name ?? "Projects"} back="/projects" tools={tools} showTools={file ?? undefined}>
       {error && (
@@ -140,12 +147,15 @@ export function ProjectScreen() {
         <>
           {project.description && <p className="muted">{project.description}</p>}
 
-          <ProjectChat project={project} />
-
-          {file ? (
-            <ProjectReader projectId={projectId} path={file} />
+          {ON_PHONE ? (
+            <>
+              <PhoneChat />
+              {reader}
+            </>
           ) : (
-            <p className="muted">Pick a file in the tool panel to read it.</p>
+            <ProjectTabs project={project} file={file}>
+              {reader}
+            </ProjectTabs>
           )}
         </>
       )}
@@ -154,40 +164,10 @@ export function ProjectScreen() {
 }
 
 /**
- * The chat runs on the PC: Claude Code in a terminal window, inside tmux (pc.ts). The phone reaches
- * it through Claude Code's Remote Control, in the Claude app.
+ * The chat runs on the PC (ProjectTabs there). The phone reaches it through Claude Code's Remote
+ * Control, in the Claude app.
  */
-function ProjectChat({ project }: { project: Project }) {
-  const [state, setState] = useState("");
-  const [confirmNew, setConfirmNew] = useState(false);
-  if (!ON_PHONE) {
-    async function open(fresh: boolean) {
-      setConfirmNew(false);
-      setState("Opening…");
-      try {
-        await openChat(loadSettings()!, project.folder, fresh);
-        setState("");
-      } catch (e) {
-        setState(`The chat couldn't open: ${e}`);
-      }
-    }
-    if (confirmNew) {
-      return (
-        <p className="project-chat">
-          End the current chat and start a new one? The old one stays in Claude Code's /resume.{" "}
-          <button onClick={() => open(true)}>New chat</button>{" "}
-          <button onClick={() => setConfirmNew(false)}>Cancel</button>
-        </p>
-      );
-    }
-    return (
-      <p className="project-chat">
-        <button onClick={() => open(false)}>Open chat</button>{" "}
-        <button onClick={() => setConfirmNew(true)}>New chat</button>{" "}
-        {state && <span className="muted">{state}</span>}
-      </p>
-    );
-  }
+function PhoneChat() {
   return (
     <p className="project-chat">
       <span className="muted">Chat runs on the PC.</span>{" "}
