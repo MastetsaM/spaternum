@@ -10,8 +10,9 @@ export function gitHost(settings: Settings): string {
   return new URL(settings.server).hostname;
 }
 
-export function openChat(settings: Settings, folder: string): Promise<void> {
-  return invoke("project_open_chat", { host: gitHost(settings), folder });
+/** fresh: end the project's running chat and start a new one. */
+export function openChat(settings: Settings, folder: string, fresh = false): Promise<void> {
+  return invoke("project_open_chat", { host: gitHost(settings), folder, fresh });
 }
 
 export function cloneState(folder: string): Promise<"missing" | "clean" | "unpushed"> {
