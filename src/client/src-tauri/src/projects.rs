@@ -93,8 +93,14 @@ pub(crate) fn check_session(folder: &str, session: &str) -> Result<(), String> {
 }
 
 /// The tmux command that attaches to a chat, starting Claude Code in it if it isn't running.
-pub(crate) fn tmux_attach(session: &str) -> [&str; 6] {
-    ["tmux", "new-session", "-A", "-s", session, "claude"]
+/// The command changes into the clone itself: tmux can start a new pane in its server's own folder
+/// instead of the one asked for (seen with a server started in a project folder since deleted,
+/// 2026-12-18), and Claude Code refuses to start in a folder that no longer exists.
+pub(crate) fn tmux_attach(session: &str, dir: &Path) -> Vec<String> {
+    let dir = dir.to_string_lossy();
+    let quoted = format!("'{}'", dir.replace('\'', "'\\''"));
+    let start = format!("cd {quoted} && exec claude");
+    ["tmux", "new-session", "-A", "-s", session, "-c", &dir, &start].map(String::from).to_vec()
 }
 
 /// Open one of the project's chats in a terminal window of its own, next to the app.
@@ -102,15 +108,15 @@ pub(crate) fn tmux_attach(session: &str) -> [&str; 6] {
 pub fn project_open_chat(host: String, folder: String, session: String) -> Result<(), String> {
     check_session(&folder, &session)?;
     let dir = prepare(&host, &folder)?;
-    let tmux = tmux_attach(&session);
+    let tmux = tmux_attach(&session, &dir);
     // `setsid -f` starts the terminal in a session of its own, outside the app's process group, so
     // the window stays open when the app restarts (`pnpm tauri dev` reloading after an update).
     // setsid's own process exits at once; waiting for it leaves no zombie behind.
     let mut command = Command::new("setsid");
     command.arg("-f").arg(TERMINAL).env_remove("TMUX");
     match TERMINAL {
-        "alacritty" => command.arg("--working-directory").arg(&dir).arg("-e").args(tmux),
-        _ => command.arg("--directory").arg(&dir).args(tmux), // kitty
+        "alacritty" => command.arg("--working-directory").arg(&dir).arg("-e").args(&tmux),
+        _ => command.arg("--directory").arg(&dir).args(&tmux), // kitty
     };
     let status = command
         .stdin(Stdio::null())
@@ -268,5 +274,26 @@ mod tests {
         std::fs::create_dir_all(&empty).unwrap();
         assert!(bundle(&empty, &root.join("t4")).is_err());
         std::fs::remove_dir_all(&root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod chat_tests {
+    use super::*;
+
+    #[test]
+    fn a_chat_starts_in_its_clone() {
+        let cmd = tmux_attach("spaternum-site_2", Path::new("/home/a b/it's"));
+        assert_eq!(&cmd[..7], ["tmux", "new-session", "-A", "-s", "spaternum-site_2", "-c", "/home/a b/it's"]);
+        assert_eq!(cmd[7], r"cd '/home/a b/it'\''s' && exec claude");
+    }
+
+    #[test]
+    fn chat_names() {
+        assert!(check_session("site", "spaternum-site").is_ok());
+        assert!(check_session("site", "spaternum-site_2").is_ok());
+        assert!(check_session("site", "spaternum-site_").is_err());
+        assert!(check_session("site", "spaternum-site-2").is_err());
+        assert!(check_session("site", "spaternum-other").is_err());
     }
 }

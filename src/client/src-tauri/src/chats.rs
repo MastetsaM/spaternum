@@ -84,9 +84,9 @@ mod pty {
         older.into_iter().for_each(detach);
 
         let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| e.to_string())?;
-        let [program, args @ ..] = tmux_attach(&session);
-        let mut command = CommandBuilder::new(program);
-        command.args(args);
+        let tmux = tmux_attach(&session, &dir);
+        let mut command = CommandBuilder::new(&tmux[0]);
+        command.args(&tmux[1..]);
         command.cwd(&dir);
         command.env("TERM", "xterm-256color");
         command.env("COLORTERM", "truecolor");
