@@ -28,10 +28,10 @@ export function pruneClones(keep: string[]): Promise<string[]> {
   return invoke("project_prune_clones", { keep });
 }
 
-/** The folder picker; null when cancelled. */
-export async function pickFolder(): Promise<string | null> {
-  const picked = await open({ directory: true, title: "Import a folder as a project" });
-  return typeof picked === "string" ? picked : null;
+/** The folder picker, several at once; [] when cancelled. */
+export async function pickFolders(): Promise<string[]> {
+  const picked = await open({ directory: true, multiple: true, title: "Import folders as projects" });
+  return picked ?? [];
 }
 
 /** A git bundle of the folder, for importProject: a git repo keeps its history (projects_spec.md, Import). */
