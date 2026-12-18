@@ -352,7 +352,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .project-chat { margin: 0 0 12px; }
 .tab-bar { margin-bottom: 8px; }
 .chat-actions { margin: 0 0 8px; }
-.chat-term-box { height: calc(100vh - 190px); min-height: 240px; }
+.chat-term-box { height: calc(100vh - 190px); min-height: 240px; border-radius: 6px; background: #1b1b1f; } /* = THEME in ChatTerminal.tsx */
+.chat-term-box .xterm { padding: 8px; } /* here, not on the box: the fit addon subtracts only this one */
 .project-archive { margin-left: auto; }
 .project-archive-confirm { margin: -4px 0 16px; }
 .folder-tree a { cursor: pointer; }
