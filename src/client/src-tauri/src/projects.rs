@@ -130,6 +130,50 @@ pub fn project_open_chat(host: String, folder: String, session: String) -> Resul
     Ok(())
 }
 
+/// The file or folder at `path` in the clone ("" = the clone itself). One the clone doesn't have (it
+/// can be behind the server) gives the nearest folder that exists; nothing outside the clone does.
+fn inside(dir: &Path, path: &str) -> Result<PathBuf, String> {
+    let relative = Path::new(path);
+    if !relative.components().all(|c| matches!(c, std::path::Component::Normal(_))) {
+        return Err(format!("not a path in the project: {path}"));
+    }
+    let root = dir.canonicalize().map_err(|e| e.to_string())?;
+    let mut found = root.join(relative);
+    while !found.exists() {
+        found.pop();
+    }
+    let found = found.canonicalize().map_err(|e| e.to_string())?;
+    if found.starts_with(&root) { Ok(found) } else { Err(format!("not a path in the project: {path}")) }
+}
+
+fn file_uri(path: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+    let encoded: String = path
+        .as_os_str()
+        .as_bytes()
+        .iter()
+        .map(|&b| match b {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect();
+    format!("file://{encoded}")
+}
+
+/// Show a file in the PC's file manager, selected in its folder; "" shows the project's folder.
+/// Asked over D-Bus (FileManager1), as the default program for folders can be a terminal.
+#[tauri::command]
+pub async fn project_show_folder(host: String, folder: String, path: String) -> Result<(), String> {
+    let found = inside(&prepare(&host, &folder)?, &path)?;
+    let method = if found.is_dir() { "ShowFolders" } else { "ShowItems" };
+    let name = "org.freedesktop.FileManager1";
+    let out = Command::new("busctl")
+        .args(["--user", "call", name, "/org/freedesktop/FileManager1", name, method, "ass", "1", &file_uri(&found), ""])
+        .output()
+        .map_err(|e| format!("busctl: {e}"))?;
+    if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_string()) }
+}
+
 /// Delete a clone unless it has unpushed changes. Answers "removed", "missing" or "unpushed".
 #[tauri::command]
 pub fn project_remove_clone(folder: String) -> Result<String, String> {
@@ -295,5 +339,20 @@ mod chat_tests {
         assert!(check_session("site", "spaternum-site_").is_err());
         assert!(check_session("site", "spaternum-site-2").is_err());
         assert!(check_session("site", "spaternum-other").is_err());
+    }
+
+    #[test]
+    fn shown_files_stay_in_the_clone() {
+        let dir = std::env::temp_dir().join(format!("spaternum-inside-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("docs/my notes")).unwrap();
+        std::fs::write(dir.join("docs/my notes/a.md"), "a").unwrap();
+        let root = dir.canonicalize().unwrap();
+        assert_eq!(inside(&dir, "").unwrap(), root);
+        assert_eq!(inside(&dir, "docs/my notes/a.md").unwrap(), root.join("docs/my notes/a.md"));
+        assert_eq!(inside(&dir, "docs/new/b.md").unwrap(), root.join("docs"));
+        assert!(inside(&dir, "../x").is_err());
+        assert!(inside(&dir, "/etc/passwd").is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(file_uri(Path::new("/a b/é#.md")), "file:///a%20b/%C3%A9%23.md");
     }
 }

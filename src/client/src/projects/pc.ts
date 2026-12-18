@@ -15,6 +15,11 @@ export function openChatWindow(settings: Settings, folder: string, session: stri
   return invoke("project_open_chat", { host: gitHost(settings), folder, session });
 }
 
+/** A file of the project in the PC's file manager, selected in its folder; "" for the project's folder. */
+export function showFolder(settings: Settings, folder: string, path: string): Promise<void> {
+  return invoke("project_show_folder", { host: gitHost(settings), folder, path });
+}
+
 export function cloneState(folder: string): Promise<"missing" | "clean" | "unpushed"> {
   return invoke("project_clone_state", { folder });
 }

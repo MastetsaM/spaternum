@@ -39,6 +39,7 @@ export function ProjectScreen() {
   const [attempt, setAttempt] = useState(0);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [, redraw] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -89,6 +90,11 @@ export function ProjectScreen() {
     }
   }
 
+  // In the tool panel, and in the main area while no file is open; both show the same open folders
+  const fileTree = tree && (
+    <FileTree projectId={projectId} nodes={tree} current={file} onToggle={() => redraw((n) => n + 1)} />
+  );
+
   const tools = (project || tree) && (
     <>
       {project && (
@@ -125,14 +131,14 @@ export function ProjectScreen() {
         </>
       )}
       <h3 className="panel-label">Files</h3>
-      {tree && <FileTree projectId={projectId} nodes={tree} current={file} />}
+      {fileTree}
     </>
   );
 
   const reader = file ? (
     <ProjectReader projectId={projectId} path={file} />
   ) : (
-    <p className="muted">Pick a file in the tool panel to read it.</p>
+    <div className="file-explorer">{fileTree}</div>
   );
 
   return (
@@ -153,7 +159,7 @@ export function ProjectScreen() {
               {reader}
             </>
           ) : (
-            <ProjectTabs project={project} file={file}>
+            <ProjectTabs project={project} file={file} onCloseFile={() => navigate(`/projects/${projectId}`)}>
               {reader}
             </ProjectTabs>
           )}
@@ -179,13 +185,14 @@ function PhoneChat() {
 // Which folders are open, kept while the app runs
 const openFolders = new Set<string>();
 
-function FileTree({ projectId, nodes, current }: { projectId: string; nodes: TreeNode[]; current: string | null }) {
-  const [, redraw] = useState(0);
+type TreeProps = { projectId: string; nodes: TreeNode[]; current: string | null; onToggle: () => void };
+
+function FileTree({ projectId, nodes, current, onToggle }: TreeProps) {
   if (current) parentFolders(current).forEach((f) => openFolders.add(`${projectId}/${f}`));
   const toggle = (key: string) => {
     if (openFolders.has(key)) openFolders.delete(key);
     else openFolders.add(key);
-    redraw((n) => n + 1);
+    onToggle();
   };
 
   const rows = (list: TreeNode[], depth: number): ReactNode[] =>
