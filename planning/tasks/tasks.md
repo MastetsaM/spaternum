@@ -222,14 +222,14 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [x] `git` added to the server image (`Dockerfile`). On the dev PC the image only builds with `docker build --network host` — the default Docker network can't reach the internet there; unknown on the Pi
 - [x] SSH setup written in `ops/CONTEXT.md` ([[2026-12-03-project-git-over-ssh]])
 - [x] Who owns the repos: the `api` container runs as the `git` user (`API_UID`/`API_GID` in `ops/.env`; root when unset) — Mihail, 2026-12-11
-- [ ] **Mihail, on the Pi:** the setup in `ops/CONTEXT.md` (git user, key, owner of `files/`, `.env`, `ai/` repo with `shared.md`, `./update.sh`)
+- [x] **Mihail, on the Pi:** the setup in `ops/CONTEXT.md` (git user, key, owner of `files/`, `.env`, `ai/` repo with `shared.md`, `./update.sh`)
 - [x] Tests: create, a push from a clone updating the server's files, leftover folder, tree, file types, paths outside refused; 96 server tests pass (2026-12-11)
 
 ### C. Template and shared file (parallel, no code)
 - [x] Template in `src/server/spaternum/projects/template/`: `CLAUDE.md` with placeholders and the `shared.md` import, `planning/{specs,decisions,risks,tasks}`, a `CONTEXT.md` per folder, `docs/portfolio.md`; no `skills/`, no root `CONTEXT.md` (2026-12-11)
 - [x] Vault paths replaced (`ai/installed.md`, `ai/about-me/`), knowledge wiki dropped; identity and shared rules moved out
 - [x] `shared.md` written to the local data folder `ops/data/files/ai/` (git-ignored, not in the public repo); copy to the Pi's `files/ai/` with the rest of the `ai/` repo setup
-- [ ] Make `files/ai/` a git repo on the Pi (with `agents/`, `skills/`) — with B's SSH setup
+- [x] Make `files/ai/` a git repo on the Pi (with `agents/`, `skills/`) — with B's SSH setup (`agents/`, `skills/` added 2026-12-21)
 
 ### D. Client: grid (parallel, against P0's stubs)
 - [x] Projects section (`screens/ProjectsScreen.tsx`, `projects/projects.ts`): flat tiles with name, status, client ("No client"), last updated; **New project** inline form → opens the new project; online only with "need the server" + Retry like Archive; the server's reason shown on 409 (e.g. folder taken)
@@ -249,7 +249,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [x] Archive on the PC: refused with "push first" if the clone has uncommitted or unpushed changes; otherwise archived and the clone deleted. The grid deletes clones of projects archived elsewhere (e.g. the phone) unless they have unpushed changes, and says which were kept
 - [x] 184 client tests pass (2026-12-11)
 - [x] Terminal: alacritty (Mihail, 2026-12-11)
-- [ ] Check that Claude Code follows the `@../../ai/shared.md` import from a project clone (needs the Pi's SSH setup first)
+- [x] Check that Claude Code follows the `@../../ai/shared.md` import from a project clone (needs the Pi's SSH setup first) — it does (2026-12-21), but the first chat in each project asks two questions in the terminal: trust the folder, then allow the external import. Answer yes to both, or the chat runs without `shared.md`
 
 ### I. Integrate and check (last)
 - [x] Tracks merged into `feature/projects`; 96 server, 184 client and 2 Rust tests pass, build passes; a live run of the server created a project, listed and read its files, refused a path outside it, archived it (2026-12-11). Compared against [[projects_spec]]: criteria 1–4 and 8–9 met in code; 5–7 (chat, phone, archive on devices) need the Pi's SSH setup and the device check
