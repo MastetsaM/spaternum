@@ -293,7 +293,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 - [x] Order of the next features, confirmed by Mihail (2026-12-22: workspaces and the AI menu now; transcription and RAG later):
   1. Warm-up fixes (S1b)
   2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
-  3. AI menu — a Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
+  3. AI menu — spec: [[ai-menu_spec]] (written 2026-12-22). A Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
   4. Select several items
   5. Social media workspace
   6. Money workspace
@@ -332,7 +332,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 - **Money workspace (Mihail, 2026-12-22):** a top-level section. Needs a spec. Open: what it's for (spending, income, invoices, budgets, subscriptions, per client/project), business or personal or both, data typed in, from a bank CSV or a bank connection, and invoices (in Portugal, legal invoices must come from certified software).
 - **Personal workspace (Mihail, 2026-12-22):** a top-level section for Mihail himself. Needs a spec. Open: what goes in it (goals, habits, health, journal, learning, reading…), and how it differs from notes and the calendar.
 - **Select several items at once:** in the Notes list, pick several notes and folders and archive them in one go; on the Archive page, pick several items and restore them in one go (Mihail, 2026-11-26). Needs a spec.
-- **AI menu (Mihail, 2026-11-26):** a new section, needs a spec. Agreed so far:
+- **AI menu (Mihail, 2026-11-26):** first step specced in [[ai-menu_spec]] (main chats, agents and skills); the rest below is for later steps. Agreed so far:
   - **Format:** agents and skills use Claude Code's format (agent = one markdown file: name, description, instructions, tools, model; skill = folder with `SKILL.md`). Change later if needed.
   - **Where:** a global library on the server, in git like projects ([[projects_spec]], layout in [[2026-11-26-server-file-layout]]); the PC pulls it into Claude Code. Each project picks which agents its chat may use.
   - **Hierarchy:** one **main orchestrator** over everything → one **project orchestrator** per project (the project's chat) → workers. Asking the main one about a project means it asks that project's orchestrator. The main orchestrator is also a **general-purpose chat**, not tied to any project (Mihail, 2026-11-26); like project chats, it runs on the PC and the phone reaches it through Remote Control. It's the first item in the AI menu.
