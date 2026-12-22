@@ -243,10 +243,31 @@ export interface paths {
         get?: never;
         /**
          * Report Chats
-         * @description The PC's whole list of running chats, replacing the last one.
+         * @description The PC's whole list of running chats, replacing the last one. Answers the folders the phone asked a new chat
+         *     for since the last report; the PC starts them.
          */
         put: operations["report_chats_api_projects_chats_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/chats/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask New Chat
+         * @description The phone asks the PC for a new chat in this project; it shows up in the chats once the PC has started it.
+         */
+        post: operations["ask_new_chat_api_projects__id__chats_new_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -334,7 +355,12 @@ export interface paths {
         };
         /** Read File */
         get: operations["read_file_api_projects__id__file_get"];
-        put?: never;
+        /**
+         * Save File
+         * @description An edited file (projects_spec.md, Editing): saved and committed, unless it changed since `base`, the
+         *     X-Version the reader got with it.
+         */
+        put: operations["save_file_api_projects__id__file_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -385,7 +411,7 @@ export interface components {
     schemas: {
         /**
          * Archived
-         * @description Also the answer to a chat report: {"status": "reported"}.
+         * @description Also the answer when the phone asks for a new chat: {"status": "asked"}.
          */
         Archived: {
             /** Status */
@@ -439,6 +465,13 @@ export interface components {
             session: string;
             /** Remote */
             remote: string;
+        };
+        /** ChatReported */
+        ChatReported: {
+            /** Status */
+            status: string;
+            /** Start */
+            start: string[];
         };
         /** ChatReports */
         ChatReports: {
@@ -725,6 +758,11 @@ export interface components {
         Restored: {
             /** Status */
             status: string;
+        };
+        /** Saved */
+        Saved: {
+            /** Version */
+            version: string;
         };
         /** TreeEntry */
         TreeEntry: {
@@ -1287,6 +1325,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["ChatReported"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_new_chat_api_projects__id__chats_new_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Archived"];
                 };
             };
@@ -1494,6 +1565,46 @@ export interface operations {
                     "text/markdown": string;
                     "application/pdf": string;
                     "application/octet-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_file_api_projects__id__file_put: {
+        parameters: {
+            query: {
+                path: string;
+                base: string;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/plain": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
                 };
             };
             /** @description Validation Error */
