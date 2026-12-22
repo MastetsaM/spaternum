@@ -13,6 +13,7 @@ import { listChats, nextChat, remoteTitle } from "./chats";
 import { gitHost } from "./pc";
 
 export type ChatLinks = components["schemas"]["ChatLinks"];
+type ChatLink = components["schemas"]["ChatLink"];
 type ChatReport = components["schemas"]["ChatReport"];
 
 const EVERY = 10 * 1000;
@@ -62,4 +63,19 @@ export function remoteUrl(remote: string): string {
 /** The PC hasn't reported for over a minute: its app is closed or it's off, so its chats may be gone and it can't start one. */
 export function pcQuiet(reportedAt: string | null, now: number): boolean {
   return reportedAt === null || now - new Date(reportedAt).getTime() > 60 * 1000;
+}
+
+/**
+ * The chat + asked for: one whose Remote Control session wasn't there before. Compared by session, not by tmux
+ * name, because the PC reuses a free name ("…_2" again after chat 2 ended), and a stale list on the phone would
+ * then never see the new chat.
+ */
+export function startedChat(before: ReadonlySet<string>, chats: ChatLink[]): ChatLink | undefined {
+  return chats.find((c) => !before.has(c.remote));
+}
+
+/** Reads of the chats can overlap (a live event, back to the front, the + wait): only the last one asked is shown. */
+export function latestOnly() {
+  let last = 0;
+  return { start: () => ++last, isLatest: (n: number) => n === last };
 }
