@@ -1,0 +1,63 @@
+# Spec — Select several items
+
+## What and why
+Pick several items and act on them in one go, instead of one at a time. In the Notes list: archive, or move to a folder. On the Archive page: restore. Asked for by Mihail on 2026-11-26. Decided on 2026-12-22, following the recommendations.
+
+It's built as **one shared selection piece** (selection state, the bar, and the PC and phone gestures). Notes and the Archive page use it first. Other lists (Projects, Clients, board cards) can use it later without new design work.
+
+## How selecting works
+- **PC:**
+  - A checkbox shows on an item when the pointer is over it. Clicking it starts selecting.
+  - **Ctrl-click** adds or removes one item.
+  - **Shift-click** selects everything between the last clicked item and this one, in the order on screen.
+- **Phone:**
+  - **Long-press** an item to start selecting. The Notes list and the Archive list use long-press for nothing else.
+  - While selecting, a tap adds or removes an item instead of opening it.
+- **While selecting:** a bar replaces the top of the list with "**N selected**", the actions, and **✕** to stop. The Back button (phone) and Esc (PC) also stop selecting.
+- **When selecting ends:** after an action finishes, when you leave the page, or when the selection becomes empty.
+
+## Notes list
+- **Selectable:** the notes and folders in the list on screen. That's the current folder, the Pinned section, or search results. Selecting doesn't cross into other folders.
+- **Archive:** archives every selected item. A folder takes everything inside it along, as archiving one folder already does ([[notes_spec]]). A note selected inside a selected folder is archived with the folder, nothing extra happens. Works offline, like archiving one item: it syncs later.
+- **Move to folder:** opens the folder picker that moving a single note already uses. Every selected note and folder moves into the folder picked, keeping its own contents. A folder can't move into itself or one of its own sub-folders. Those folders are greyed in the picker, and if a picked folder would cause that for any selected folder, the move is refused and the reason shown. Works offline.
+- **Confirm:** "Archive N items?" only when more than one item is selected. Moving needs no confirm.
+
+## Archive page
+- **Selecting:** the same gestures, plus **Select all**, which selects every row the current filter shows (e.g. all Recordings).
+- **Restore:** restores each selected item through the existing `POST /api/archive/{module}/{id}/restore`, one after another. No new server route.
+  - Restoring a folder can bring back items that are also selected. Their own restore then answers `404` ("already restored"), which counts as done, the same as today's single restore.
+  - Items that fail for another reason stay selected and the page says how many failed and why. The rest leave the list.
+- **Confirm:** none, as today. Nothing is lost, since items can be archived again.
+- **Online only**, like the page.
+
+## Inputs and outputs
+- **Input:** selection gestures; Archive and Move to folder (Notes); Select all and Restore (Archive page).
+- **Output:** the same changes the single actions make: notes and folders archived or moved through sync; items restored through the archive API.
+- **No server change.**
+
+## Acceptance criteria (done when…)
+1. On the PC, the hover checkbox, Ctrl-click and Shift-click select items in the Notes list and on the Archive page. On the phone, long-press starts selecting and taps add or remove.
+2. The bar shows the count and the actions. ✕, Esc and the phone's Back stop selecting.
+3. Archiving several notes and folders archives them all, folders with their contents, and asks to confirm when there's more than one. It works offline and syncs later.
+4. Moving several notes and folders puts them all in the picked folder. A move that would put a folder inside itself is refused with the reason.
+5. Select all on the Archive page selects what the filter shows. Restore brings everything back. An item already brought back by its folder doesn't count as an error. Real failures stay selected, with the reason.
+6. Vitest for the selection rules: ranges in screen order, adding and removing, what counts as a loop, and the restore results.
+
+## Edge cases and failure modes
+- A selected item is archived or moved on another device while selecting → it drops out of the selection when the list updates.
+- The list changes under a Shift-click range (sync) → the range uses the list as it is at that moment.
+- Going offline in the middle of restoring several items → the items not yet restored stay selected with "needs the server", and Retry goes on with them.
+- A very large selection (hundreds of items) → archive and move are local writes and sync as usual. Restores go one at a time with a running count.
+
+## Out of scope
+- Selecting in other lists (Projects, Clients, calendar, board cards). The shared piece makes them easy later.
+- Add tag, remove tag and Pin for several notes.
+- Selecting across folders, or the whole tree.
+- Drag and drop of a selection.
+- Undo.
+
+## Open questions
+None (Mihail, 2026-12-22).
+
+## Related
+[[notes_spec]] · [[archive_spec]] · [[ui-design_spec]] · [[tasks]] · [[2026-10-21-sync-rxdb]]

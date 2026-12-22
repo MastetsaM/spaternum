@@ -294,7 +294,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
   1. Warm-up fixes (S1b)
   2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
   3. AI menu — spec: [[ai-menu_spec]] (written 2026-12-22). A Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
-  4. Select several items
+  4. Select several items — spec: [[select-several_spec]] (written 2026-12-22)
   5. Social media workspace
   6. Money workspace
   7. Personal workspace
@@ -331,7 +331,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 - **Social media workspace (Mihail, 2026-12-22):** a top-level section like Clients and Projects. Needs a spec. Open: what it's for (drafting, scheduling, stats, ideas), which platforms, own or clients' accounts (link to Clients?), posting through the platforms' APIs or prepared posts published by hand.
 - **Money workspace (Mihail, 2026-12-22):** a top-level section. Needs a spec. Open: what it's for (spending, income, invoices, budgets, subscriptions, per client/project), business or personal or both, data typed in, from a bank CSV or a bank connection, and invoices (in Portugal, legal invoices must come from certified software).
 - **Personal workspace (Mihail, 2026-12-22):** a top-level section for Mihail himself. Needs a spec. Open: what goes in it (goals, habits, health, journal, learning, reading…), and how it differs from notes and the calendar.
-- **Select several items at once:** in the Notes list, pick several notes and folders and archive them in one go; on the Archive page, pick several items and restore them in one go (Mihail, 2026-11-26). Needs a spec.
+- **Select several items at once:** specced in [[select-several_spec]] (2026-12-22).
 - **AI menu (Mihail, 2026-11-26):** first step specced in [[ai-menu_spec]] (main chats, agents and skills); the rest below is for later steps. Agreed so far:
   - **Format:** agents and skills use Claude Code's format (agent = one markdown file: name, description, instructions, tools, model; skill = folder with `SKILL.md`). Change later if needed.
   - **Where:** a global library on the server, in git like projects ([[projects_spec]], layout in [[2026-11-26-server-file-layout]]); the PC pulls it into Claude Code. Each project picks which agents its chat may use.
