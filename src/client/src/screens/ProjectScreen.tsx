@@ -3,11 +3,10 @@
 // holds the status with Archive beside it, and the files (Mihail, 2026-12-17).
 
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ChevronDown, ChevronRight, ExternalLink, FileText, Folder as FolderIcon, LoaderCircle, MessageSquare, Plus, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Folder as FolderIcon, LoaderCircle, MessageSquare, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { loadSettings } from "../api/settings";
-import { clientName, listClients, type Client } from "../clients/clients";
 import { Layout } from "../layout/Layout";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
 import { buildTree, parentFolders, type TreeNode } from "../projects/files";
@@ -26,6 +25,7 @@ import { cloneState, removeClone } from "../projects/pc";
 import { chatLabel, chatNumber } from "../projects/chats";
 import { askNewChat, getChatLinks, pcQuiet, remoteUrl, type ChatLinks } from "../projects/remote";
 import { addFile, closeFile, openFiles } from "../projects/openFiles";
+import { ProjectClient } from "./ProjectClient";
 import { ProjectReader } from "./ProjectReader";
 import { FileTabButtons, ProjectTabs } from "./ProjectTabs";
 
@@ -44,7 +44,6 @@ export function ProjectScreen() {
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [, redraw] = useState(0);
-  const [clients, setClients] = useState<Client[]>([]);
   const [files, setFiles] = useState(() => openFiles(projectId)); // the open file tabs
 
   useEffect(() => {
@@ -62,7 +61,6 @@ export function ProjectScreen() {
   useEffect(() => {
     let current = true;
     setError("");
-    listClients(settings).then((c) => current && setClients(c), () => {});
     Promise.all([
       getProject(settings, projectId),
       call<TreeEntry[]>(settings, `/api/projects/${projectId}/tree`),
@@ -155,33 +153,7 @@ export function ProjectScreen() {
       )}
       {project && (
         <>
-          <h3 className="panel-label">Client</h3>
-          <div className="project-client">
-            <select
-              value={project.client_id ?? ""}
-              disabled={busy}
-              onChange={(e) => change({ client_id: e.target.value || null })}
-              aria-label="Client"
-            >
-              <option value="">None</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              {project.client_id && !clients.some((c) => c.id === project.client_id) && (
-                <option value={project.client_id}>{clientName(project.client_id, clients)}</option>
-              )}
-            </select>
-            {project.client_id && clients.some((c) => c.id === project.client_id) && (
-              <Link to={`/clients/${project.client_id}`} title="Open the client" aria-label="Open the client">
-                <ExternalLink size={16} />
-              </Link>
-            )}
-            <Link to="/clients" className="muted">
-              All clients
-            </Link>
-          </div>
+          <ProjectClient settings={settings} clientId={project.client_id} busy={busy} onPick={(id) => change({ client_id: id })} />
         </>
       )}
       <h3 className="panel-label">Files</h3>
