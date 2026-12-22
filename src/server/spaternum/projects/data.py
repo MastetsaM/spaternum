@@ -35,6 +35,14 @@ def get(conn: Connection, id: UUID) -> dict | None:
     ).fetchone()
 
 
+def ids_by_folder(conn: Connection, folders: list[str]) -> dict[str, UUID]:
+    """Folder → id for the non-archived projects among these folders; unknown folders are left out."""
+    rows = conn.execute(
+        "SELECT folder, id FROM projects WHERE folder = ANY(%s) AND archived_at IS NULL", (list(folders),)
+    ).fetchall()
+    return {r["folder"]: r["id"] for r in rows}
+
+
 def create(conn: Connection, name: str, description: str) -> dict:
     folder = folder_name(name)
     if not folder:
