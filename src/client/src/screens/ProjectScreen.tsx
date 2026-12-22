@@ -22,6 +22,8 @@ import {
 } from "../projects/projects";
 import { call } from "../api/client";
 import { cloneState, removeClone } from "../projects/pc";
+import { chatLabel } from "../projects/chats";
+import { getChatLinks, pcQuiet, remoteUrl, type ChatLinks } from "../projects/remote";
 import { ProjectReader } from "./ProjectReader";
 import { ProjectTabs } from "./ProjectTabs";
 
@@ -155,7 +157,7 @@ export function ProjectScreen() {
 
           {ON_PHONE ? (
             <>
-              <PhoneChat />
+              <PhoneChat projectId={project.id} folder={project.folder} />
               {reader}
             </>
           ) : (
@@ -171,14 +173,55 @@ export function ProjectScreen() {
 
 /**
  * The chat runs on the PC (ProjectTabs there). The phone reaches it through Claude Code's Remote
- * Control, in the Claude app.
+ * Control, in the Claude app: one button per chat running on the PC opens that chat's session.
  */
-function PhoneChat() {
+function PhoneChat({ projectId, folder }: { projectId: string; folder: string }) {
+  const [links, setLinks] = useState<ChatLinks | null>(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let current = true;
+    setError("");
+    getChatLinks(loadSettings()!, projectId)
+      .then((l) => current && setLinks(l))
+      .catch((e) => current && setError(errorMessage(e)));
+    return () => {
+      current = false;
+    };
+  }, [projectId, attempt]);
+
+  const refresh = <button onClick={() => setAttempt((n) => n + 1)}>Refresh</button>;
+  const chats = links?.chats ?? [];
   return (
-    <p className="project-chat">
-      <span className="muted">Chat runs on the PC.</span>{" "}
-      <button onClick={() => openUrl("https://claude.ai/code")}>Open Claude</button>
-    </p>
+    <div className="project-chat">
+      <span className="muted">Chat runs on the PC.</span>
+      {error && (
+        <span className="error">
+          {error} {refresh}
+        </span>
+      )}
+      {links && chats.length === 0 && (
+        <>
+          <span className="muted">No chat is running there.</span>
+          <button onClick={() => openUrl("https://claude.ai/code")}>Open Claude</button>
+          {refresh}
+        </>
+      )}
+      {chats.length > 0 && (
+        <>
+          {chats.map((c) => (
+            <button key={c.session} onClick={() => openUrl(remoteUrl(c.remote))}>
+              Open {chatLabel(folder, c.session)}
+            </button>
+          ))}
+          {refresh}
+          {pcQuiet(links!.reported_at, Date.now()) && (
+            <p className="muted">The PC app hasn't checked in for a while: these chats may have ended.</p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

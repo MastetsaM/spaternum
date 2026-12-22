@@ -21,6 +21,7 @@ import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactN
 import { Link, NavLink, useLocation } from "react-router";
 import { syncWarnings, useStatus } from "../sync/status";
 import { useFavorites } from "./favorites";
+import { startChatReports } from "../projects/remote";
 import { runUpdate, updateLabel, useUpdate } from "./update";
 import { clampWidth, DEFAULTS, loadWidths, saveWidths, type Panel, type Widths } from "./widths";
 
@@ -63,6 +64,7 @@ export function Layout({ title, tools, showTools, actions, back, children }: Pro
   const { online, failing } = useStatus();
   const warnings = online ? syncWarnings(failing) : []; // offline: the status dot says it
   const update = useUpdate(); // PC only
+  useEffect(startChatReports, []); // PC only
   const close = () => setDrawerOpen(false);
   useEffect(() => {
     if (showTools) setToolsOpen(true);
