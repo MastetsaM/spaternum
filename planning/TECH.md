@@ -88,6 +88,7 @@ The template may pin slightly different versions; whatever it installs is what g
 | psycopg[binary] | 3.3.6 (installed) | Postgres driver |
 | psycopg-pool | 3.3.3 (installed) | Connection pool ([[server-foundation_spec]]) |
 | pytest, httpx | 9.1.1, 0.28.1 (installed, dev only) | Server tests; httpx is needed by FastAPI's test client |
+| mcp | 2.4.0 (installed) | The official Python MCP SDK: the board's `/mcp` endpoint for Claude ([[agile-dashboard_spec]], [[02-mcp_spec]]). MIT. v2 renamed `FastMCP` to `mcp.server.mcpserver.MCPServer`, so v1 examples don't work as written. Added only new packages to `uv.lock` (e.g. `sse-starlette`, `httpx2`, `pyjwt`, `jsonschema`); nothing already locked moved |
 | pgvector (Python) | 0.5.1 | Vector type support |
 | Docker image `pgvector/pgvector` | 0.8.7-pg18 (in use) | Postgres 18 + pgvector |
 | openapi-typescript | 7.13.0 | Generate client types |
