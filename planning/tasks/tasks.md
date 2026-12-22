@@ -278,11 +278,14 @@ Plan agreed with Mihail: close what's open, talk ideas, then build one feature w
 
 ### S1b. Warm-up fixes (first orchestrated build, after S2; Mihail, 2026-12-22)
 Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
-- [ ] **Clients on the project page:** an archived client shows its name ("Acme (archived)"), not "Client archived". Only the selector, no "All clients" link; an **Open** button next to it goes to the client, or to its Archive entry if archived
-- [ ] **Live files (pub/sub):** a save sends "file changed" on the existing `/api/events` stream; open copies not being edited reload at once; one being edited shows "a newer version was saved" with **Load it** / **Keep mine** (overwrite). A push from the PC notifies too, through a git hook on the server. Cancel reloads the file. Cause found: an open file kept the version it was read with, so after any other save every save from it was refused, and Cancel didn't reload
-- [ ] **File tabs, code-editor style (PC):** each side has its own tab row; a file opens on the side last clicked; each tab has "move to the other side"; closing a side's last tab goes back to one pane
-- [ ] **Phone chats update live:** the server sends "chats changed" on the event stream when the PC's report changes; the phone's icon row updates without leaving the project, and also refreshes when coming back from the Claude app
+- [x] **Clients on the project page:** an archived client shows its name ("Acme (archived)"), not "Client archived". Only the selector, no "All clients" link; an **Open** button next to it goes to the client, or to its Archive entry if archived
+- [x] **Live files (pub/sub):** a save sends "file changed" on the existing `/api/events` stream; open copies not being edited reload at once; one being edited shows "a newer version was saved" with **Load it** / **Keep mine** (overwrite). A push from the PC notifies too, through a git hook on the server. Cancel reloads the file. Cause found: an open file kept the version it was read with, so after any other save every save from it was refused, and Cancel didn't reload
+- [x] **File tabs, code-editor style (PC):** each side has its own tab row; a file opens on the side last clicked; each tab has "move to the other side"; closing a side's last tab goes back to one pane
+- [x] **Phone chats update live:** the server sends "chats changed" on the event stream when the PC's report changes; the phone's icon row updates without leaving the project, and also refreshes when coming back from the Claude app
 - [x] Shared contract first, alone (2026-12-22): every spec change for the four fixes; live events on `/api/events` (`spaternum/live.py`, `src/sync/live.ts`); `GET /api/clients/{id}` finds archived clients, with `archived_at`; `schema.ts` regenerated. 114 server, 205 client tests pass
+
+- [x] Built as four parallel tracks after the contract, merged into `feature/warm-up`, then integrated (2026-12-22): 123 server, 230 client tests, build passes; rendered in WebKit against a scratch server. Compared against [[projects_spec]] and [[clients_spec]]: all met in code; choices the spec left open written into it. Process notes in `docs/orchestration-log.md`
+- [ ] Merge into `main`, update the Pi, phone and PC; check on the devices (live file reload between phone and PC; the newer-version bar; tabs; client picker; + on the phone with the row updating by itself)
 
 ### S2. Ideas
 - [x] Went through the Ideas list (2026-12-22); RAG later (Mihail)

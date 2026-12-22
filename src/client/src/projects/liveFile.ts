@@ -17,3 +17,20 @@ export function afterRead(editing: boolean, ours: string, theirs: string): "show
 export function isConflict(e: unknown): boolean {
   return e instanceof ApiError && e.status === 409;
 }
+
+/**
+ * Unsaved edits, by project and file, with the version each started from. A reader is remounted when its tab moves
+ * to the other side or the area splits; the new one picks the edit up here instead of losing it. Kept while the app
+ * runs, like the open tabs.
+ */
+const drafts = new Map<string, { text: string; version: string }>();
+const draftKey = (project: string, path: string) => `${project}\n${path}`;
+
+export function keepDraft(project: string, path: string, text: string | null, version: string): void {
+  if (text === null) drafts.delete(draftKey(project, path));
+  else drafts.set(draftKey(project, path), { text, version });
+}
+
+export function keptDraft(project: string, path: string): { text: string; version: string } | undefined {
+  return drafts.get(draftKey(project, path));
+}

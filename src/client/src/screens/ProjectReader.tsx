@@ -11,7 +11,7 @@ import remarkGfm from "remark-gfm";
 import { loadSettings } from "../api/settings";
 import { Check, Pencil, X } from "lucide-react";
 import { asText, fileKind, keepLineEnds, MAX_TEXT, readFile, readVersion, saveFile } from "../projects/files";
-import { afterRead, isConflict } from "../projects/liveFile";
+import { afterRead, isConflict, keepDraft, keptDraft } from "../projects/liveFile";
 import { errorMessage } from "../projects/projects";
 import { onLive, touchesFile } from "../sync/live";
 
@@ -45,8 +45,10 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
   const setDraft = (d: string | null) => {
     editingRef.current = d !== null;
     setDraftState(d);
+    keepDraft(projectId, path, d, versionRef.current); // survives this reader being remounted (tab moved, split)
     if (d === null) setNewer(false);
   };
+  const shownRef = useRef(false); // something is shown: a reread that isn't shown leaves it
   const replaceUrl = (url: string) => {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     urlRef.current = url;
@@ -59,9 +61,14 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
     if (loadedRef.current !== key) {
       loadedRef.current = key;
       setShown(null);
+      shownRef.current = false;
       replaceUrl("");
-      setDraft(null);
-      setVersion("");
+      // An edit of this file left unsaved by a reader that was remounted (tab moved, split) carries on here
+      const kept = keptDraft(projectId, path);
+      setVersion(kept?.version ?? "");
+      editingRef.current = kept !== undefined;
+      setDraftState(kept?.text ?? null);
+      setNewer(false);
     }
     setError("");
     const { kind, type } = fileKind(path);
@@ -86,12 +93,18 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
         // An edit started while this was read keeps its text box: a different version is offered, not shown.
         const next = afterRead(editingRef.current, versionRef.current, read);
         if (next !== "show") {
-          if (url) URL.revokeObjectURL(url);
+          // a picked-up edit still needs the file under it (line ends, Load it), shown once
+          if (!shownRef.current) {
+            replaceUrl(url);
+            shownRef.current = true;
+            setShown(s);
+          } else if (url) URL.revokeObjectURL(url);
           if (next === "offer") setNewer(true);
           return;
         }
         replaceUrl(url);
         setVersion(read);
+        shownRef.current = true;
         setShown(s);
       })
       .catch((e) => current && setError(errorMessage(e)));

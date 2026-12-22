@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
-import { afterRead, isConflict } from "./liveFile";
+import { afterRead, isConflict, keepDraft, keptDraft } from "./liveFile";
 
 describe("live file", () => {
   it("shows a file read again when not editing, whatever its version", () => {
@@ -18,5 +18,15 @@ describe("live file", () => {
     expect(isConflict(new ApiError(500, "boom"))).toBe(false);
     expect(isConflict(new ApiError(0, "offline"))).toBe(false);
     expect(isConflict(new Error("x"))).toBe(false);
+  });
+});
+
+describe("kept drafts", () => {
+  it("keeps an edit per project and file until it ends", () => {
+    keepDraft("p", "a.md", "hello", "v1");
+    expect(keptDraft("p", "a.md")).toEqual({ text: "hello", version: "v1" });
+    expect(keptDraft("q", "a.md")).toBeUndefined();
+    keepDraft("p", "a.md", null, "v1");
+    expect(keptDraft("p", "a.md")).toBeUndefined();
   });
 });

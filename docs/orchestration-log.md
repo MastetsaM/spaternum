@@ -13,8 +13,36 @@ Notes from building features with Claude as orchestrator handing work to subagen
 - A design choice changed during P0: Mihail picked "git hook" for push notifications; reading the code showed the hook would run on the Pi's host, outside the container, needing the API's port and token. Replaced by a server-side watcher of each project's `HEAD` that covers saves and pushes in one mechanism. Written into the spec with the reason. **Lesson:** a design picked in conversation is checked against the code before it becomes a brief.
 - Time: about 30 minutes, most of it reading code to find causes (the Cancel-doesn't-reload bug, the 404 on archived clients).
 
+- Found before handing out: parallel server tracks would wipe each other's test database (every run drops `spaternum_test`). Added `TEST_DATABASE`; each server track gets its own name. **Lesson:** before going parallel, check shared runtime resources (test database, ports, dev server), not only shared files.
+
+### Hand-off
+Four subagents, each in its own git worktree (`isolation: worktree`), started at once. Every brief had the same parts:
+1. **Setup:** branch name, files to read (`CLAUDE.md`, `src/CONTEXT.md`, the exact spec sections), git-ignored files to copy (`.env`), install and test commands, its own `TEST_DATABASE`.
+2. **What to build:** the user's own words for the problem, then the spec's behaviour, then pointers into the code (file, line, function) and what's already done in P0.
+3. **Rules:** files it must not touch (specs, generated types, other tracks' files), where the shared file `ProjectScreen.tsx` is split between tracks, no new packages, small commits with the attribution lines, no merge or push, everything green before finishing.
+4. **Stop conditions:** if the spec is wrong or a package seems needed, stop and report instead of deciding.
+5. **Report:** under 300 words, fixed fields, plus "what in this brief was missing or unclear".
+
+Tracks: A live files (server watcher + reader), B editor-style tabs, C client picker, D phone chats (server notify + phone; also asked to find the cause before fixing).
+
 ### Tracks
-_(filled in as they run)_
+- **C (clients), first back, ~2 min:** merged cleanly; 210 client tests pass after the merge (the report said 213: **report counts are claims, the orchestrator re-runs**). Went slightly past the spec in a sensible way (archived client page read-only; "Client linked" when a client can't be loaded) and said so. Moved its part of `ProjectScreen.tsx` into `ProjectClient.tsx`, as the brief suggested.
+- **Problem found by C: worktrees start from `main`, not from the orchestrator's current branch.** The brief said "you start at `feature/warm-up`"; it started at `main`, where the specs were still old. C noticed and reset; the other three were on the right base when checked. **Fix for the standard:** either merge the contract into `main` before going parallel (no: `main` only gets finished features), or every brief starts with "check `git log -1` shows commit X; if not, `git reset --hard X`", and the orchestrator verifies each track's base (`git merge-base --is-ancestor`) on its return.
+- **B (tabs), ~4 min:** same wrong-base problem, reset by itself. **Merge conflict** with C in `ProjectScreen.tsx` (imports and state at the top), though both tracks stayed in their own regions: **the top of a shared file (imports, state) is shared too.** Resolved by hand in a minute; 224 tests after. B made sensible calls where the spec was silent (where the Files icon goes when split) and listed them, but one was wrong for the app: **every focus click added a browser history entry**; fixed at merge (replace, not push). **Lesson:** the brief should name the UX rules that apply everywhere (history, Back button), not only the feature's rules. B also flagged a real cross-track risk: moving a tab reloads its reader, so an unsaved edit (track A's area) is lost. Raised at integration.
+- **D (phone chats), ~5 min:** found and listed the causes before fixing (the phone read the chats only on open, Refresh and inside the + wait; a timeout, one failed read, or a reused tmux name left the row stale), and ruled one out with evidence. Same import conflict at the top of `ProjectScreen.tsx`. One side effect only the orchestrator was placed to judge: the PC's chat report now needed the database, so with Postgres down the PC got 503s; changed at merge so only the event needs it. **Lesson:** a brief should state what must keep working when things fail (here: "the report works without the database"), or the track can't know it's a constraint. D flagged it as "unsure", which is what made it catchable: **asking for an "unsure" field pays off.**
+- **A (live files), last, ~7 min:** the biggest track (server thread + reader). Merged with no conflict (it never touched `ProjectScreen.tsx`). It checked its own work end to end in offscreen WebKit against a real server, unasked, using the method in memory; that caught timing cases (a 409 arriving before the event) that unit tests wouldn't.
+
+### Integration (orchestrator)
+- All four merged: 123 server, 230 client tests, build passes.
+- **Cross-track fix:** B's tab moves remounted A's reader and lost an unsaved edit. Neither track could fix it alone; the orchestrator added kept drafts (by project and file) so a remounted reader picks the edit up. **Lesson:** interactions between tracks are the orchestrator's job; collect every track's "unsure" list and read them side by side.
+- **Rendered check** in WebKit against a scratch server and database on spare ports: client panel, Open → filtered Archive, grid name, split/focus/close, draft kept across a move, chats event on the real stream. Two first failures were the test's own fault (a stub returning null where the PC app returns a list; side focus listens to mousedown, not click). **Lesson:** when a rendered check fails, rule out the harness before blaming the code.
+- **Spec catch-up:** choices the tracks made where the spec was silent went into the specs at integration (Files icon placement when split, Save off while the bar shows, the read-only archived client page, the chat report without a database).
+- Not checkable here: the phone (Android webview, `visibilitychange` after the Claude app), the real Tauri shell, the Pi. Those are the device check.
+
+### Numbers
+- Wall time from "let's start" to integrated: about 50 minutes. Contract ~25, tracks ran in parallel ~7 (slowest), merges and integration ~20.
+- Merge conflicts: 2, both in the imports/state at the top of `ProjectScreen.tsx`.
+- Fixes the orchestrator made at merge: 3 (history entries, chat report needing the database, draft lost on move). All three came from the tracks' own "unsure"/"choices" notes or from reading their diffs, not from tests.
 
 ## Related
 [[tasks]] · [[projects_spec]] · [[clients_spec]] · [[2026-10-20-git-workflow]]
