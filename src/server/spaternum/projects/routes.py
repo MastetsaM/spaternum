@@ -12,12 +12,13 @@ from fastapi.responses import FileResponse
 from psycopg import Connection
 from starlette.concurrency import run_in_threadpool
 
-from spaternum import clients
+from spaternum import clients, live
 from spaternum.db import get_conn
 from spaternum.projects import data, files
 from spaternum.projects.models import (
     Archived,
     ChatLinks,
+    ChatReport,
     ChatReported,
     ChatReports,
     NewProject,
@@ -117,12 +118,26 @@ def make_imported(pool, data_dir: Path, upload: Path, kind: str, name: str, desc
 chat_reports: dict = {"at": None, "chats": [], "start": {}}  # start: folder → project name
 
 
+def changed_folders(old: list[ChatReport], new: list[ChatReport]) -> set[str]:
+    """The folders whose running chats differ between two reports: a chat added or ended, or its Remote Control
+    session changed."""
+    def keys(chats: list[ChatReport]) -> set[tuple[str, str, str]]:
+        return {(c.folder, c.session, c.remote) for c in chats}
+
+    return {folder for folder, _, _ in keys(old) ^ keys(new)}
+
+
 @router.put("/chats", response_model=ChatReported)
-def report_chats(reports: ChatReports):
+def report_chats(reports: ChatReports, conn: Connection = Depends(get_conn)):
     """The PC's whole list of running chats, replacing the last one. Answers the projects the phone asked a new chat
-    for since the last report, with their names for the chat's Remote Control title; the PC starts them."""
+    for since the last report, with their names for the chat's Remote Control title; the PC starts them. Every
+    project whose chats changed gets a chats event on the stream, so the phone's icon row updates by itself (the
+    first report after a server start counts as a change for every folder in it)."""
+    changed = changed_folders(chat_reports["chats"], reports.chats)
     chat_reports["at"] = datetime.now(UTC)
     chat_reports["chats"] = reports.chats
+    for project in data.ids_by_folder(conn, sorted(changed)).values():
+        live.notify(conn, live.chats_event(project))
     start, chat_reports["start"] = chat_reports["start"], {}
     return {"status": "reported", "start": [{"folder": f, "name": n} for f, n in sorted(start.items())]}
 

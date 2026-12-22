@@ -1,6 +1,7 @@
 """planning/specs/projects_spec.md — project rows (track A)."""
 
 import dataclasses
+import json
 import subprocess
 import uuid
 from datetime import date
@@ -325,6 +326,41 @@ def test_chat_links(client):
     ]:
         assert client.put("/api/projects/chats", json={"chats": [bad]}).status_code == 422
     assert client.get(f"/api/projects/{uuid.uuid4()}/chats").status_code == 404
+
+
+def report_events(client, chats: list[dict]) -> list[dict]:
+    """PUT a chat report and return the chats events it sent on the sync channel."""
+    with psycopg.connect(TEST_URL, autocommit=True) as listener:
+        listener.execute("LISTEN sync")
+        assert client.put("/api/projects/chats", json={"chats": chats}).status_code == 200
+        payloads = [n.payload for n in listener.notifies(timeout=0.5)]
+    return sorted((json.loads(p) for p in payloads if p.startswith("{") and json.loads(p)["type"] == "chats"), key=lambda e: e["project"])
+
+
+def test_a_changed_chat_report_notifies_its_projects(client):
+    from spaternum.projects import routes
+
+    routes.chat_reports.update(at=None, chats=[], start={})
+    site = create(client, "site")
+    other = create(client, "other")
+    a = {"folder": "site", "session": "spaternum-site", "remote": "session_01A"}
+    b = {"folder": "other", "session": "spaternum-other", "remote": "session_01B"}
+    ghost = {"folder": "gone", "session": "spaternum-gone", "remote": "session_01G"}  # no such project
+
+    def event(project):
+        return {"type": "chats", "project": project["id"]}
+
+    # the first report: every folder in it is new
+    assert report_events(client, [a, b, ghost]) == sorted([event(site), event(other)], key=lambda e: e["project"])
+    # the same again, in another order: nothing
+    assert report_events(client, [b, ghost, a]) == []
+    # a chat added in site
+    a2 = {"folder": "site", "session": "spaternum-site_2", "remote": "session_01C"}
+    assert report_events(client, [a, a2, b]) == [event(site)]
+    # the same chat with another Remote Control session
+    assert report_events(client, [a, {**a2, "remote": "session_01D"}, b]) == [event(site)]
+    # a chat ended in other
+    assert report_events(client, [a, {**a2, "remote": "session_01D"}]) == [event(other)]
 
 
 def test_edit_a_file(client, data_dir):
