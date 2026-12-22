@@ -25,8 +25,9 @@ import { call } from "../api/client";
 import { cloneState, removeClone } from "../projects/pc";
 import { chatLabel, chatNumber } from "../projects/chats";
 import { askNewChat, getChatLinks, pcQuiet, remoteUrl, type ChatLinks } from "../projects/remote";
+import { addFile, closeFile, openFiles } from "../projects/openFiles";
 import { ProjectReader } from "./ProjectReader";
-import { ProjectTabs } from "./ProjectTabs";
+import { FileTabButtons, ProjectTabs } from "./ProjectTabs";
 
 const ON_PHONE = RECORDS_HERE; // Android = the phone; the chat runs on the PC
 
@@ -44,6 +45,19 @@ export function ProjectScreen() {
   const [busy, setBusy] = useState(false);
   const [, redraw] = useState(0);
   const [clients, setClients] = useState<Client[]>([]);
+  const [files, setFiles] = useState(() => openFiles(projectId)); // the open file tabs
+
+  useEffect(() => {
+    setFiles(file ? addFile(projectId, file) : openFiles(projectId));
+  }, [projectId, file]);
+
+  const showFile = (path: string | null) =>
+    navigate(path ? `/projects/${projectId}?file=${encodeURIComponent(path)}` : `/projects/${projectId}`);
+  const closeTab = (path: string) => {
+    const closed = closeFile(projectId, path, file);
+    setFiles(closed.files);
+    if (closed.show !== file) showFile(closed.show);
+  };
 
   useEffect(() => {
     let current = true;
@@ -175,11 +189,8 @@ export function ProjectScreen() {
     </>
   );
 
-  const reader = file ? (
-    <ProjectReader projectId={projectId} path={file} />
-  ) : (
-    <div className="file-explorer">{fileTree}</div>
-  );
+  const explorer = <div className="file-explorer">{fileTree}</div>;
+  const readerFor = (path: string) => <ProjectReader key={path} projectId={projectId} path={path} />;
 
   return (
     <Layout title={project?.name ?? "Projects"} back="/projects" tools={tools} showTools={file ?? undefined}>
@@ -196,12 +207,23 @@ export function ProjectScreen() {
           {ON_PHONE ? (
             <>
               <PhoneChat projectId={project.id} folder={project.folder} />
-              {reader}
+              {files.length > 0 && (
+                <div className="tab-bar">
+                  <FileTabButtons files={files} file={file} active onShow={showFile} onClose={closeTab} />
+                </div>
+              )}
+              {file ? readerFor(file) : explorer}
             </>
           ) : (
-            <ProjectTabs project={project} file={file} onCloseFile={() => navigate(`/projects/${projectId}`)}>
-              {reader}
-            </ProjectTabs>
+            <ProjectTabs
+              project={project}
+              file={file}
+              files={files}
+              onShow={showFile}
+              onClose={closeTab}
+              explorer={explorer}
+              readerFor={readerFor}
+            />
           )}
         </>
       )}
