@@ -1,6 +1,8 @@
 // The reader on the project page: markdown rendered (react-markdown, with remark-gfm for tables), PDF drawn page by page
 // (pdf.js — Android's webview can't show PDFs by itself), pictures, sound and video as the webview plays them, and any
-// other text file as plain text with line numbers. projects_spec.md, Project page.
+// other text file as plain text with line numbers. Markdown and text edit in a plain text box. The file is read again
+// when the server says it changed (live events); an edit keeps its text and is offered the newer version.
+// projects_spec.md, Project page (Editing) and Live updates.
 
 import * as pdfjs from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
@@ -8,8 +10,10 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { loadSettings } from "../api/settings";
 import { Check, Pencil, X } from "lucide-react";
-import { asText, fileKind, keepLineEnds, MAX_TEXT, readFile, saveFile } from "../projects/files";
+import { asText, fileKind, keepLineEnds, MAX_TEXT, readFile, readVersion, saveFile } from "../projects/files";
+import { afterRead, isConflict, keepDraft, keptDraft } from "../projects/liveFile";
 import { errorMessage } from "../projects/projects";
+import { onLive, touchesFile } from "../sync/live";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
@@ -25,20 +29,53 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
   const [shown, setShown] = useState<Shown | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [version, setVersion] = useState("");
-  const [draft, setDraft] = useState<string | null>(null); // the text box's text while editing
+  const [version, setVersionState] = useState("");
+  const [draft, setDraftState] = useState<string | null>(null); // the text box's text while editing
   const [saving, setSaving] = useState(false);
+  const [newer, setNewer] = useState(false); // editing, and a newer version was saved: the bar shows
+  // The async reads below need the latest values, not those of the render that started them.
+  const versionRef = useRef("");
+  const editingRef = useRef(false);
+  const loadedRef = useRef(""); // which file `shown` is: a new file starts empty, a reread keeps the old content
+  const urlRef = useRef(""); // the blob URL `shown` uses, revoked once replaced
+  const setVersion = (v: string) => {
+    versionRef.current = v;
+    setVersionState(v);
+  };
+  const setDraft = (d: string | null) => {
+    editingRef.current = d !== null;
+    setDraftState(d);
+    keepDraft(projectId, path, d, versionRef.current); // survives this reader being remounted (tab moved, split)
+    if (d === null) setNewer(false);
+  };
+  const shownRef = useRef(false); // something is shown: a reread that isn't shown leaves it
+  const replaceUrl = (url: string) => {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = url;
+  };
 
   useEffect(() => {
     let current = true;
     let url = "";
-    setShown(null);
+    const key = `${projectId}\n${path}`;
+    if (loadedRef.current !== key) {
+      loadedRef.current = key;
+      setShown(null);
+      shownRef.current = false;
+      replaceUrl("");
+      // An edit of this file left unsaved by a reader that was remounted (tab moved, split) carries on here
+      const kept = keptDraft(projectId, path);
+      setVersion(kept?.version ?? "");
+      editingRef.current = kept !== undefined;
+      setDraftState(kept?.text ?? null);
+      setNewer(false);
+    }
     setError("");
-    setDraft(null);
     const { kind, type } = fileKind(path);
+    let read = "";
     readFile(settings, projectId, path)
       .then((r) => {
-        setVersion(r.headers.get("X-Version") ?? "");
+        read = r.headers.get("X-Version") ?? "";
         return r.arrayBuffer();
       })
       .then((data): Shown => {
@@ -51,13 +88,51 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
         const text = asText(new Uint8Array(data));
         return text ? { as: "text", ...text } : { as: "binary" };
       })
-      .then((s) => current && setShown(s))
+      .then((s) => {
+        if (!current) return url && URL.revokeObjectURL(url);
+        // An edit started while this was read keeps its text box: a different version is offered, not shown.
+        const next = afterRead(editingRef.current, versionRef.current, read);
+        if (next !== "show") {
+          // a picked-up edit still needs the file under it (line ends, Load it), shown once
+          if (!shownRef.current) {
+            replaceUrl(url);
+            shownRef.current = true;
+            setShown(s);
+          } else if (url) URL.revokeObjectURL(url);
+          if (next === "offer") setNewer(true);
+          return;
+        }
+        replaceUrl(url);
+        setVersion(read);
+        shownRef.current = true;
+        setShown(s);
+      })
       .catch((e) => current && setError(errorMessage(e)));
     return () => {
       current = false;
-      if (url) URL.revokeObjectURL(url);
     };
   }, [projectId, path, attempt]);
+
+  useEffect(() => () => replaceUrl(""), []);
+
+  // Everyone sees the same version: when the server says this file changed, read it again, or, while editing,
+  // check its version and offer the newer one.
+  useEffect(() => {
+    let current = true;
+    const off = onLive((event) => {
+      if (!touchesFile(event, projectId, path)) return;
+      if (!editingRef.current) return setAttempt((n) => n + 1);
+      readVersion(settings, projectId, path)
+        .then((theirs) => {
+          if (current && afterRead(editingRef.current, versionRef.current, theirs) === "offer") setNewer(true);
+        })
+        .catch(() => {}); // offline: the reconnect event checks again
+    });
+    return () => {
+      current = false;
+      off();
+    };
+  }, [projectId, path]);
 
   // Markdown and text open in a plain text box, as in nano: no checks, no colors. Not a text cut at MAX_TEXT.
   const text = shown?.as === "md" ? shown.text : shown?.as === "text" && !shown.cut ? shown.text : null;
@@ -67,12 +142,33 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
     setSaving(true);
     setError("");
     try {
-      await saveFile(settings, projectId, path, keepLineEnds(draft, text), version);
+      // The saved text is shown and its version kept at once, so an edit started before the reread below ends
+      // starts from it, and this save's own files event isn't taken for a newer version.
+      const saved = keepLineEnds(draft, text);
+      setVersion(await saveFile(settings, projectId, path, saved, version));
+      setShown(shown?.as === "md" ? { as: "md", text: saved } : { as: "text", text: saved, cut: false });
+      setDraft(null);
       setAttempt((n) => n + 1); // read it again, as saved
     } catch (e) {
-      setError(errorMessage(e));
+      if (isConflict(e)) setNewer(true); // saved elsewhere meanwhile: the same choice as for the event
+      else setError(errorMessage(e));
     } finally {
       setSaving(false);
+    }
+  };
+  // Drop the edit (Cancel, Load it) and read the file again: it may have changed meanwhile.
+  const reload = () => {
+    setDraft(null);
+    setAttempt((n) => n + 1);
+  };
+  // Keep the edit; the next Save goes against the newer version, so it overwrites it.
+  const keepMine = async () => {
+    setError("");
+    try {
+      setVersion(await readVersion(settings, projectId, path));
+      setNewer(false);
+    } catch (e) {
+      setError(errorMessage(e));
     }
   };
 
@@ -87,15 +183,22 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
         )}
         {editing && (
           <>
-            <button className="icon" onClick={save} disabled={saving} title="Save" aria-label="Save">
+            <button className="icon" onClick={save} disabled={saving || newer} title="Save" aria-label="Save">
               <Check size={16} />
             </button>
-            <button className="icon" onClick={() => setDraft(null)} disabled={saving} title="Cancel" aria-label="Cancel">
+            <button className="icon" onClick={reload} disabled={saving} title="Cancel" aria-label="Cancel">
               <X size={16} />
             </button>
           </>
         )}
       </div>
+      {editing && newer && (
+        <p className="newer-bar">
+          A newer version was saved.
+          <button onClick={reload}>Load it</button>
+          <button onClick={keepMine}>Keep mine</button>
+        </p>
+      )}
       {editing && (
         <textarea className="editor" value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} autoFocus />
       )}

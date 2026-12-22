@@ -1,6 +1,7 @@
 """Tests run against a real Postgres: the dev container, database `spaternum_test`.
 
 Run: uv run --env-file .env pytest
+Parallel runs (e.g. in git worktrees) each set TEST_DATABASE to a name of their own, since each run wipes its database.
 """
 
 import os
@@ -14,7 +15,8 @@ from fastapi.testclient import TestClient
 from spaternum import migrate, sync
 
 BASE_URL = os.environ["DATABASE_URL"]
-TEST_URL = BASE_URL.rsplit("/", 1)[0] + "/spaternum_test"
+TEST_DATABASE = os.environ.get("TEST_DATABASE", "spaternum_test")
+TEST_URL = BASE_URL.rsplit("/", 1)[0] + "/" + TEST_DATABASE
 os.environ["DATABASE_URL"] = TEST_URL
 
 
@@ -55,10 +57,10 @@ def database():
     """Fresh test database for the session: core migrations plus the test table."""
     with psycopg.connect(BASE_URL, autocommit=True) as conn:
         exists = conn.execute(
-            "SELECT 1 FROM pg_database WHERE datname = 'spaternum_test'"
+            "SELECT 1 FROM pg_database WHERE datname = %s", (TEST_DATABASE,)
         ).fetchone()
         if not exists:
-            conn.execute("CREATE DATABASE spaternum_test")
+            conn.execute(f'CREATE DATABASE "{TEST_DATABASE}"')
     with psycopg.connect(TEST_URL, autocommit=True) as conn:
         conn.execute("DROP SCHEMA public CASCADE")
         conn.execute("CREATE SCHEMA public")

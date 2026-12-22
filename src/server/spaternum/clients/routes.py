@@ -25,6 +25,7 @@ class Client(BaseModel):
     notes: str
     created_at: datetime
     updated_at: datetime
+    archived_at: datetime | None
 
 
 class NewClient(BaseModel):
@@ -63,7 +64,7 @@ def create(new: NewClient, conn: Connection = Depends(get_conn)):
 
 @router.get("/{id}", response_model=Client)
 def get(id: UUID, conn: Connection = Depends(get_conn)):
-    return found(data.get(conn, id))
+    return found(data.find(conn, id))
 
 
 @router.patch("/{id}", response_model=Client)

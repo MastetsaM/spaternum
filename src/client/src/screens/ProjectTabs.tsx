@@ -1,44 +1,78 @@
 // PC: the project page's main area as tabs (projects_spec.md, Chat and Project page): Files (the
 // project's files), one tab per open file (its name, with an X), and one per running chat as icons
 // (a chat's number shows once there are several). New chat starts another chat next to the others;
-// End chat ends one. Split shows the open file next to the one shown before it. Every chat tab
-// stays mounted, so switching tabs doesn't detach it.
+// End chat ends one. Side by side splits the files in two, as in code editors: each side has its own
+// tab row, and each tab can move to the other side (the rules are in projects/openFiles.ts). Every
+// chat tab stays mounted, so switching tabs doesn't detach it.
 
-import { Columns2, ExternalLink, FileText, MessageSquare, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Columns2, ExternalLink, FileText, MessageSquare, Plus, X } from "lucide-react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { loadSettings } from "../api/settings";
 import { chatLabel, chatNumber, endChat, listChats, nextChat, remoteTitle } from "../projects/chats";
 import { openChatWindow, showFolder } from "../projects/pc";
-import { tabLabel } from "../projects/openFiles";
+import {
+  allFiles,
+  canMove,
+  canSplit,
+  closeTab,
+  focusSide,
+  isSplit,
+  moveTab,
+  tabLabel,
+  toggleSplit,
+  type Side,
+  type Tabs,
+} from "../projects/openFiles";
 import type { Project } from "../projects/projects";
 import { ChatTerminal } from "./ChatTerminal";
 
 type FileTabs = {
-  files: string[]; // the open files, one tab each
-  file: string | null; // the one shown, from the address
+  files: string[]; // this row's open files, one tab each
+  all: string[]; // every open file, for the labels
+  shown: string | null; // the one this row shows; null: the project's files
+  active: boolean; // the files are on screen (not a chat)
   onShow: (path: string | null) => void; // null: the project's files
   onClose: (path: string) => void;
+  noFilesTab?: boolean; // the Files tab sits elsewhere (split: in the top row)
+  move?: { side: Side; can: (path: string) => boolean; onMove: (path: string) => void };
 };
 
-type Props = FileTabs & {
+type Props = {
   project: Project;
+  file: string | null; // the one shown on the focused side, from the address
+  tabs: Tabs;
+  onShow: (path: string | null) => void; // sets the address
+  onChange: (tabs: Tabs) => void; // a tab closed or moved, a side clicked or split
   explorer: ReactNode; // the project's files, while no file is shown
   readerFor: (path: string) => ReactNode;
 };
 
-/** Files, then one tab per open file; on the PC in the tab row with the chats, on the phone on its own row. */
-export function FileTabButtons({ files, file, onShow, onClose, active }: FileTabs & { active: boolean }) {
+/** Files, then one tab per open file; on the PC in the tab row with the chats (or a side's own row), on the phone on its own row. */
+export function FileTabButtons({ files, all, shown, active, onShow, onClose, noFilesTab, move }: FileTabs) {
+  const moveLabel = move?.side === "right" ? "Move to the left side" : "Move to the right side";
   return (
     <>
-      <button className={active && !file ? "on" : ""} onClick={() => onShow(null)} title="Files" aria-label="Files">
-        <FileText size={18} />
-      </button>
+      {!noFilesTab && (
+        <button className={active && !shown ? "on" : ""} onClick={() => onShow(null)} title="Files" aria-label="Files">
+          <FileText size={18} />
+        </button>
+      )}
       {files.map((p) => (
-        <span key={p} className={`file-tab${active && file === p ? " on" : ""}`}>
+        <span key={p} className={`file-tab${active && shown === p ? " on" : ""}`}>
           <button onClick={() => onShow(p)} title={p}>
-            {tabLabel(p, files)}
+            {tabLabel(p, all)}
           </button>
+          {move?.can(p) && (
+            <button
+              className="file-tab-move"
+              onClick={() => move.onMove(p)}
+              title={moveLabel}
+              aria-label={`${moveLabel}: ${p}`}
+            >
+              {move.side === "right" ? <ArrowLeft size={14} /> : <ArrowRight size={14} />}
+            </button>
+          )}
           <button className="file-tab-close" onClick={() => onClose(p)} title="Close" aria-label={`Close ${p}`}>
             <X size={14} />
           </button>
@@ -48,20 +82,13 @@ export function FileTabButtons({ files, file, onShow, onClose, active }: FileTab
   );
 }
 
-export function ProjectTabs({ project, file, files, onShow, onClose, explorer, readerFor }: Props) {
+export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, readerFor }: Props) {
   const { key: visit } = useLocation(); // new on every click, also on the file already open
   const folder = project.folder;
   const [chats, setChats] = useState<string[]>([]);
   const [tab, setTab] = useState<string>("files");
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [state, setState] = useState("");
-  const [split, setSplit] = useState<string | null>(null); // the file on the right, when split
-  const before = useRef<string | null>(null); // the file shown before this one
-  const shown = useRef<string | null>(file);
-  if (shown.current !== file) {
-    if (shown.current) before.current = shown.current;
-    shown.current = file;
-  }
 
   const byNumber = (list: string[]) => [...list].sort((a, b) => chatNumber(folder, a) - chatNumber(folder, b));
 
@@ -130,23 +157,47 @@ export function ProjectTabs({ project, file, files, onShow, onClose, explorer, r
   }
 
   const chat = tab === "files" ? null : tab;
-  // split only while its file is still open and isn't the one on the left
-  const right = split && split !== file && files.includes(split) ? split : null;
+  const split = isSplit(tabs);
+  const all = allFiles(tabs);
+
+  // One side's file tabs; a tab moves to the other side
+  const sideTabs = (side: Side, noFilesTab: boolean) => (
+    <FileTabButtons
+      files={tabs[side]}
+      all={all}
+      shown={tabs.shown[side]}
+      active={tab === "files"}
+      noFilesTab={noFilesTab}
+      onShow={(p) => {
+        setTab("files");
+        onShow(p);
+      }}
+      onClose={(p) => onChange(closeTab(tabs, p))}
+      move={{ side, can: (p) => canMove(tabs, p), onMove: (p) => onChange(moveTab(tabs, p)) }}
+    />
+  );
+
+  // A click on a side focuses it; clicks on its tabs set the address themselves
+  const focusOn = (side: Side) => (e: MouseEvent) => {
+    if (tabs.focus !== side && !(e.target as Element).closest(".tab-bar")) onChange(focusSide(tabs, side));
+  };
 
   return (
     <div className="project-tabs">
       <div className="tab-bar">
-        <FileTabButtons
-          files={files}
-          file={file}
-          active={tab === "files"}
-          onShow={(p) => {
-            setTab("files");
-            if (split && p === split) setSplit(file); // the right one moves left: swap them
-            onShow(p);
-          }}
-          onClose={onClose}
-        />
+        {split ? (
+          <button
+            className={tab === "files" && !tabs.shown.left ? "on" : ""}
+            // from a chat, back to the two sides; on them, the project's files on the left
+            onClick={() => (tab === "files" ? onShow(null) : setTab("files"))}
+            title="Files"
+            aria-label="Files"
+          >
+            <FileText size={18} />
+          </button>
+        ) : (
+          sideTabs("left", false)
+        )}
         {chats.map((s) => (
           <button
             key={s}
@@ -177,12 +228,12 @@ export function ProjectTabs({ project, file, files, onShow, onClose, explorer, r
               <button onClick={showInFolder} title="Open the folder" aria-label="Open the folder">
                 <ExternalLink size={18} />
               </button>
-              {file && files.length > 1 && (
+              {canSplit(tabs) && (
                 <button
-                  className={right ? "on" : ""}
-                  onClick={() => setSplit(right ? null : (files.includes(before.current ?? "") && before.current !== file ? before.current : files.find((p) => p !== file)!))}
-                  title={right ? "One file" : "Side by side"}
-                  aria-label={right ? "One file" : "Side by side"}
+                  className={split ? "on" : ""}
+                  onClick={() => onChange(toggleSplit(tabs))}
+                  title={split ? "One side" : "Side by side"}
+                  aria-label={split ? "One side" : "Side by side"}
                 >
                   <Columns2 size={18} />
                 </button>
@@ -203,12 +254,19 @@ export function ProjectTabs({ project, file, files, onShow, onClose, explorer, r
       )}
       {!confirmEnd && state && <p className="chat-actions muted">{state}</p>}
 
-      {tab === "files" && !file && explorer}
-      {tab === "files" && file && !right && readerFor(file)}
-      {tab === "files" && file && right && (
+      {tab === "files" && !split && (file ? readerFor(file) : explorer)}
+      {tab === "files" && split && (
         <div className="split-files">
-          <div>{readerFor(file)}</div>
-          <div>{readerFor(right)}</div>
+          {(["left", "right"] as const).map((side) => (
+            <div
+              key={side}
+              className={`split-side${tabs.focus === side ? " focused" : ""}`}
+              onMouseDown={focusOn(side)}
+            >
+              <div className="tab-bar">{sideTabs(side, true)}</div>
+              {tabs.shown[side] ? readerFor(tabs.shown[side]) : explorer}
+            </div>
+          ))}
         </div>
       )}
       {chats.map((s) => (

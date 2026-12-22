@@ -102,6 +102,13 @@ export async function readFile(settings: Settings, projectId: string, path: stri
   return response;
 }
 
+/** A file's version (X-Version) only, without its bytes: to compare with an open edit, which stays as it is. */
+export async function readVersion(settings: Settings, projectId: string, path: string): Promise<string> {
+  const response = await readFile(settings, projectId, path);
+  void response.body?.cancel().catch(() => {});
+  return response.headers.get("X-Version") ?? "";
+}
+
 /**
  * Save an edited text file (projects_spec.md, Editing): the server commits it, unless it changed
  * since `base` (the X-Version it was read with); then a 409. Answers the new version.

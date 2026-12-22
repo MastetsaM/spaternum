@@ -368,6 +368,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .reader-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .reader-path { font-size: 13px; overflow-wrap: anywhere; flex: 1; }
 .editor { display: block; box-sizing: border-box; width: 100%; min-height: 70vh; padding: 8px; font: 13px/1.45 ui-monospace, monospace; tab-size: 4; white-space: pre; overflow: auto; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+.newer-bar { margin: 0 0 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .markdown { line-height: 1.5; overflow-wrap: anywhere; }
 .markdown pre { background: var(--panel); padding: 8px; border-radius: 6px; overflow-x: auto; }
 .markdown code { font-size: 13px; }
@@ -538,6 +539,7 @@ audio.reader-media { width: 100%; }
 .project-client select { flex: 1; min-width: 0; }
 .project-client a { display: inline-flex; font-size: 13px; }
 .client-notes { white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.client-notes-read { white-space: pre-line; margin: 0 0 12px; }
 .client-projects { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 
 .file-tab { display: inline-flex; align-items: center; border: 1px solid transparent; border-radius: 6px; }
@@ -545,5 +547,9 @@ audio.reader-media { width: 100%; }
 .tab-bar .file-tab button { border: none; height: 30px; }
 .tab-bar .file-tab button:first-child { padding: 0 2px 0 8px; max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 30px; }
 .tab-bar .file-tab-close { min-width: 24px; padding: 0 4px; color: var(--muted); }
+.tab-bar .file-tab-move { min-width: 24px; padding: 0 2px; color: var(--muted); visibility: hidden; }
+.file-tab:hover .file-tab-move, .file-tab.on .file-tab-move { visibility: visible; } /* on the shown tab, else on hover */
+.split-side .tab-bar { min-height: 32px; }
+.split-side.focused .file-tab.on { border-color: var(--accent); } /* the side the address and the tree follow */
 .split-files { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .split-files > div { min-width: 0; }

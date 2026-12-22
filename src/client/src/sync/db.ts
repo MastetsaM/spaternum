@@ -11,6 +11,7 @@ import type { components } from "../api/schema";
 import type { CalendarEvent } from "../calendar/calendar";
 import type { Settings } from "../api/settings";
 import { listen } from "./events";
+import { emitLive, parseLive } from "./live";
 import { markSynced, markSyncFailed } from "./status";
 
 // Schema changes on the device: each new schema version comes with a migration function
@@ -195,8 +196,15 @@ async function open(settings: Settings): Promise<Db> {
   }
 
   listen(settings, {
-    onTable: (table) => resync[table]?.next("RESYNC"),
-    onConnect: () => Object.values(resync).forEach((pulls) => pulls.next("RESYNC")),
+    onTable: (data) => {
+      const event = parseLive(data);
+      if (event) emitLive(event);
+      else resync[data]?.next("RESYNC");
+    },
+    onConnect: () => {
+      Object.values(resync).forEach((pulls) => pulls.next("RESYNC"));
+      emitLive({ type: "reconnect" });
+    },
   });
   return db;
 }

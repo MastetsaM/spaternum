@@ -2,12 +2,10 @@
 // Archive, and the chats (on the PC in tabs beside the reader, ProjectTabs). Online only. The header shows ← and the project's name; the tool panel
 // holds the status with Archive beside it, and the files (Mihail, 2026-12-17).
 
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { ChevronDown, ChevronRight, ExternalLink, FileText, Folder as FolderIcon, LoaderCircle, MessageSquare, Plus, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, FileText, Folder as FolderIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { loadSettings } from "../api/settings";
-import { clientName, listClients, type Client } from "../clients/clients";
 import { Layout } from "../layout/Layout";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
 import { buildTree, parentFolders, type TreeNode } from "../projects/files";
@@ -23,9 +21,9 @@ import {
 } from "../projects/projects";
 import { call } from "../api/client";
 import { cloneState, removeClone } from "../projects/pc";
-import { chatLabel, chatNumber } from "../projects/chats";
-import { askNewChat, getChatLinks, pcQuiet, remoteUrl, type ChatLinks } from "../projects/remote";
-import { addFile, closeFile, openFiles } from "../projects/openFiles";
+import { allFiles, closeTab, focusedFile, keepTabs, loadTabs, openTab, type Tabs } from "../projects/openFiles";
+import { ProjectClient } from "./ProjectClient";
+import { PhoneChat } from "./PhoneChat";
 import { ProjectReader } from "./ProjectReader";
 import { FileTabButtons, ProjectTabs } from "./ProjectTabs";
 
@@ -44,25 +42,28 @@ export function ProjectScreen() {
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [, redraw] = useState(0);
-  const [clients, setClients] = useState<Client[]>([]);
-  const [files, setFiles] = useState(() => openFiles(projectId)); // the open file tabs
+  const [tabs, setTabs] = useState(() => loadTabs(projectId)); // the open file tabs, and the sides on the PC
 
+  // The address says which file is shown: it opens on the focused side, or shows where it is open
   useEffect(() => {
-    setFiles(file ? addFile(projectId, file) : openFiles(projectId));
+    const next = openTab(loadTabs(projectId), file);
+    keepTabs(projectId, next);
+    setTabs(next);
   }, [projectId, file]);
 
-  const showFile = (path: string | null) =>
-    navigate(path ? `/projects/${projectId}?file=${encodeURIComponent(path)}` : `/projects/${projectId}`);
-  const closeTab = (path: string) => {
-    const closed = closeFile(projectId, path, file);
-    setFiles(closed.files);
-    if (closed.show !== file) showFile(closed.show);
+  const showFile = (path: string | null, replace = false) =>
+    navigate(path ? `/projects/${projectId}?file=${encodeURIComponent(path)}` : `/projects/${projectId}`, { replace });
+  // A tab closed, moved or a side clicked: keep the tabs, and the address follows the focused side.
+  // It replaces the address instead of adding to the history, so Back doesn't step through clicks.
+  const changeTabs = (next: Tabs) => {
+    keepTabs(projectId, next);
+    setTabs(next);
+    if (focusedFile(next) !== file) showFile(focusedFile(next), true);
   };
 
   useEffect(() => {
     let current = true;
     setError("");
-    listClients(settings).then((c) => current && setClients(c), () => {});
     Promise.all([
       getProject(settings, projectId),
       call<TreeEntry[]>(settings, `/api/projects/${projectId}/tree`),
@@ -155,33 +156,7 @@ export function ProjectScreen() {
       )}
       {project && (
         <>
-          <h3 className="panel-label">Client</h3>
-          <div className="project-client">
-            <select
-              value={project.client_id ?? ""}
-              disabled={busy}
-              onChange={(e) => change({ client_id: e.target.value || null })}
-              aria-label="Client"
-            >
-              <option value="">None</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              {project.client_id && !clients.some((c) => c.id === project.client_id) && (
-                <option value={project.client_id}>{clientName(project.client_id, clients)}</option>
-              )}
-            </select>
-            {project.client_id && clients.some((c) => c.id === project.client_id) && (
-              <Link to={`/clients/${project.client_id}`} title="Open the client" aria-label="Open the client">
-                <ExternalLink size={16} />
-              </Link>
-            )}
-            <Link to="/clients" className="muted">
-              All clients
-            </Link>
-          </div>
+          <ProjectClient settings={settings} clientId={project.client_id} busy={busy} onPick={(id) => change({ client_id: id })} />
         </>
       )}
       <h3 className="panel-label">Files</h3>
@@ -207,9 +182,16 @@ export function ProjectScreen() {
           {ON_PHONE ? (
             <>
               <PhoneChat projectId={project.id} folder={project.folder} />
-              {files.length > 0 && (
+              {allFiles(tabs).length > 0 && (
                 <div className="tab-bar">
-                  <FileTabButtons files={files} file={file} active onShow={showFile} onClose={closeTab} />
+                  <FileTabButtons
+                    files={allFiles(tabs)}
+                    all={allFiles(tabs)}
+                    shown={file}
+                    active
+                    onShow={showFile}
+                    onClose={(p) => changeTabs(closeTab(tabs, p))}
+                  />
                 </div>
               )}
               {file ? readerFor(file) : explorer}
@@ -218,9 +200,9 @@ export function ProjectScreen() {
             <ProjectTabs
               project={project}
               file={file}
-              files={files}
+              tabs={tabs}
               onShow={showFile}
-              onClose={closeTab}
+              onChange={changeTabs}
               explorer={explorer}
               readerFor={readerFor}
             />
@@ -228,89 +210,6 @@ export function ProjectScreen() {
         </>
       )}
     </Layout>
-  );
-}
-
-/**
- * The chat runs on the PC (ProjectTabs there). The phone reaches it through Claude Code's Remote
- * Control, in the Claude app: icons as on the PC, one per chat running there, each opening that
- * chat's session; + asks the PC for a new chat and opens it once the PC has started it.
- */
-function PhoneChat({ projectId, folder }: { projectId: string; folder: string }) {
-  const [links, setLinks] = useState<ChatLinks | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [waiting, setWaiting] = useState(false);
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true; // again after React's development remount
-    return () => void (alive.current = false);
-  }, []);
-
-  useEffect(() => {
-    let current = true;
-    setError("");
-    getChatLinks(loadSettings()!, projectId)
-      .then((l) => current && setLinks(l))
-      .catch((e) => current && setError(errorMessage(e)));
-    return () => {
-      current = false;
-    };
-  }, [projectId, attempt]);
-
-  const chats = links?.chats ?? [];
-  const quiet = links !== null && pcQuiet(links.reported_at, Date.now());
-
-  const newChat = async () => {
-    const settings = loadSettings()!;
-    const before = new Set(chats.map((c) => c.session));
-    setWaiting(true);
-    setError("");
-    try {
-      await askNewChat(settings, projectId);
-      // the PC picks it up within 10 s, then Remote Control takes a few more
-      for (const until = Date.now() + 60_000; Date.now() < until && alive.current; ) {
-        await new Promise((r) => setTimeout(r, 3000));
-        const now = await getChatLinks(settings, projectId);
-        if (!alive.current) return;
-        setLinks(now);
-        const started = now.chats.find((c) => !before.has(c.session));
-        if (started) return void openUrl(remoteUrl(started.remote));
-      }
-      setError("The PC didn't start the chat. A project's first chat waits on the PC for \"Trust this folder?\".");
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      if (alive.current) setWaiting(false);
-    }
-  };
-
-  return (
-    <div className="project-chat">
-      <div className="tab-bar">
-        {chats.map((c) => (
-          <button
-            key={c.session}
-            onClick={() => openUrl(remoteUrl(c.remote))}
-            title={chatLabel(folder, c.session)}
-            aria-label={chatLabel(folder, c.session)}
-          >
-            <MessageSquare size={18} />
-            {chats.length > 1 && <span>{chatNumber(folder, c.session)}</span>}
-          </button>
-        ))}
-        <button onClick={newChat} disabled={waiting || quiet} title="New chat" aria-label="New chat">
-          {waiting ? <LoaderCircle size={18} className="spin" /> : <Plus size={18} />}
-        </button>
-        <div className="tab-actions">
-          <button onClick={() => setAttempt((n) => n + 1)} title="Refresh" aria-label="Refresh">
-            <RefreshCw size={18} />
-          </button>
-        </div>
-      </div>
-      {quiet && <p className="muted">The PC app is off: chats run there.</p>}
-      {error && <p className="error">{error}</p>}
-    </div>
   );
 }
 
