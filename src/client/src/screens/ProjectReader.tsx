@@ -13,7 +13,7 @@ import { Check, Pencil, X } from "lucide-react";
 import { asText, fileKind, keepLineEnds, MAX_TEXT, readFile, readVersion, saveFile } from "../projects/files";
 import { afterRead, isConflict, keepDraft, keptDraft } from "../projects/liveFile";
 import { errorMessage } from "../projects/projects";
-import { onLive, touchesFile } from "../sync/live";
+import { onLive, touchesFile, type LiveEvent } from "../sync/live";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
@@ -119,7 +119,7 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
   // check its version and offer the newer one.
   useEffect(() => {
     let current = true;
-    const off = onLive((event) => {
+    const check = (event: LiveEvent) => {
       if (!touchesFile(event, projectId, path)) return;
       if (!editingRef.current) return setAttempt((n) => n + 1);
       readVersion(settings, projectId, path)
@@ -127,10 +127,15 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
           if (current && afterRead(editingRef.current, versionRef.current, theirs) === "offer") setNewer(true);
         })
         .catch(() => {}); // offline: the reconnect event checks again
-    });
+    };
+    const off = onLive(check);
+    // Back in front (a phone's stream may have dropped while in the background): check as after a reconnect
+    const onVisible = () => document.visibilityState === "visible" && check({ type: "reconnect" });
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       current = false;
       off();
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [projectId, path]);
 
@@ -145,30 +150,53 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
       // The saved text is shown and its version kept at once, so an edit started before the reread below ends
       // starts from it, and this save's own files event isn't taken for a newer version.
       const saved = keepLineEnds(draft, text);
-      setVersion(await saveFile(settings, projectId, path, saved, version));
+      // Changed on another device and the user still pressed ✓: theirs is overwritten, so save against it
+      const base = newer ? await readVersion(settings, projectId, path) : version;
+      setVersion(await saveFile(settings, projectId, path, saved, base).catch(async (e) => {
+        if (!isConflict(e) || newer) throw e;
+        // Refused: read the file fresh. Unchanged from what this edit started from means only the version this
+        // device held was stale (e.g. an old cached copy): save against the fresh one, no question asked.
+        const r = await readFile(settings, projectId, path);
+        const fresh = new TextDecoder().decode(await r.arrayBuffer());
+        if (fresh !== startText.current) throw e;
+        return saveFile(settings, projectId, path, saved, r.headers.get("X-Version") ?? "");
+      }));
       setShown(shown?.as === "md" ? { as: "md", text: saved } : { as: "text", text: saved, cut: false });
       setDraft(null);
       setAttempt((n) => n + 1); // read it again, as saved
     } catch (e) {
-      if (isConflict(e)) setNewer(true); // saved elsewhere meanwhile: the same choice as for the event
+      if (isConflict(e)) setNewer(true); // saved elsewhere meanwhile: say so; ✓ again overwrites, ✗ drops
       else setError(errorMessage(e));
     } finally {
       setSaving(false);
     }
   };
-  // Drop the edit (Cancel, Load it) and read the file again: it may have changed meanwhile.
+  // ✗: drop the edit and read the file again: it may have changed meanwhile.
   const reload = () => {
     setDraft(null);
     setAttempt((n) => n + 1);
   };
-  // Keep the edit; the next Save goes against the newer version, so it overwrites it.
-  const keepMine = async () => {
+  // ✎: start from the server's latest version, not from what this device showed last
+  const [starting, setStarting] = useState(false);
+  const startText = useRef<string | null>(null); // the file's text when the edit started, to tell a real change from a stale version
+  const startEdit = async () => {
+    if (text === null) return;
+    setStarting(true);
     setError("");
     try {
-      setVersion(await readVersion(settings, projectId, path));
-      setNewer(false);
+      const r = await readFile(settings, projectId, path);
+      const latest = r.headers.get("X-Version") ?? "";
+      const fresh = latest === version ? text : new TextDecoder().decode(await r.arrayBuffer());
+      if (latest !== version) {
+        setVersion(latest);
+        setShown(shown?.as === "md" ? { as: "md", text: fresh } : { as: "text", text: fresh, cut: false });
+      } else void r.body?.cancel().catch(() => {});
+      startText.current = fresh;
+      setDraft(fresh.replace(/\r\n/g, "\n"));
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -177,16 +205,16 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
       <div className="reader-head">
         <span className="muted reader-path">{path}</span>
         {text !== null && !editing && version && (
-          <button className="icon" onClick={() => setDraft(text.replace(/\r\n/g, "\n"))} title="Edit" aria-label="Edit">
+          <button className="icon" onClick={startEdit} disabled={starting} title="Edit" aria-label="Edit">
             <Pencil size={16} />
           </button>
         )}
         {editing && (
           <>
-            <button className="icon" onClick={save} disabled={saving || newer} title="Save" aria-label="Save">
+            <button className="icon" onClick={save} disabled={saving} title={newer ? "Save mine over it" : "Save"} aria-label="Save">
               <Check size={16} />
             </button>
-            <button className="icon" onClick={reload} disabled={saving} title="Cancel" aria-label="Cancel">
+            <button className="icon" onClick={reload} disabled={saving} title={newer ? "Drop mine, show the new version" : "Cancel"} aria-label="Cancel">
               <X size={16} />
             </button>
           </>
@@ -194,9 +222,7 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
       </div>
       {editing && newer && (
         <p className="newer-bar">
-          A newer version was saved.
-          <button onClick={reload}>Load it</button>
-          <button onClick={keepMine}>Keep mine</button>
+          Changed on another device. <Check size={14} /> saves yours over it, <X size={14} /> drops yours and shows the new version.
         </p>
       )}
       {editing && (

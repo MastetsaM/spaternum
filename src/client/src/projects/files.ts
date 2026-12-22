@@ -88,7 +88,8 @@ export async function readFile(settings: Settings, projectId: string, path: stri
   try {
     response = await fetch(
       `${settings.server}/api/projects/${projectId}/file?path=${encodeURIComponent(path)}`,
-      { headers: { Authorization: `Bearer ${settings.token}` } },
+      // no-store: always ask the server, never a cached copy (projects_spec.md, Live updates)
+      { headers: { Authorization: `Bearer ${settings.token}` }, cache: "no-store" },
     );
   } catch {
     markOffline();

@@ -6,7 +6,7 @@
 // chat tab stays mounted, so switching tabs doesn't detach it.
 
 import { ArrowLeft, ArrowRight, Columns2, ExternalLink, FileText, MessageSquare, Plus, X } from "lucide-react";
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { loadSettings } from "../api/settings";
 import { chatLabel, chatNumber, endChat, listChats, nextChat, remoteTitle } from "../projects/chats";
@@ -108,6 +108,25 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
     };
   }, [folder]);
 
+  // Chats started or ended elsewhere (from the phone, in a terminal window): tmux is asked every 3 s while the app
+  // is in front. A chat just made here with + counts as running until tmux has it, so it isn't taken away.
+  const pending = useRef(new Set<string>());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      listChats(folder).then(
+        (running) => {
+          running.forEach((s) => pending.current.delete(s));
+          const next = byNumber([...new Set([...running, ...pending.current])]);
+          setChats((old) => (old.join("\n") === next.join("\n") ? old : next));
+          setTab((t) => (t !== "files" && !next.includes(t) ? (next[0] ?? "files") : t));
+        },
+        () => {},
+      );
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [folder]);
+
   useEffect(() => {
     if (file) setTab("files");
   }, [file, visit]);
@@ -119,6 +138,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
 
   function newChat() {
     const session = nextChat(folder, chats);
+    pending.current.add(session);
     setChats(byNumber([...chats, session]));
     setTab(session);
   }
@@ -132,6 +152,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
 
   async function end(session: string) {
     setConfirmEnd(false);
+    pending.current.delete(session);
     await endChat(folder, session).catch(() => {});
     await refresh(session);
   }

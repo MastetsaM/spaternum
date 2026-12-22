@@ -368,6 +368,7 @@ def test_edit_a_file(client, data_dir):
     url = f"/api/projects/{project['id']}/file"
     got = client.get(url, params={"path": "CLAUDE.md"})
     base = got.headers["x-version"]
+    assert got.headers["cache-control"] == "no-store"  # never a cached copy: another device may have saved it
 
     saved = client.put(url, params={"path": "CLAUDE.md", "base": base}, content="# changed\n".encode())
     assert saved.status_code == 200, saved.text

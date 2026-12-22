@@ -185,8 +185,9 @@ def write(data_dir: Path, folder: str, path: str, text: bytes, base: str) -> str
     file = read(data_dir, folder, path)
     if file is None:
         raise FileNotFoundError(path)
-    if version(file) != base:
-        raise Changed(path)
+    current = version(file)
+    if current != base:
+        raise Changed(f"{path}: sent {base[:12] or '(empty)'}, on disk {current[:12]}")
     file.write_bytes(text)
     root = projects_dir(data_dir) / folder
     rel = str(file.relative_to(root.resolve()))
