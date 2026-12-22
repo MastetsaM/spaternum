@@ -1,6 +1,5 @@
 // PC: "Update available" when the app's own checkout is behind GitHub (src-tauri/src/update.rs).
-// Checked when the app starts and every 30 minutes; the Update button pulls, then the dev server
-// reloads the app by itself. Not on the phone, which gets a new APK instead.
+// Checked when the app starts and every 30 minutes; the Update button pulls, then reloads the whole page. Not on the phone, which gets a new APK instead.
 
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
@@ -33,7 +32,11 @@ export async function runUpdate() {
   set({ busy: true, error: null });
   try {
     await invoke("app_update");
-    set({ behind: 0, busy: false }); // the reload follows
+    set({ behind: 0, busy: false });
+    // A full reload, not the dev server's hot swap: a hot swap keeps each screen's state, so a file read before the
+    // update kept its old version through it, and every save was refused (2026-12-22). Give Vite a moment to see
+    // the pulled files first.
+    setTimeout(() => location.reload(), 2000);
   } catch (e) {
     set({ busy: false, error: String(e) });
   }
