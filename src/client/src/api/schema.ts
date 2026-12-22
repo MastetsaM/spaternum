@@ -564,6 +564,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Archived At */
+            archived_at: string | null;
         };
         /** ClientArchived */
         ClientArchived: {
