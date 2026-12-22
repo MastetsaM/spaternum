@@ -285,9 +285,18 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 - [ ] Shared contract first, alone: the new event names on `/api/events` (file and chats), since the live-files and phone-chats fixes both use them
 
 ### S2. Ideas
-- [ ] Go through the Ideas list below; for each: keep, schedule, move to Maybe, or drop
-- [ ] New ideas from Mihail, written into Ideas with the date
-- [ ] Pick the order of the next features
+- [x] Went through the Ideas list (2026-12-22); RAG later (Mihail)
+- [x] New: two more workspaces beside Home, Clients, Projects and Tools — **Social media** and **Money** (Mihail, 2026-12-22); in Ideas below, each needs a spec
+- [ ] Order of the next features, proposed — Mihail to confirm:
+  1. Warm-up fixes (S1b)
+  2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
+  3. Transcription (first step: time the Whisper models on the Pi)
+  4. Select several items
+  5. Social media workspace
+  6. Money workspace
+  7. AI menu (shaped by what the orchestration teaches)
+  8. RAG
+  Housekeeping in between; the real PC install first among them
 
 ### S3. Get the first orchestrated feature ready (agile dashboard unless S2 changes it)
 - [ ] Answer the open questions in [[agile-dashboard_spec]] (card fields, ordering, durations, comments) and update the spec
@@ -315,6 +324,8 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
   - The transcript stays separate from the note's text, one block with its recording, collapsed to about 3 lines with "Show all", and a ✎ pencil to fix errors.
   - First step before the spec: time tiny/base/small on a 1-minute test recording (mostly Portuguese, one English sentence) with a throwaway Docker script that Mihail runs on the Pi himself. No SSH for Claude.
   - Already decided elsewhere: a "validate transcript" step before the phone deletes its local audio ([[2026-10-21-local-files-location]]); an untitled note gets its title from the transcript ([[voice-notes_spec]]).
+- **Social media workspace (Mihail, 2026-12-22):** a top-level section like Clients and Projects. Needs a spec. Open: what it's for (drafting, scheduling, stats, ideas), which platforms, own or clients' accounts (link to Clients?), posting through the platforms' APIs or prepared posts published by hand.
+- **Money workspace (Mihail, 2026-12-22):** a top-level section. Needs a spec. Open: what it's for (spending, income, invoices, budgets, subscriptions, per client/project), business or personal or both, data typed in, from a bank CSV or a bank connection, and invoices (in Portugal, legal invoices must come from certified software).
 - **Select several items at once:** in the Notes list, pick several notes and folders and archive them in one go; on the Archive page, pick several items and restore them in one go (Mihail, 2026-11-26). Needs a spec.
 - **AI menu (Mihail, 2026-11-26):** a new section, needs a spec. Agreed so far:
   - **Format:** agents and skills use Claude Code's format (agent = one markdown file: name, description, instructions, tools, model; skill = folder with `SKILL.md`). Change later if needed.
