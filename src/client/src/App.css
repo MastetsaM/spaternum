@@ -368,6 +368,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .reader-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .reader-path { font-size: 13px; overflow-wrap: anywhere; flex: 1; }
 .editor { display: block; box-sizing: border-box; width: 100%; min-height: 70vh; padding: 8px; font: 13px/1.45 ui-monospace, monospace; tab-size: 4; white-space: pre; overflow: auto; background: var(--panel); color: inherit; border: 1px solid var(--line); border-radius: 6px; resize: vertical; }
+.newer-bar { margin: 0 0 8px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .markdown { line-height: 1.5; overflow-wrap: anywhere; }
 .markdown pre { background: var(--panel); padding: 8px; border-radius: 6px; overflow-x: auto; }
 .markdown code { font-size: 13px; }
