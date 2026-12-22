@@ -285,7 +285,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 - [x] Shared contract first, alone (2026-12-22): every spec change for the four fixes; live events on `/api/events` (`spaternum/live.py`, `src/sync/live.ts`); `GET /api/clients/{id}` finds archived clients, with `archived_at`; `schema.ts` regenerated. 114 server, 205 client tests pass
 
 - [x] Built as four parallel tracks after the contract, merged into `feature/warm-up`, then integrated (2026-12-22): 123 server, 230 client tests, build passes; rendered in WebKit against a scratch server. Compared against [[projects_spec]] and [[clients_spec]]: all met in code; choices the spec left open written into it. Process notes in `docs/orchestration-log.md`
-- [~] Merge into `main`, update the Pi, phone and PC; check on the devices. First round failed (2026-12-22): every save refused (a PC screen kept a version from before an edit through hot-swapped updates), unclear bar wording, PC chat tabs not updating; fixed in `fix/live-sync` and `fix/update-full-reload`. Client picker OK. After a full restart saving works (Mihail); still testing
+- [x] Merge into `main`, update the Pi, phone and PC; check on the devices. First round failed (2026-12-22): every save refused (a PC screen kept a version from before an edit through hot-swapped updates), unclear bar wording, PC chat tabs not updating; fixed in `fix/live-sync` and `fix/update-full-reload`. Second round: everything works as intended (Mihail, 2026-12-22). Known and accepted: an ended chat's icon stays on the phone a few seconds (up to the PC's 10 s report), Refresh clears it at once
 
 ### S2. Ideas
 - [x] Went through the Ideas list (2026-12-22); RAG later (Mihail)
