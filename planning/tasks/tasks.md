@@ -303,7 +303,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 
 ### S3. Get the first orchestrated feature ready (agile dashboard unless S2 changes it)
 - [x] Where cards live (2026-12-22): in Postgres, and Claude reaches them through MCP; the board replaces `tasks.md` ([[2026-12-22-tasks-on-board-via-mcp]]). Claude Code's trust, MCP and import questions answered ahead ([[projects_spec]], Chat)
-- [ ] Answer the open questions in [[agile-dashboard_spec]] (card fields, ordering, durations, comments) and update the spec
+- [x] Answer the open questions in [[agile-dashboard_spec]] (2026-12-22): feature labels, only Mihail archives, six columns kept, All boards view, live updates, card fields, ordering, durations, comments; `tasks.md` stays as a record with links to it removed when the board goes live
 - [ ] Check the spec against what exists now (Projects module, Archive page, UI) and fix what has changed
 - [ ] Split into tracks like Projects: P0 contract alone (API in the spec, stub routes, client types), then parallel tracks that touch different folders, then integrate; write the tracks here with branch names
 - [x] Start the orchestration notes: `docs/orchestration-log.md` (what was handed to whom, what came back, what went wrong, what had to be redone)
