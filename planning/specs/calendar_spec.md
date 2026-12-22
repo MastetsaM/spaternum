@@ -38,6 +38,9 @@ The calendar UI comes from a library, not from scratch: **FullCalendar v7** for 
 - **A tap in an occupied slot opens the event** (week and day views): a tap (PC click, phone long-press) on a single slot that an event already covers, including the empty strip beside its block, opens that event instead of making an overlapping one. If several cover it, the one that starts first. A tap on a block still opens that block's event. To make an overlapping event on purpose: the + button or a drag across slots. All-day row and month view are unchanged.
 - **Phone: a shorter hold.** Creating on a slot or moving an event needs a 0.3 s hold before the drag (FullCalendar's default was 1 s). The hold stays so a swipe still scrolls.
 
+## Planned: layers from other workspaces (2026-12-22)
+Social media posts and Money's subscription renewals will show in the calendar as **layers** that can be switched on and off; they stay managed in their own workspaces ([[social-media_spec]], [[money_spec]]). Not built yet; designed when the first of the two is built.
+
 ## Data model
 Owned by the new `calendar` module. Plain SQL ([[2026-10-21-database-access-plain-sql]]). One synced table.
 
@@ -180,4 +183,4 @@ Mihail checked every acceptance criterion (1–12) on the phone (APK, over Tails
 - Still open: the client bundle is about 1 MB (Vite's chunk-size warning); fine for a local app, not split for now.
 
 ## Related
-[[PRD]] · [[TECH]] · [[tasks]] · [[2026-10-29-calendar-fullcalendar]] · [[2026-10-21-sync-rxdb]] · [[2026-10-20-offline-latest-write-wins]] · [[2026-10-21-database-access-plain-sql]] · [[2026-10-20-architecture-modular-monolith]] · [[notes_spec]] · [[archive_spec]] · [[favorites_spec]] · [[notes-recordings_spec]]
+[[PRD]] · [[TECH]] · [[tasks]] · [[2026-10-29-calendar-fullcalendar]] · [[2026-10-21-sync-rxdb]] · [[2026-10-20-offline-latest-write-wins]] · [[2026-10-21-database-access-plain-sql]] · [[2026-10-20-architecture-modular-monolith]] · [[notes_spec]] · [[archive_spec]] · [[favorites_spec]] · [[notes-recordings_spec]] · [[social-media_spec]] · [[money_spec]]

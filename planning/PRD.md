@@ -59,7 +59,7 @@ All free software.
 3. **Transcript analysis / RAG** — over notes, transcripts and project files; agreements so far in [[tasks]] (Ideas).
 4. **Calendar** — moved ahead of the other modules and of notes with recordings (2026-10-29): year/month/week views, offline, repeating events. [[calendar_spec]].
 5. Further modules, one at a time: **Projects** ([[projects_spec]]), agile dashboard, clients, code editor (file explorer + Monaco, PC only), and the **AI** section — main chat (general-purpose orchestrator over the project chats), agents and skills, the allowed/live agent map, deep search (web research, normal and academic). Agreements so far in [[tasks]] (Ideas).
-6. **Workspaces and the next modules** (order agreed 2026-12-22, in [[tasks]]): agile dashboard ([[agile-dashboard_spec]], tasks on the board with Claude access through MCP), AI menu first step ([[ai-menu_spec]]), selecting several items ([[select-several_spec]]), **Social media** ([[social-media_spec]], draft), **Money** ([[money_spec]], draft), **ME** (personal and work-related, needs a spec).
+6. **Workspaces and the next modules** (order agreed 2026-12-22, in [[tasks]]): agile dashboard ([[agile-dashboard_spec]], tasks on the board with Claude access through MCP), AI menu first step ([[ai-menu_spec]]), selecting several items ([[select-several_spec]]), **Social media** ([[social-media_spec]], draft), **Money** ([[money_spec]]), **ME** (personal and work-related, needs a spec).
 
 ## Cut / parked
 - **Phone call recording** — Android 10+ blocks apps from capturing call audio, and the stock dialer on Mihail's phone has no record button. Speakerphone + normal voice note works as a manual fallback. Revisit only if the phone or OS changes.
