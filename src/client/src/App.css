@@ -545,5 +545,9 @@ audio.reader-media { width: 100%; }
 .tab-bar .file-tab button { border: none; height: 30px; }
 .tab-bar .file-tab button:first-child { padding: 0 2px 0 8px; max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 30px; }
 .tab-bar .file-tab-close { min-width: 24px; padding: 0 4px; color: var(--muted); }
+.tab-bar .file-tab-move { min-width: 24px; padding: 0 2px; color: var(--muted); visibility: hidden; }
+.file-tab:hover .file-tab-move, .file-tab.on .file-tab-move { visibility: visible; } /* on the shown tab, else on hover */
+.split-side .tab-bar { min-height: 32px; }
+.split-side.focused .file-tab.on { border-color: var(--accent); } /* the side the address and the tree follow */
 .split-files { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .split-files > div { min-width: 0; }
