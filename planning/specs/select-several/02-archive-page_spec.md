@@ -41,6 +41,7 @@ Cost accepted: not one transaction, so going offline mid-way leaves part restore
   - `restored` and `already` rows leave the list (`removeRows`).
   - `failed` and `offline` items stay selected (`set`); everything else leaves the selection. If nothing is left, selecting ends.
   - The summary shows under the bar: `--muted` when all went well, `--error` with **Retry** when something is left. Retry runs Restore again on what's still selected.
+  - When selecting has ended (all done, or ✕/Esc/Back stopped the run), the bar is gone, so the summary goes through the contract's `notice` prop, which shows it on the page. After the component unmounts, a run must not call `set` (that would start selecting again).
 
 ## Acceptance criteria
 1. Vitest (`several_test.ts`): all restored; a 404 counts as done; a 500 on one item, the rest restored, the failed one reported with its reason; status 0 mid-way marks the rest `offline` and stops; 401 stops; `stopped()` stops after the current item; summary texts for each case; keys from two modules with the same id stay apart.

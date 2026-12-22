@@ -5,7 +5,7 @@ Part of [[select-several_spec]] (section "Notes list"). Fills the actions in the
 **Branch:** `feature/select-several-notes`, from `feature/select-several` after the contract is merged. Can run at the same time as 02: no shared files except separate regions of `App.css`.
 
 ## Owned files
-- `src/client/src/screens/NotesSelection.tsx`: replaces the stub body; keeps its props.
+- `src/client/src/screens/NotesSelection.tsx`: replaces the stub body; keeps its props (`selected`, `notes`, `folders`, `set`, `end`).
 - `src/client/src/notes/several.ts`: adds the rules below next to the contract's key helpers (those stay as they are).
 - `src/client/src/notes/several_test.ts`: new.
 - `src/client/src/notes/store.ts`: may **add** `archiveMany` and `moveMany` at the end of the file. Existing functions are not changed.

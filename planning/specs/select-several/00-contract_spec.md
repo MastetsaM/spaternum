@@ -48,7 +48,7 @@ State: `{ selected: string[] /* in screen order */, anchor: string | null /* las
 - `order` is always the list as it is at that moment, so a list that changed under a Shift-click uses the new order.
 
 ## Hook (`select/useSelection.ts`)
-`useSelection(order: string[])` returns `{ selecting, selected, count, rowProps(key), checkboxProps(key, label), selectAll(), set(keys), end() }`.
+`useSelection(order: string[])` returns `{ selecting, selected, count, isSelected(key), rowProps(key), checkboxProps(key, label), selectAll(), set(keys), end() }`. `set([])` ends selecting.
 - **Prune** runs whenever `order` changes. If that empties the selection, selecting ends.
 - **Row props** go on the row's `<li>`: click (with Ctrl/Shift), long-press, `aria-selected`, and a `selected` class. While selecting, and for any Ctrl/Shift click, the click is stopped before the row's link, so nothing opens.
 - **Checkbox:** a real `<input type="checkbox">` placed before the row's link, not inside it (an input inside `<a>` isn't valid). `aria-label` = "Select <title>". Clicking it toggles (as Ctrl-click does).
@@ -58,6 +58,7 @@ State: `{ selected: string[] /* in screen order */, anchor: string | null /* las
   - When selecting ends any other way (✕, Esc, an action finished, empty), the hook goes back one step only if the current entry is still the one it pushed (`location.key` matches). Otherwise it just clears.
   - Coming back later to an old entry with that state shows the list with nothing selected.
 - **Leaving the page** (route or folder change): the state is dropped; no history step.
+  - A link followed while selecting (up a folder, the tree, the sections) **replaces** the pushed entry instead of pushing on top of it, so no stray entry is left behind: Back from the new page goes to the page as it was before selecting. Added while building: without it, every link followed mid-selection left a dead "selecting" entry in history.
 - `end()` clears and handles history as above.
 
 ## Bar (`select/SelectBar.tsx`)
@@ -67,14 +68,14 @@ State: `{ selected: string[] /* in screen order */, anchor: string | null /* las
 **Notes list (`ListView`):**
 - `order` = Pinned rows, then the sub-folder rows, then the note rows, as keys.
 - Every note row (`NoteRow`, in Pinned and the list) and folder row gets `rowProps` and the checkbox.
-- While selecting, the bar takes the place of the New note / New folder buttons, the New folder name box and search (hidden, not just disabled, so search can't change the list under the selection). The location row stays; going up a folder leaves the page view and ends selecting.
-- The bar's children: `<NotesSelectionActions selected={keys} notes={notes} folders={folders} end={end} />` with `notes`/`folders` from `useNotesAndFolders()` (archived-folder contents already hidden).
+- While selecting, the bar takes the place of the New note / New folder buttons, the New folder name box and search (hidden, not just disabled, so search can't change the list under the selection). Record (phone) stays, so a running recording can still be stopped. The location row stays; going up a folder leaves the page view and ends selecting.
+- The bar's children: `<NotesSelectionActions selected={keys} notes={notes} folders={folders} set={set} end={end} />` with `notes`/`folders` from `useNotesAndFolders()` (archived-folder contents already hidden). `set` was added while building: in search results moved notes stay on screen, so after a partial failure only `set` can keep just the failed ones selected.
 
 **Archive page:**
 - `order` = the keys of the rows shown, in list order.
 - Every row gets `rowProps` and the checkbox. While selecting, the per-row Restore button is hidden, so a single restore and a run of several can't overlap.
 - While selecting, the bar takes the place of the filter row (so the filter can't change under the selection).
-- The bar's children: `<ArchiveSelectionActions settings={settings} selected={selectedItems} selectAll={selectAll} set={set} removeRows={(keys) => …} end={end} />`. `removeRows` drops those rows from `items`.
+- The bar's children: `<ArchiveSelectionActions settings={settings} selected={selectedItems} selectAll={selectAll} set={set} removeRows={(keys) => …} notice={(text, error) => …} end={end} />`. `removeRows` drops those rows from `items`. `notice` shows a line on the page under the bar or filter row (`--error` when `error`, else `--muted`; `""` clears it) that stays after selecting ends. Added while building: when every item is restored, or ✕/Esc/Back stop a run, selecting ends and the bar (with `ArchiveSelectionActions`) unmounts, so the summary can't live inside it. A single Restore clears it.
 - The stub renders only **Select all**; 02 adds Restore and the results.
 
 Prop changes needed later are made by this contract's owner, not by 01 or 02 (they stop and report).
@@ -109,6 +110,7 @@ The actions (01, 02). Selecting in other lists. Keyboard selection with arrow ke
 - **The bar hides search and the filter row** while selecting, instead of letting them change the list. Reason: the spec says selecting stays in the list on screen.
 - **Back is a pushed history entry.** Only way the Android back gesture can be caught in the webview without new packages. Unsure until checked on the phone.
 - **New UI text:** "N selected", ✕ labelled "Stop selecting", checkbox labelled "Select <title>", "Select all".
+- **Built 2026-12-22:** Ctrl/Cmd both count as Ctrl. A long-press while already selecting adds the row (never removes it). The checkbox with Shift held selects a range, like Shift-click. On the PC the checkbox column keeps its width when hidden (`visibility`), so titles don't jump on hover; it also shows when the row has keyboard focus. A selected row gets the `--panel` background.
 
 ## Related
 [[select-several_spec]] · [[select-several/01-notes_spec]] · [[select-several/02-archive-page_spec]] · [[ui-design_spec]] · [[notes_spec]] · [[archive_spec]] · [[calendar_spec]] · [[CONTEXT]]

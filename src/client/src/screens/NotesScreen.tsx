@@ -2,6 +2,8 @@
 // then notes), or the editor with the note's recordings above its text. The tool panel holds the
 // notes settings, the full tree, then the folder's or note's details. Rules live in notes/notes.ts,
 // database writes in notes/store.ts, recordings in notes/recordings/ and NoteRecordings.tsx.
+// Several rows can be selected at once (select-several_spec.md): the selection piece is in select/,
+// the bar's actions (Archive, Move to) in NotesSelection.tsx.
 
 import { ArrowLeft, ChevronLeft, Folder as FolderIcon, FolderPlus, Mic, Pin, PinOff, Plus, Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -39,11 +41,17 @@ import {
   useNotesAndFolders,
   useRecordings,
 } from "../notes/store";
+import { folderKey, noteKey } from "../notes/several";
+import { SelectBar } from "../select/SelectBar";
+import { useSelection, type SelectionApi } from "../select/useSelection";
 import { getDb, type Folder, type Note, type Recording } from "../sync/db";
 import { RecordButton, RecordingList, RECORDS_HERE } from "./NoteRecordings";
+import { NotesSelectionActions } from "./NotesSelection";
 import { listUrl, NotesSettings, NotesTree } from "./NotesTree";
 
 const NO_RECORDINGS: Recording[] = [];
+const NO_NOTES: Note[] = [];
+const NO_FOLDERS: Folder[] = [];
 
 /** /tools/notes → the list; /tools/notes/<id> → the editor. */
 export function NotesScreen() {
@@ -63,15 +71,9 @@ function ListView() {
   const tags = params.getAll("tag");
   const folderTagNames = params.getAll("ftag"); // folder tags: everything below folders with that name
 
-  if (!data) {
-    return (
-      <Layout title="Notes">
-        <p className="muted">Loading…</p>
-      </Layout>
-    );
-  }
-
-  const { notes, folders } = data;
+  // Worked out before the Loading return (empty while loading), because the selection hook needs them
+  const notes = data?.notes ?? NO_NOTES;
+  const folders = data?.folders ?? NO_FOLDERS;
   const byNote = recordingsByNote(recordings, notes);
   const folderIds = new Set(folders.map((f) => f.id));
   const current = folders.find((f) => f.id === params.get("folder")) ?? null;
@@ -105,6 +107,21 @@ function ListView() {
   const parentName = folders.find((f) => f.id === parentId)?.name ?? "Notes";
   const subFolders = searching ? [] : childFolders(folders, current?.id ?? null);
 
+  // Screen order for selecting: Pinned, then the sub-folders, then the notes
+  const selection = useSelection([
+    ...pinned.map((n) => noteKey(n.id)),
+    ...subFolders.map((f) => folderKey(f.id)),
+    ...shown.map((n) => noteKey(n.id)),
+  ]);
+
+  if (!data) {
+    return (
+      <Layout title="Notes">
+        <p className="muted">Loading…</p>
+      </Layout>
+    );
+  }
+
   const openNew = () => {
     const folder = current ? `&folder=${current.id}` : "";
     navigate(`/tools/notes/${crypto.randomUUID()}?new=1${folder}`);
@@ -130,17 +147,37 @@ function ListView() {
         </div>
       )}
 
-      <div className="new-buttons">
-        <button onClick={openNew}>
-          <Plus size={16} /> New note
-        </button>
-        <button onClick={() => setNaming(!naming)}>
-          <FolderPlus size={16} /> New folder
-        </button>
-        {/* A new note holding the recording, created at Stop in this folder */}
-        {RECORDS_HERE && <RecordButton target={() => ({ noteId: crypto.randomUUID(), folderId: current?.id ?? null })} />}
-      </div>
-      {naming && (
+      {/* While selecting, the bar replaces the buttons and search (hidden, so the list can't change under it) */}
+      {selection.selecting && (
+        <SelectBar count={selection.count} onClose={selection.end}>
+          <NotesSelectionActions
+            selected={selection.selected}
+            notes={notes}
+            folders={folders}
+            set={selection.set}
+            end={selection.end}
+          />
+        </SelectBar>
+      )}
+
+      {/* Record stays while selecting, so a running recording can still be stopped */}
+      {(!selection.selecting || RECORDS_HERE) && (
+        <div className="new-buttons">
+          {!selection.selecting && (
+            <>
+              <button onClick={openNew}>
+                <Plus size={16} /> New note
+              </button>
+              <button onClick={() => setNaming(!naming)}>
+                <FolderPlus size={16} /> New folder
+              </button>
+            </>
+          )}
+          {/* A new note holding the recording, created at Stop in this folder */}
+          {RECORDS_HERE && <RecordButton target={() => ({ noteId: crypto.randomUUID(), folderId: current?.id ?? null })} />}
+        </div>
+      )}
+      {naming && !selection.selecting && (
         <NameForm
           label="Create"
           onSave={(name) => {
@@ -150,40 +187,42 @@ function ListView() {
         />
       )}
 
-      <div className="note-search">
-        <label className="search-box">
-          <Search size={16} />
-          <input value={text} placeholder="Search notes" onChange={(e) => setSearch(e.target.value, tags)} />
-          {text && (
-            <button type="button" className="icon" onClick={() => setSearch("", tags)} aria-label="Clear">
-              <X size={16} />
-            </button>
-          )}
-        </label>
-        <div className="tags">
-          {allTags(notes).map((tag) => (
-            <button key={tag} className={`tag ${tags.includes(tag) ? "on" : ""}`} onClick={() => toggleTag(tag)}>
-              {tag}
-            </button>
-          ))}
-          {allFolderTags(folders).map((name) => (
-            <button
-              key={`folder:${name}`}
-              className={`tag folder-tag ${folderTagNames.includes(name) ? "on" : ""}`}
-              onClick={() => toggleFolderTag(name)}
-            >
-              <FolderIcon size={12} /> {name}
-            </button>
-          ))}
+      {!selection.selecting && (
+        <div className="note-search">
+          <label className="search-box">
+            <Search size={16} />
+            <input value={text} placeholder="Search notes" onChange={(e) => setSearch(e.target.value, tags)} />
+            {text && (
+              <button type="button" className="icon" onClick={() => setSearch("", tags)} aria-label="Clear">
+                <X size={16} />
+              </button>
+            )}
+          </label>
+          <div className="tags">
+            {allTags(notes).map((tag) => (
+              <button key={tag} className={`tag ${tags.includes(tag) ? "on" : ""}`} onClick={() => toggleTag(tag)}>
+                {tag}
+              </button>
+            ))}
+            {allFolderTags(folders).map((name) => (
+              <button
+                key={`folder:${name}`}
+                className={`tag folder-tag ${folderTagNames.includes(name) ? "on" : ""}`}
+                onClick={() => toggleFolderTag(name)}
+              >
+                <FolderIcon size={12} /> {name}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {pinned.length > 0 && (
         <>
           <h3 className="panel-label">Pinned</h3>
           <ul className="note-list pinned-list">
             {pinned.map((note) => (
-              <NoteRow key={note.id} note={note} recordings={byNote.get(note.id)} />
+              <NoteRow key={note.id} note={note} recordings={byNote.get(note.id)} selection={selection} />
             ))}
           </ul>
         </>
@@ -192,7 +231,8 @@ function ListView() {
       {subFolders.length > 0 && (
         <ul className="note-list">
           {subFolders.map((folder) => (
-            <li key={folder.id}>
+            <li key={folder.id} {...selection.rowProps(folderKey(folder.id))}>
+              <input {...selection.checkboxProps(folderKey(folder.id), folder.name)} />
               <Link to={listUrl(folder.id)} className="folder-row">
                 <FolderIcon size={16} /> {folder.name}
               </Link>
@@ -206,7 +246,7 @@ function ListView() {
       ) : (
         <ul className="note-list">
           {shown.map((note) => (
-            <NoteRow key={note.id} note={note} recordings={byNote.get(note.id)} />
+            <NoteRow key={note.id} note={note} recordings={byNote.get(note.id)} selection={selection} />
           ))}
         </ul>
       )}
@@ -214,13 +254,16 @@ function ListView() {
   );
 }
 
-/** Only the title, on one line, with a mic if the note has recordings; a tap opens the note. */
-function NoteRow({ note, recordings }: { note: Note; recordings?: Recording[] }) {
+/** Only the title, on one line, with a mic if the note has recordings; a tap opens the note (or, while
+ *  selecting, selects it). */
+function NoteRow({ note, recordings, selection }: { note: Note; recordings?: Recording[]; selection: SelectionApi }) {
+  const label = noteTitle(note, recordings?.[0]?.recorded_at);
   return (
-    <li>
+    <li {...selection.rowProps(noteKey(note.id))}>
+      <input {...selection.checkboxProps(noteKey(note.id), label)} />
       <Link to={`/tools/notes/${note.id}`} className="note-title">
         {note.pinned && <Pin size={14} />}
-        <span>{noteTitle(note, recordings?.[0]?.recorded_at)}</span>
+        <span>{label}</span>
         {recordings && <Mic size={14} className="mic-mark" aria-label="Has recordings" />}
       </Link>
     </li>
