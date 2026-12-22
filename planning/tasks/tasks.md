@@ -295,8 +295,8 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
   2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
   3. AI menu — spec: [[ai-menu_spec]] (written 2026-12-22). A Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
   4. Select several items — spec: [[select-several_spec]] (written 2026-12-22)
-  5. Social media workspace — draft spec: [[social-media_spec]] (2026-12-22); a spike on the three platforms' APIs comes first
-  6. Money workspace — draft spec: [[money_spec]] (2026-12-22)
+  5. Social media workspace — draft spec: [[social-media_spec]] (2026-12-22; design questions answered the same day); a spike on the three platforms' APIs comes first
+  6. Money workspace — spec: [[money_spec]] (2026-12-22; design decided the same day); needs a sample CSV export from CGD, Revolut and N26
   7. ME workspace (Personal and ME are one workspace, Mihail 2026-12-22)
   - Later: transcription, RAG
   Housekeeping in between; the real PC install first among them
@@ -328,9 +328,9 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
   - The transcript stays separate from the note's text, one block with its recording, collapsed to about 3 lines with "Show all", and a ✎ pencil to fix errors.
   - First step before the spec: time tiny/base/small on a 1-minute test recording (mostly Portuguese, one English sentence) with a throwaway Docker script that Mihail runs on the Pi himself. No SSH for Claude.
   - Already decided elsewhere: a "validate transcript" step before the phone deletes its local audio ([[2026-10-21-local-files-location]]); an untitled note gets its title from the transcript ([[voice-notes_spec]]).
-- **Social media workspace (Mihail, 2026-12-22):** draft spec [[social-media_spec]]. Mostly for trying automated posting on several platforms (Instagram, LinkedIn, YouTube first): ideas, drafts, content calendar, stats, publishing through the APIs. Link to Clients/Projects still being thought about.
+- **Social media workspace (Mihail, 2026-12-22):** draft spec [[social-media_spec]]. Mostly for trying automated posting on several platforms (Instagram, LinkedIn, YouTube first): ideas, drafts, content calendar, stats, publishing through the APIs. Design questions answered 2026-12-22 (optional client/project link, calendar layer); the spike comes next.
 - **ME workspace (Mihail, 2026-12-22):** a top-level section for Mihail himself. It's the same as the Personal workspace (Mihail, 2026-12-22), so there's one, for personal things tied to his work, e.g. managing his LinkedIn. Uses the social media workspace's posting and stats for LinkedIn rather than its own. Needs a spec. Open: what else goes in (CV, portfolio from the projects' `docs/portfolio.md`, certificates, job or client leads…), goals, habits, learning…), and how it differs from notes and the calendar.
-- **Money workspace (Mihail, 2026-12-22):** draft spec [[money_spec]]: business and personal books, entries, per client/project, budgets, subscriptions, invoices tracked (not issued), EUR plus USD. Open: how bank data comes in, investments.
+- **Money workspace (Mihail, 2026-12-22):** draft spec [[money_spec]]: business and personal books, entries, per client/project, budgets, subscriptions, invoices tracked (not issued), EUR plus USD. Decided 2026-12-22: form + CSV first (CGD, Revolut, N26), entries offline, investments later.
 - **Select several items at once:** specced in [[select-several_spec]] (2026-12-22).
 - **AI menu (Mihail, 2026-11-26):** first step specced in [[ai-menu_spec]] (main chats, agents and skills); the rest below is for later steps. Agreed so far:
   - **Format:** agents and skills use Claude Code's format (agent = one markdown file: name, description, instructions, tools, model; skill = folder with `SKILL.md`). Change later if needed.

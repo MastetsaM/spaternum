@@ -1,6 +1,6 @@
 # Spec — Social media workspace (draft)
 
-Status: **draft**. What's decided is below. The open questions and a spike come before building.
+Status: **draft**. The design questions were answered on 2026-12-22 (see "Decided 2026-12-22"). The spike comes before building, and its results settle the last question.
 
 ## What and why
 A top-level workspace for posting automatically to several platforms. Mihail has almost no social presence today, so this is mainly **a place to try things**: automated posts across platforms, and what the platforms' APIs can and can't do (Mihail, 2026-12-22). His professional LinkedIn presence belongs to the **ME** workspace ([[tasks]], Ideas), which uses this workspace's posting and stats rather than building its own.
@@ -12,7 +12,7 @@ A top-level workspace for posting automatically to several platforms. Mihail has
 ## What it does (all wanted, Mihail 2026-12-22)
 - **Ideas:** quick entries to turn into posts later.
 - **Drafts:** text, pictures or video, and which platforms it's for. One draft can go to several platforms, with a different text for each if needed (e.g. a LinkedIn caption is longer than an Instagram one).
-- **Content calendar:** when each post goes out. It could be the existing calendar with a "posts" layer, or a view of its own. Open question.
+- **Content calendar:** when each post goes out, shown as a **posts layer** in the existing calendar ([[calendar_spec]]) that can be switched off, plus a simple list in this workspace.
 - **Publishing through the APIs:** at the planned time, the server publishes the post on each platform, then shows the result (a link to the post, or the error).
 - **Stats:** per post and per account (views, reach, likes, comments, followers), read from the platforms on a schedule.
 
@@ -36,12 +36,14 @@ A top-level workspace for posting automatically to several platforms. Mihail has
 ## Before the design: a spike
 Like the sync spike ([[sync-spike_spec]]): a throwaway that, for each of the three platforms, connects Mihail's account, publishes one test post (with a picture, or a short video for YouTube), and reads that post's stats. It writes down what really works, mainly the points the docs leave open: Instagram app review for your own account and the public media URL, Google token lifetime and verification, and LinkedIn stats for a self-serve app. The design is fixed after that.
 
+## Decided 2026-12-22 (Mihail followed the recommendations)
+- **Clients and Projects:** a post can optionally link to a client and a project, by ID ([[2026-10-20-architecture-modular-monolith]]). The project page lists its posts. Both empty when not used.
+- **Calendar:** planned posts are a switchable **layer in the existing calendar**, not a calendar of their own. Money's subscription renewals use the same kind of layer ([[money_spec]]).
+- **Accounts:** only Mihail's own accounts for now, but the data allows **several accounts per platform**, so adding an account he runs for someone else later needs no redesign.
+- **Media:** pictures and videos live in the server's data folder, like recordings, with a **cap per file (2 GB**, enough for YouTube videos). The workspace shows how much space media uses.
+- **AI help:** not in the first build. Later, a Claude chat reads ideas and writes drafts through MCP, like the agile board ([[2026-12-22-tasks-on-board-via-mcp]]).
+
 ## Open questions
-- **Clients and Projects:** linked or not? For example, posts made for a client, or a project's launch posts. Mihail is thinking about it (2026-12-22).
-- **Calendar:** posts in the existing calendar as a layer, or a calendar of its own in this workspace?
-- **Accounts:** only Mihail's own, or also accounts he runs for others? This decides whether one platform can have several accounts connected.
-- **Media:** where pictures and videos live (the server's data folder, like recordings?), and the size limit on the Pi.
-- **AI help:** a chat drafting posts or captions from an idea, later through the board-style MCP access?
 - **After the spike:** which platform first, and what to do about the limits it finds (e.g. no LinkedIn stats).
 
 ## Out of scope (for now)
@@ -51,4 +53,4 @@ Like the sync spike ([[sync-spike_spec]]): a throwaway that, for each of the thr
 - Managing other people's accounts with permissions (one user only).
 
 ## Related
-[[tasks]] · [[PRD]] · [[calendar_spec]] · [[clients_spec]] · [[projects_spec]] · [[sync-spike_spec]] · [[2026-10-20-auth-tailscale-api-token]]
+[[tasks]] · [[PRD]] · [[calendar_spec]] · [[clients_spec]] · [[projects_spec]] · [[sync-spike_spec]] · [[2026-10-20-auth-tailscale-api-token]] · [[money_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[2026-12-22-tasks-on-board-via-mcp]]
