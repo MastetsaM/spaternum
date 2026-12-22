@@ -5,6 +5,7 @@ import { FileArchive, FolderInput, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { loadSettings } from "../api/settings";
+import { clientName, listClients, type Client } from "../clients/clients";
 import { Layout } from "../layout/Layout";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
 import { bundleFolder, pickFolders, pruneClones } from "../projects/pc";
@@ -32,11 +33,13 @@ export function ProjectsScreen() {
   const [making, setMaking] = useState<Making[] | null>(null);
   const zipInput = useRef<HTMLInputElement>(null);
   const [unpushed, setUnpushed] = useState<string[]>([]); // PC: clones of archived projects kept
+  const [clients, setClients] = useState<Client[] | null>(null); // for the clients' names; null if it failed
 
   useEffect(() => {
     let current = true;
     setProjects(null);
     setError("");
+    listClients(settings).then((c) => current && setClients(c), () => {});
     listProjects(settings).then(
       (list) => {
         if (!current) return;
@@ -118,7 +121,7 @@ export function ProjectsScreen() {
               <Link to={`/projects/${p.id}`}>
                 <div className="project-name">{p.name}</div>
                 <div className="muted">{statusLabel(p.status)}</div>
-                <div className="muted">{p.client_id ? "Client linked" : "No client"}</div>
+                <div className="muted">{clientName(p.client_id, clients)}</div>
                 <div className="muted">Updated {formatDate(p.updated_at)}</div>
               </Link>
             </li>

@@ -44,7 +44,7 @@ describe("archive display", () => {
   });
 
   it("offers All plus one filter per server type", () => {
-    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project"]);
+    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project", "client"]);
   });
 
   it("explains failures", () => {

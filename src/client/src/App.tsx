@@ -6,10 +6,10 @@ import type { ReactNode } from "react";
 import { loadSettings } from "./api/settings";
 import { useStatus } from "./sync/status";
 import {
-  ClientsScreen,
   HomeScreen,
   ToolsScreen,
 } from "./screens/Placeholders";
+import { ClientScreen, ClientsScreen } from "./screens/ClientsScreen";
 import { ProjectsScreen } from "./screens/ProjectsScreen";
 import { ProjectScreen } from "./screens/ProjectScreen";
 import { NotesScreen } from "./screens/NotesScreen";
@@ -39,6 +39,7 @@ const router = createHashRouter([
   { path: "/tools/calendar/:occurrence?", element: connected(<CalendarScreen />) },
   { path: "/tools/archive", element: connected(<ArchiveScreen />) },
   { path: "/clients", element: connected(<ClientsScreen />) },
+  { path: "/clients/:clientId", element: connected(<ClientScreen />) },
   { path: "/projects", element: connected(<ProjectsScreen />) },
   { path: "/projects/:projectId", element: connected(<ProjectScreen />) },
   { path: "/settings", element: <SettingsScreen /> },

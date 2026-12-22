@@ -533,3 +533,9 @@ audio.reader-media { width: 100%; }
 
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.project-client { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.project-client select { flex: 1; min-width: 0; }
+.project-client a { display: inline-flex; font-size: 13px; }
+.client-notes { white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.client-projects { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
