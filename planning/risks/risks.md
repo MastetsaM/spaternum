@@ -59,5 +59,10 @@
 - Calling Claude Code headless from the server on a Pro subscription may not be allowed.
 - **Mitigation:** check Anthropic's terms before building on it; for now Claude Code runs interactively on the PC only.
 
+## Phone chat links rely on Claude Code's own files
+- **Likelihood:** medium · **Impact:** low
+- The phone opens each PC chat's Remote Control session through ids the PC app reads from `~/.claude/sessions/<pid>.json`, Claude Code's own state, not a documented interface. Chat titles depend on `--name`, since `--remote-control`'s name argument didn't set the local name (Claude Code 2.1.354, 2026-12-22). A Claude Code update can change either.
+- **Mitigation:** if the files change, the phone shows no chat icons and nothing else breaks; the reading is in one place (`chats.rs`, `link_from`) with tests. Our own remote keyboard ([[tasks]], Ideas) would remove the dependency ([[projects_spec]], Phone).
+
 ## Related
-[[PRD]] · [[TECH]] · [[tasks]] · [[voice-notes_spec]] · [[deploy_spec]]
+[[PRD]] · [[TECH]] · [[tasks]] · [[voice-notes_spec]] · [[deploy_spec]] · [[projects_spec]]
