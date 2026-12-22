@@ -32,6 +32,7 @@ class ProjectChange(BaseModel):
     name: Name | None = None
     description: str | None = None
     status: Status | None = None
+    client_id: UUID | None = None  # sent as null: no client
 
 
 class TreeEntry(BaseModel):

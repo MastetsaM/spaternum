@@ -16,6 +16,7 @@ export const FILTERS = [
   { type: "event", label: "Events" },
   { type: "series", label: "Repeating events" },
   { type: "project", label: "Projects" },
+  { type: "client", label: "Clients" },
 ] as const;
 
 const TYPE_LABELS: Record<string, string> = {
@@ -25,6 +26,7 @@ const TYPE_LABELS: Record<string, string> = {
   event: "Event",
   series: "Repeating event",
   project: "Project",
+  client: "Client",
 };
 
 /** "note" → "Note"; a type this app doesn't know yet is shown as it is. */

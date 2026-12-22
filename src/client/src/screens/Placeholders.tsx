@@ -1,4 +1,4 @@
-// Empty screens until they're built: home and clients come in later phases.
+// Empty screens until they're built: home comes in a later phase.
 
 import { Settings } from "lucide-react";
 import { NavLink } from "react-router";
@@ -33,14 +33,6 @@ export function ToolsScreen() {
           </li>
         ))}
       </ul>
-    </Layout>
-  );
-}
-
-export function ClientsScreen() {
-  return (
-    <Layout title="Clients">
-      <p className="muted">Clients come in a later phase.</p>
     </Layout>
   );
 }

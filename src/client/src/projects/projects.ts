@@ -57,7 +57,7 @@ export function createProject(settings: Settings, name: string, description: str
 export function changeProject(
   settings: Settings,
   id: string,
-  fields: { name?: string; description?: string; status?: Status },
+  fields: { name?: string; description?: string; status?: Status; client_id?: string | null },
 ): Promise<Project> {
   return call(settings, `/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(fields) });
 }

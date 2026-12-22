@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from psycopg import Connection
 from starlette.concurrency import run_in_threadpool
 
+from spaternum import clients
 from spaternum.db import get_conn
 from spaternum.projects import data, files
 from spaternum.projects.models import (
@@ -153,7 +154,10 @@ def get(id: UUID, conn: Connection = Depends(get_conn)):
 
 @router.patch("/{id}", response_model=Project)
 def change(id: UUID, fields: ProjectChange, conn: Connection = Depends(get_conn)):
-    return found(data.change(conn, id, fields.model_dump(exclude_unset=True)))
+    changes = fields.model_dump(exclude_unset=True)
+    if changes.get("client_id") is not None and clients.get(conn, changes["client_id"]) is None:
+        raise HTTPException(422, "no such client")
+    return found(data.change(conn, id, changes))
 
 
 @router.post("/{id}/archive", response_model=Archived)

@@ -8,7 +8,7 @@ from uuid import UUID
 from psycopg import Connection
 
 COLUMNS = "id, name, description, status, folder, client_id, created_at, updated_at"
-CHANGEABLE = ("name", "description", "status")
+CHANGEABLE = ("name", "description", "status", "client_id")
 
 
 class FolderTaken(Exception):
@@ -50,8 +50,9 @@ def create(conn: Connection, name: str, description: str) -> dict:
 
 
 def change(conn: Connection, id: UUID, fields: dict) -> dict | None:
-    """Changes only the fields given (name, description, status). None if unknown or archived."""
-    fields = {k: v for k, v in fields.items() if k in CHANGEABLE and v is not None}
+    """Changes only the fields given (name, description, status, client_id). None if unknown or archived.
+    client_id may be None: no client."""
+    fields = {k: v for k, v in fields.items() if k in CHANGEABLE and (v is not None or k == "client_id")}
     if not fields:
         return get(conn, id)
     sets = ", ".join(f"{k} = %({k})s" for k in fields)

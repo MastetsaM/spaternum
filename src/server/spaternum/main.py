@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 
-from spaternum import archive, calendar, config, db, events, logs, notes, projects
+from spaternum import archive, calendar, clients, config, db, events, logs, notes, projects
 from spaternum.projects import files as project_files
 from spaternum.auth import require_token
 
@@ -74,6 +74,7 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
     api.include_router(notes.router)
     api.include_router(calendar.router)
     api.include_router(projects.router)
+    api.include_router(clients.router)
     api.include_router(archive.router)
     for router in extra_routers:
         api.include_router(router)

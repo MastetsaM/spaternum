@@ -3,7 +3,7 @@
 Agreed with Mihail, 2026-11-26.
 
 ## What and why
-The Projects section: a grid of projects, and inside each one its files, a reader for `.md` and `.pdf`, and a chat for that project. Coding (PC only) comes later with the code editor module. Every new project starts from one template. A project can later be linked to a client.
+The Projects section: a grid of projects, and inside each one its files, a reader for `.md` and `.pdf`, and a chat for that project. Coding (PC only) comes later with the code editor module. Every new project starts from one template. A project can be linked to a client, picked under Status in the project page's right panel ([[clients_spec]], 2026-12-22).
 
 It's the place where a project's planning, docs and AI chat live together — and, later, where the cross-module AI connects a project to its client and notes ([[PRD]]).
 
