@@ -16,16 +16,25 @@ A top-level workspace for posting automatically to several platforms. Mihail has
 - **Publishing through the APIs:** at the planned time, the server publishes the post on each platform, then shows the result (a link to the post, or the error).
 - **Stats:** per post and per account (views, reach, likes, comments, followers), read from the platforms on a schedule.
 
-## API realities (from memory, to confirm in the spike)
-Claude wrote these from memory on 2026-12-22. Each one must be checked against the platform's current docs before it goes into the design.
-- **Instagram:** publishing only works for a **professional (business or creator) account**, through Meta's Graph API. An app used only by its own developer can probably stay in development mode without app review. Pictures and videos are probably **fetched by Instagram from a public URL**. That clashes with a server reachable only over Tailscale. A possible fix is publishing just the media folder through Tailscale Funnel, or a temporary public link. There's a daily publishing limit. Tokens last about 60 days and must be refreshed.
-- **YouTube:** uploads go through the YouTube Data API with Google sign-in. The daily quota is small, and an upload costs a large part of it. Videos uploaded by an **app Google hasn't audited are kept private** until the app passes an audit. While a Google app is in "testing", its sign-in tokens expire after about 7 days.
-- **LinkedIn:** posting to your own profile is available to any developer app ("Share on LinkedIn"). Stats for a personal profile and refresh tokens are limited to approved partners, so expect signing in again about every 60 days and few stats. Company pages need LinkedIn's approval.
+## API realities (checked against the official docs, 2026-12-22)
+- **Instagram** ([content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/)):
+  - Needs an Instagram **professional account**. With "Instagram Login" (permissions `instagram_business_basic`, `instagram_business_content_publish`) the docs list no Facebook Page requirement, but they don't say so outright.
+  - **Media must be at a public URL:** "the media must be hosted on a publicly accessible server at the time of the attempt." Pictures are **JPEG only**. A resumable direct upload exists for video, but only with Facebook Login for Business, not with Instagram Login. Our server is Tailscale-only, so publishing needs the media reachable from the internet for a moment. Options: Tailscale Funnel on the media path only, or a temporary public host. To decide in the spike.
+  - Limit: 100 API posts per rolling 24 hours (a carousel counts as one). The carousel section of the same page says 50. Either is far more than needed. Usage can be checked at `GET /<IG_ID>/content_publishing_limit`.
+  - Free. Whether using it on your own account needs app review isn't stated (the docs only name "Standard" and "Advanced" access). Check in the spike.
+- **YouTube** ([videos.insert](https://developers.google.com/youtube/v3/docs/videos/insert), [quota](https://developers.google.com/youtube/v3/determine_quota_cost), [revision history](https://developers.google.com/youtube/v3/revision_history)):
+  - Since 2 November 2026, uploads from unverified (unaudited) projects are **no longer kept private**. The old 2020 rule is gone. A video is public unless set otherwise, though "certain uploads might default to private based on creator account settings."
+  - Quota: since 1 June 2026, uploads have their own bucket of **100 uploads a day** (1 unit each), separate from the 10,000 daily units for everything else. Enough.
+  - Sign-in is through Google OAuth. Not yet checked: how long tokens last while the Google app is in "testing", and whether the upload scope needs Google's verification. Check in the spike.
+- **LinkedIn** ([Share on LinkedIn](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin), [refresh tokens](https://learn.microsoft.com/en-us/linkedin/shared/authentication/programmatic-refresh-tokens), [post statistics](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/members/post-statistics)):
+  - Posting to your own profile, with pictures and video, is a **self-serve** product (`w_member_social`).
+  - Access tokens last **60 days**. Refresh tokens are only for approved Marketing Developer Platform partners, so expect to **sign in again every 60 days**. The app can warn before the token runs out.
+  - Stats for your own posts exist (`memberCreatorPostAnalytics`: impressions, members reached, reactions, comments, reshares). The docs don't say whether a self-serve app can get its permission (`r_member_postAnalytics`). Check in the spike. Without it, LinkedIn has publishing but no stats.
 - **Sign-in (OAuth):** the redirect only has to reach Mihail's browser, not the internet. So the server's Tailscale HTTPS address (`*.ts.net`) or `localhost` on the PC can work. Each platform's rules must be checked.
 - **Keys and tokens** are kept on the server in `ops/.env` or the database, never in the public repo.
 
 ## Before the design: a spike
-Like the sync spike ([[sync-spike_spec]]): a throwaway that, for each of the three platforms, connects Mihail's account, publishes one test post (with a picture, or a short video for YouTube), and reads that post's stats. It writes down what really works: account type needed, review or audit, the media URL problem, token lifetime, stats available. The design is fixed after that.
+Like the sync spike ([[sync-spike_spec]]): a throwaway that, for each of the three platforms, connects Mihail's account, publishes one test post (with a picture, or a short video for YouTube), and reads that post's stats. It writes down what really works, mainly the points the docs leave open: Instagram app review for your own account and the public media URL, Google token lifetime and verification, and LinkedIn stats for a self-serve app. The design is fixed after that.
 
 ## Open questions
 - **Clients and Projects:** linked or not? For example, posts made for a client, or a project's launch posts. Mihail is thinking about it (2026-12-22).
@@ -33,7 +42,7 @@ Like the sync spike ([[sync-spike_spec]]): a throwaway that, for each of the thr
 - **Accounts:** only Mihail's own, or also accounts he runs for others? This decides whether one platform can have several accounts connected.
 - **Media:** where pictures and videos live (the server's data folder, like recordings?), and the size limit on the Pi.
 - **AI help:** a chat drafting posts or captions from an idea, later through the board-style MCP access?
-- **After the spike:** which platform first, and what to do about the limits it finds (e.g. YouTube uploads staying private).
+- **After the spike:** which platform first, and what to do about the limits it finds (e.g. no LinkedIn stats).
 
 ## Out of scope (for now)
 - Platforms beyond the three first ones.
