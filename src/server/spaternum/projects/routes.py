@@ -238,7 +238,8 @@ async def save_file(id: UUID, path: str, base: str, request: Request):
         raise HTTPException(400, "path outside the project")
     except FileNotFoundError:
         raise HTTPException(404, "no such file")
-    except files.Changed:
+    except files.Changed as e:
+        log.warning("save refused in project %s: %s", id, e)  # both versions, so a stale device shows in the log
         raise HTTPException(409, "the file changed since you opened it")
     log.info("edited %s in project %s", path, id)
     return {"version": new}

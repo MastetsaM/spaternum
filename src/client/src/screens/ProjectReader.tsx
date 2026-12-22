@@ -152,7 +152,15 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
       const saved = keepLineEnds(draft, text);
       // Changed on another device and the user still pressed ✓: theirs is overwritten, so save against it
       const base = newer ? await readVersion(settings, projectId, path) : version;
-      setVersion(await saveFile(settings, projectId, path, saved, base));
+      setVersion(await saveFile(settings, projectId, path, saved, base).catch(async (e) => {
+        if (!isConflict(e) || newer) throw e;
+        // Refused: read the file fresh. Unchanged from what this edit started from means only the version this
+        // device held was stale (e.g. an old cached copy): save against the fresh one, no question asked.
+        const r = await readFile(settings, projectId, path);
+        const fresh = new TextDecoder().decode(await r.arrayBuffer());
+        if (fresh !== startText.current) throw e;
+        return saveFile(settings, projectId, path, saved, r.headers.get("X-Version") ?? "");
+      }));
       setShown(shown?.as === "md" ? { as: "md", text: saved } : { as: "text", text: saved, cut: false });
       setDraft(null);
       setAttempt((n) => n + 1); // read it again, as saved
@@ -170,6 +178,7 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
   };
   // ✎: start from the server's latest version, not from what this device showed last
   const [starting, setStarting] = useState(false);
+  const startText = useRef<string | null>(null); // the file's text when the edit started, to tell a real change from a stale version
   const startEdit = async () => {
     if (text === null) return;
     setStarting(true);
@@ -182,6 +191,7 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
         setVersion(latest);
         setShown(shown?.as === "md" ? { as: "md", text: fresh } : { as: "text", text: fresh, cut: false });
       } else void r.body?.cancel().catch(() => {});
+      startText.current = fresh;
       setDraft(fresh.replace(/\r\n/g, "\n"));
     } catch (e) {
       setError(errorMessage(e));
