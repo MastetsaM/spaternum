@@ -165,7 +165,7 @@ Moved ahead of notes with recordings because it's more urgent (Mihail, 2026-10-2
 ## After the calendar (2026-10-30)
 - [x] Sync warning: a red line under the header when the server answers but a module's sync fails ([[client-foundation_spec]])
 - [x] Archive filters: Events and Repeating events ([[archive_spec]])
-- [~] Check both on a device: Pi, phone and PC updated; the Archive filters list only their own type on the phone (Mihail, 2026-11-26). Left: no red sync line while using the app day to day.
+- [x] Check both on a device: Pi, phone and PC updated; the Archive filters list only their own type on the phone (Mihail, 2026-11-26). No red sync line in day-to-day use (Mihail, 2026-12-22).
 - [x] Calendar: + button for a new event, a tap in an occupied slot opens that event, 0.3 s hold on the phone ([[calendar_spec]], "Decided 2026-11-13"). Checked on the phone and the PC (2026-11-13). The PC app runs from `main` since 2026-11-26 and has the + button (Mihail, from memory).
 
 ## Next: notes with recordings — spec: [[notes-recordings_spec]]
@@ -191,7 +191,7 @@ Server and client change together: the Pi, the phone and the PC are updated at t
 ### N3. Check and release
 - [x] Merged into `main` **before** the device check, so it can be tested on the Pi (Mihail, 2026-11-26: the phone and the Pi hold only test data). An exception to [[2026-10-20-git-workflow]]: any fix found in the check goes on a `fix/…` branch
 - [x] Pi updated to `90ddf38`, `spaternum-main-90ddf38.apk` installed on the phone, PC app started from `main` (2026-11-26)
-- [~] Check every acceptance criterion on the phone and the PC; write results in [[notes-recordings_spec]]. Phone done ("looks and feels good", Mihail 2026-11-26); the PC is left
+- [x] Check every acceptance criterion on the phone and the PC; write results in [[notes-recordings_spec]]. Phone done ("looks and feels good", Mihail 2026-11-26); PC done (Mihail, by 2026-12-22)
 
 ## Next: notes order — spec: [[notes-order_spec]]
 Server and client change together, like notes with recordings: one branch, `feature/notes-order`; the Pi, the phone and the PC are updated at the same time.
@@ -271,10 +271,18 @@ Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an
 Plan agreed with Mihail: close what's open, talk ideas, then build one feature with Claude as orchestrator handing work to subagents. Claude keeps notes while building and turns them into a standard loop (spec → build → test → check against the spec → merge → docs).
 
 ### S1. Close the open checks (Mihail on the devices, Claude writes results)
-- [ ] Projects device check: Clients (make, link, archive, restore), editing (save; refusal when the file changed), file tabs, side by side, + from the phone → results in [[projects_spec]] and [[clients_spec]]
-- [ ] Notes with recordings on the PC → results in [[notes-recordings_spec]]
-- [ ] Red sync line: seen in day-to-day use or not? Close the item or open a `fix/…`
+- [x] Projects device check (Mihail, 2026-12-22). Works: Clients make/link/archive/restore, and archiving a client leaves its projects alone (keep that); editing saves; + on the phone starts a chat. Problems → the warm-up fixes below
+- [x] Notes with recordings on the PC: already checked by Mihail
+- [x] Red sync line: not seen in day-to-day use (Mihail, 2026-12-22)
 - [ ] Decide: do the spaternum-from-its-Projects-clone test drive today, or later
+
+### S1b. Warm-up fixes (first orchestrated build, after S2; Mihail, 2026-12-22)
+Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
+- [ ] **Clients on the project page:** an archived client shows its name ("Acme (archived)"), not "Client archived". Only the selector, no "All clients" link; an **Open** button next to it goes to the client, or to its Archive entry if archived
+- [ ] **Live files (pub/sub):** a save sends "file changed" on the existing `/api/events` stream; open copies not being edited reload at once; one being edited shows "a newer version was saved" with **Load it** / **Keep mine** (overwrite). A push from the PC notifies too, through a git hook on the server. Cancel reloads the file. Cause found: an open file kept the version it was read with, so after any other save every save from it was refused, and Cancel didn't reload
+- [ ] **File tabs, code-editor style (PC):** each side has its own tab row; a file opens on the side last clicked; each tab has "move to the other side"; closing a side's last tab goes back to one pane
+- [ ] **Phone chats update live:** the server sends "chats changed" on the event stream when the PC's report changes; the phone's icon row updates without leaving the project, and also refreshes when coming back from the Claude app
+- [ ] Shared contract first, alone: the new event names on `/api/events` (file and chats), since the live-files and phone-chats fixes both use them
 
 ### S2. Ideas
 - [ ] Go through the Ideas list below; for each: keep, schedule, move to Maybe, or drop
