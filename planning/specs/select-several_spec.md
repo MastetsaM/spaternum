@@ -18,14 +18,16 @@ It's built as **one shared selection piece** (selection state, the bar, and the 
 
 ## Notes list
 - **Selectable:** the notes and folders in the list on screen. That's the current folder, the Pinned section, or search results. Selecting doesn't cross into other folders.
+  - *Screen order* (for Shift-click) is the order of the rows: Pinned, then the sub-folders, then the notes. Search results hold only notes.
+  - The Pinned section lists pinned notes from every folder ([[notes-recordings_spec]]), so a selected pinned note can sit inside a selected folder. That's the "note inside a selected folder" case below.
 - **Archive:** archives every selected item. A folder takes everything inside it along, as archiving one folder already does ([[notes_spec]]). A note selected inside a selected folder is archived with the folder, nothing extra happens. Works offline, like archiving one item: it syncs later.
-- **Move to folder:** opens the folder picker that moving a single note already uses. Every selected note and folder moves into the folder picked, keeping its own contents. A folder can't move into itself or one of its own sub-folders. Those folders are greyed in the picker, and if a picked folder would cause that for any selected folder, the move is refused and the reason shown. Works offline.
+- **Move to folder:** uses the same folder list that moving a single note already uses: a drop-down (`<select>`) with Top level first, then every folder indented by depth. For several items it sits in the selection bar. Every selected note and folder moves into the folder picked, keeping its own contents. A folder can't move into itself or one of its own sub-folders. Those folders are greyed in the picker, and if a picked folder would cause that for any selected folder, the move is refused and the reason shown. Works offline.
 - **Confirm:** "Archive N items?" only when more than one item is selected. Moving needs no confirm.
 
 ## Archive page
 - **Selecting:** the same gestures, plus **Select all**, which selects every row the current filter shows (e.g. all Recordings).
 - **Restore:** restores each selected item through the existing `POST /api/archive/{module}/{id}/restore`, one after another. No new server route.
-  - Restoring a folder can bring back items that are also selected. Their own restore then answers `404` ("already restored"), which counts as done, the same as today's single restore.
+  - Restoring one item can bring back another that is also selected: a recording restored on its own brings back its archived note ([[notes-recordings_spec]]). Items archived together with a folder or series aren't rows of their own, and items archived separately before stay archived when their folder comes back, so a folder never does this. An item can also have been restored on another device meanwhile. In both cases its own restore answers `404` ("already restored"), which counts as done, the same as today's single restore.
   - Items that fail for another reason stay selected and the page says how many failed and why. The rest leave the list.
 - **Confirm:** none, as today. Nothing is lost, since items can be archived again.
 - **Online only**, like the page.
