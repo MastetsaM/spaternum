@@ -302,6 +302,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
   Housekeeping in between; the real PC install first among them
 
 ### S3. Get the first orchestrated feature ready (agile dashboard unless S2 changes it)
+- [x] Where cards live (2026-12-22): in Postgres, and Claude reaches them through MCP; the board replaces `tasks.md` ([[2026-12-22-tasks-on-board-via-mcp]]). Claude Code's trust, MCP and import questions answered ahead ([[projects_spec]], Chat)
 - [ ] Answer the open questions in [[agile-dashboard_spec]] (card fields, ordering, durations, comments) and update the spec
 - [ ] Check the spec against what exists now (Projects module, Archive page, UI) and fix what has changed
 - [ ] Split into tracks like Projects: P0 contract alone (API in the spec, stub routes, client types), then parallel tracks that touch different folders, then integrate; write the tracks here with branch names
@@ -375,7 +376,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 ### Maybe
 Not sure it will be built at all. Look here only when nothing is left in Ideas.
 - **Tool groups on the Tools page:** Android-style folders to sort tools by use, **synced across devices**. Dropped for now as too much work (Mihail, 2026-10-28).
-- **Claude talking to the server directly (MCP-like):** let Claude read and create notes (and later other items) on Mihail's server, e.g. "make a note about this". Asked for on 2026-10-28; needs a spec first, covering what it may do, the token, and Tailscale-only access ([[2026-10-20-auth-tailscale-api-token]]). From 2026-11-26: Claude's own token, limited by the server to chosen actions (e.g. read and create notes; no archive, no commands), logged, and switchable off. Maybe a "private" tag the token can never read, since what Claude reads goes to Anthropic. This is data access, not machine access: no SSH. If SSH is ever wanted for logs, use a separate user (not in the `docker` group) with a key tied to a few fixed commands.
+- **Claude talking to the server directly (MCP-like):** started for the board only ([[2026-12-22-tasks-on-board-via-mcp]]); widening it to notes and more is still a maybe. Original idea: let Claude read and create notes (and later other items) on Mihail's server, e.g. "make a note about this". Asked for on 2026-10-28; needs a spec first, covering what it may do, the token, and Tailscale-only access ([[2026-10-20-auth-tailscale-api-token]]). From 2026-11-26: Claude's own token, limited by the server to chosen actions (e.g. read and create notes; no archive, no commands), logged, and switchable off. Maybe a "private" tag the token can never read, since what Claude reads goes to Anthropic. This is data access, not machine access: no SSH. If SSH is ever wanted for logs, use a separate user (not in the `docker` group) with a key tied to a few fixed commands.
 - **Updates for other users:** only when someone else wants to use the app. Publish builds to GitHub Releases, use the Tauri updater on the PC and Obtainium on Android, sign with one fixed release key (not the debug key), and have the app warn when the server is older than the app (Mihail, 2026-10-29).
 - **Drag and drop:** for reordering favorites (arrows for now), and for groups if they come.
 
