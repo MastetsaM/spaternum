@@ -3,13 +3,13 @@
 // holds the status with Archive beside it, and the files (Mihail, 2026-12-17).
 
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ChevronDown, ChevronRight, File, FileText, Folder as FolderIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Folder as FolderIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { loadSettings } from "../api/settings";
 import { Layout } from "../layout/Layout";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
-import { buildTree, fileKind, parentFolders, type TreeNode } from "../projects/files";
+import { buildTree, parentFolders, type TreeNode } from "../projects/files";
 import {
   archiveProject,
   changeProject,
@@ -212,21 +212,14 @@ function FileTree({ projectId, nodes, current, onToggle }: TreeProps) {
           ...(open ? rows(node.children, depth + 1) : []),
         ];
       }
-      const opens = fileKind(node.path) !== null;
       return [
         <li key={node.path} style={{ paddingLeft: depth * 14 + 18 }}>
-          {opens ? (
-            <Link
-              to={`/projects/${projectId}?file=${encodeURIComponent(node.path)}`}
-              className={node.path === current ? "active" : ""}
-            >
-              <FileText size={14} /> <span>{node.name}</span>
-            </Link>
-          ) : (
-            <a className="muted" title="Doesn't open here">
-              <File size={14} /> <span>{node.name}</span>
-            </a>
-          )}
+          <Link
+            to={`/projects/${projectId}?file=${encodeURIComponent(node.path)}`}
+            className={node.path === current ? "active" : ""}
+          >
+            <FileText size={14} /> <span>{node.name}</span>
+          </Link>
         </li>,
       ];
     });

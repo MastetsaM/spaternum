@@ -62,7 +62,7 @@ An **Import** next to **New project** makes a project from something that alread
 
 ## Project page
 - **Folder tree** of the project's files (tool panel on the PC, drawer on the phone — same pattern as Notes folders).
-- **Reader:** `.md` rendered (**react-markdown**, with **remark-gfm** for tables), `.pdf` shown inline (**pdf.js** — Android's webview can't show PDFs by itself). Other files are listed but don't open. Both libraries approved by Mihail, 2026-12-03.
+- **Reader:** `.md` rendered (**react-markdown**, with **remark-gfm** for tables), `.pdf` shown inline (**pdf.js** — Android's webview can't show PDFs by itself). Both libraries approved by Mihail, 2026-12-03. **Every other file opens too** (Mihail, 2026-12-21): pictures, sound and video as the webview plays them (by extension), and any other file **as plain text with line numbers if it is text**, decided by its content (no NUL byte in the first 8 KB, as git decides), so code in any language, config files and files without an extension all open; no syntax colors, no new library. Only the first 2 MB of a text file is shown. A file that isn't text (zip, `.docx`, `.exe`…) says it can't be shown here. Every file in the tree is clickable, since what opens is only known once it's read.
 - **Chat:** see below.
 - **Header:** ← (back to the grid) and the project's name (Mihail, 2026-12-17, during the device check).
 - **Status** is changed in the tool panel, above the files (Mihail, 2026-12-17).
@@ -99,7 +99,7 @@ Changes from the vault template:
 ## Acceptance criteria (done when…)
 1. The grid shows every non-archived project with name, status, client (blank) and last updated, on PC and phone.
 2. New project creates the row and the folder from the template, with placeholders filled in.
-3. The project page shows the folder tree; `.md` opens rendered, `.pdf` opens inline, on PC and phone.
+3. The project page shows the folder tree; `.md` opens rendered, `.pdf` opens inline, pictures, sound and video play, and any other text file opens as plain text, on PC and phone.
 4. Status can be changed between the four values.
 5. On the PC, a chat runs Claude Code in the project's folder inside tmux, in a tab of the project page; New chat adds another, End chat ends one, and an app reload keeps them running.
 6. On the phone, the project page says the chat runs on the PC and **Open Claude** opens the Claude app, where the PC's session can be used through Remote Control.

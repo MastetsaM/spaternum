@@ -28,12 +28,52 @@ export function buildTree(entries: TreeEntry[]): TreeNode[] {
   return root;
 }
 
-/** Which reader opens a file: markdown, PDF, or none (listed but doesn't open). */
-export function fileKind(path: string): "md" | "pdf" | null {
+export type FileKind = "md" | "pdf" | "image" | "audio" | "video" | "other";
+
+// What the webview shows by itself, by extension. Everything else is tried as text (asText).
+const MEDIA: Record<string, [FileKind, string]> = {
+  png: ["image", "image/png"],
+  jpg: ["image", "image/jpeg"],
+  jpeg: ["image", "image/jpeg"],
+  gif: ["image", "image/gif"],
+  webp: ["image", "image/webp"],
+  avif: ["image", "image/avif"],
+  bmp: ["image", "image/bmp"],
+  ico: ["image", "image/x-icon"],
+  svg: ["image", "image/svg+xml"],
+  mp3: ["audio", "audio/mpeg"],
+  wav: ["audio", "audio/wav"],
+  ogg: ["audio", "audio/ogg"],
+  opus: ["audio", "audio/ogg"],
+  m4a: ["audio", "audio/mp4"],
+  flac: ["audio", "audio/flac"],
+  mp4: ["video", "video/mp4"],
+  webm: ["video", "video/webm"],
+  mov: ["video", "video/quicktime"],
+};
+
+/** Which reader opens a file: markdown, PDF, picture, sound, video, or "other" (text if it is text). */
+export function fileKind(path: string): { kind: FileKind; type?: string } {
   const lower = path.toLowerCase();
-  if (lower.endsWith(".md")) return "md";
-  if (lower.endsWith(".pdf")) return "pdf";
-  return null;
+  if (lower.endsWith(".md")) return { kind: "md" };
+  if (lower.endsWith(".pdf")) return { kind: "pdf" };
+  const dot = lower.lastIndexOf(".");
+  const media = dot > lower.lastIndexOf("/") ? MEDIA[lower.slice(dot + 1)] : undefined;
+  return media ? { kind: media[0], type: media[1] } : { kind: "other" };
+}
+
+/** The most text the reader shows; past it, only the start. */
+export const MAX_TEXT = 2 * 1024 * 1024;
+
+/**
+ * A file's bytes as text, or null if they aren't text. Found by content, not by name, so code in
+ * any language, config files and files without an extension all open: a NUL byte in the first
+ * 8 KB means binary (zip, docx, exe, images), as git and grep decide it.
+ */
+export function asText(bytes: Uint8Array): { text: string; cut: boolean } | null {
+  if (bytes.subarray(0, 8192).includes(0)) return null;
+  const cut = bytes.length > MAX_TEXT;
+  return { text: new TextDecoder().decode(cut ? bytes.subarray(0, MAX_TEXT) : bytes), cut };
 }
 
 /** The folders on the way to a file, so the tree can show it: "a/b/c.md" → ["a", "a/b"]. */
