@@ -5,7 +5,7 @@ from uuid import UUID
 
 from psycopg import Connection
 
-COLUMNS = "id, name, notes, created_at, updated_at"
+COLUMNS = "id, name, notes, created_at, updated_at, archived_at"
 CHANGEABLE = ("name", "notes")
 
 
@@ -17,6 +17,11 @@ def list_clients(conn: Connection) -> list[dict]:
 def get(conn: Connection, id: UUID) -> dict | None:
     """One client, or None if unknown or archived."""
     return conn.execute(f"SELECT {COLUMNS} FROM clients WHERE id = %s AND archived_at IS NULL", (id,)).fetchone()
+
+
+def find(conn: Connection, id: UUID) -> dict | None:
+    """One client, archived ones too (a project names its archived client), or None if unknown."""
+    return conn.execute(f"SELECT {COLUMNS} FROM clients WHERE id = %s", (id,)).fetchone()
 
 
 def create(conn: Connection, name: str, notes: str) -> dict:

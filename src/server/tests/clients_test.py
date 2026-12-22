@@ -32,7 +32,10 @@ def test_create_list_change_archive_restore(client):
 
     assert client.post(f"/api/clients/{bravo['id']}/archive").json() == {"status": "archived"}
     assert [c["name"] for c in client.get("/api/clients").json()] == ["Acme"]
-    assert client.get(f"/api/clients/{bravo['id']}").status_code == 404
+    shown = client.get(f"/api/clients/{bravo['id']}").json()  # still found by id, so a project can name it
+    assert shown["name"] == "bravo" and shown["archived_at"] is not None
+    assert client.patch(f"/api/clients/{bravo['id']}", json={"notes": "x"}).status_code == 404  # but not changed
+    assert client.get(f"/api/clients/{uuid.uuid4()}").status_code == 404
     archived = client.get("/api/archive", params={"type": "client"}).json()
     assert [(a["module"], a["title"]) for a in archived] == [("clients", "bravo")]
     assert client.post(f"/api/archive/clients/{bravo['id']}/restore").status_code == 200
