@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { itemKey } from "../archive/several";
+import { folderKey, noteKey, parseKey } from "../notes/several";
 import { add, clear, click, isSelecting, prune, range, same, selectAll, setKeys, toggle, type Selection } from "./selection";
 
 const order = ["a", "b", "c", "d", "e"];
@@ -58,7 +60,7 @@ describe("click", () => {
     expect(click(clear(), "c", { shift: true }, order)).toEqual(sel(["c"], "c"));
   });
   it("shift wins over ctrl", () => {
-    expect(click(sel(["a"], "a"), "c", { ctrl: true, shift: true }, order).selected).toEqual(["a", "b", "c"]);
+    expect(click(sel(["a"], "a"), "c", { ctrl: true, shift: true }, order)?.selected).toEqual(["a", "b", "c"]);
   });
   it("a plain click while selecting toggles", () => {
     expect(click(sel(["a"], "a"), "c", {}, order)).toEqual(sel(["a", "c"], "c"));
@@ -121,5 +123,20 @@ describe("unexpected data", () => {
     expect(same(sel(["a"], "a"), sel(["a"], "a"))).toBe(true);
     expect(same(sel(["a"], "a"), sel(["a"], null))).toBe(false);
     expect(same(sel(["a"]), sel(["a", "b"]))).toBe(false);
+  });
+});
+
+describe("row keys", () => {
+  it("notes and folders round-trip and never mix", () => {
+    expect(parseKey(noteKey("x1"))).toEqual({ kind: "note", id: "x1" });
+    expect(parseKey(folderKey("x1"))).toEqual({ kind: "folder", id: "x1" });
+    expect(noteKey("x1")).not.toBe(folderKey("x1"));
+  });
+  it("anything else parses to null", () => {
+    for (const bad of ["", "note:", "x1", "card:x1", null, 3]) expect(parseKey(bad)).toBeNull();
+  });
+  it("archive keys keep the same id in two modules apart and ignore the type", () => {
+    expect(itemKey({ module: "notes", id: "a" })).toBe("notes:a");
+    expect(itemKey({ module: "notes", id: "a" })).not.toBe(itemKey({ module: "calendar", id: "a" }));
   });
 });
