@@ -289,20 +289,21 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 
 ### S2. Ideas
 - [x] Went through the Ideas list (2026-12-22); RAG later (Mihail)
-- [x] New: three more workspaces beside Home, Clients, Projects and Tools — **Social media**, **Money** and **Personal** (Mihail, 2026-12-22); in Ideas below, each needs a spec
+- [x] New: three more workspaces beside Home, Clients, Projects and Tools — **Social media**, **Money** and **Personal** (Mihail, 2026-12-22; Personal became **ME** the same day); in Ideas below, each needs a spec
 - [x] Order of the next features, confirmed by Mihail (2026-12-22: workspaces and the AI menu now; transcription and RAG later):
   1. Warm-up fixes (S1b)
   2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
-  3. AI menu — a Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
-  4. Select several items
-  5. Social media workspace
-  6. Money workspace
-  7. Personal workspace
+  3. AI menu — spec: [[ai-menu_spec]] (written 2026-12-22). A Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
+  4. Select several items — spec: [[select-several_spec]] (written 2026-12-22)
+  5. Social media workspace — draft spec: [[social-media_spec]] (2026-12-22); a spike on the three platforms' APIs comes first
+  6. Money workspace — draft spec: [[money_spec]] (2026-12-22)
+  7. ME workspace (Personal and ME are one workspace, Mihail 2026-12-22)
   - Later: transcription, RAG
   Housekeeping in between; the real PC install first among them
 
 ### S3. Get the first orchestrated feature ready (agile dashboard unless S2 changes it)
-- [ ] Answer the open questions in [[agile-dashboard_spec]] (card fields, ordering, durations, comments) and update the spec
+- [x] Where cards live (2026-12-22): in Postgres, and Claude reaches them through MCP; the board replaces `tasks.md` ([[2026-12-22-tasks-on-board-via-mcp]]). Claude Code's trust, MCP and import questions answered ahead ([[projects_spec]], Chat)
+- [x] Answer the open questions in [[agile-dashboard_spec]] (2026-12-22): feature labels, only Mihail archives, six columns kept, All boards view, live updates, card fields, ordering, durations, comments; `tasks.md` stays as a record with links to it removed when the board goes live
 - [ ] Check the spec against what exists now (Projects module, Archive page, UI) and fix what has changed
 - [ ] Split into tracks like Projects: P0 contract alone (API in the spec, stub routes, client types), then parallel tracks that touch different folders, then integrate; write the tracks here with branch names
 - [x] Start the orchestration notes: `docs/orchestration-log.md` (what was handed to whom, what came back, what went wrong, what had to be redone)
@@ -327,11 +328,11 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
   - The transcript stays separate from the note's text, one block with its recording, collapsed to about 3 lines with "Show all", and a ✎ pencil to fix errors.
   - First step before the spec: time tiny/base/small on a 1-minute test recording (mostly Portuguese, one English sentence) with a throwaway Docker script that Mihail runs on the Pi himself. No SSH for Claude.
   - Already decided elsewhere: a "validate transcript" step before the phone deletes its local audio ([[2026-10-21-local-files-location]]); an untitled note gets its title from the transcript ([[voice-notes_spec]]).
-- **Social media workspace (Mihail, 2026-12-22):** a top-level section like Clients and Projects. Needs a spec. Open: what it's for (drafting, scheduling, stats, ideas), which platforms, own or clients' accounts (link to Clients?), posting through the platforms' APIs or prepared posts published by hand.
-- **Money workspace (Mihail, 2026-12-22):** a top-level section. Needs a spec. Open: what it's for (spending, income, invoices, budgets, subscriptions, per client/project), business or personal or both, data typed in, from a bank CSV or a bank connection, and invoices (in Portugal, legal invoices must come from certified software).
-- **Personal workspace (Mihail, 2026-12-22):** a top-level section for Mihail himself. Needs a spec. Open: what goes in it (goals, habits, health, journal, learning, reading…), and how it differs from notes and the calendar.
-- **Select several items at once:** in the Notes list, pick several notes and folders and archive them in one go; on the Archive page, pick several items and restore them in one go (Mihail, 2026-11-26). Needs a spec.
-- **AI menu (Mihail, 2026-11-26):** a new section, needs a spec. Agreed so far:
+- **Social media workspace (Mihail, 2026-12-22):** draft spec [[social-media_spec]]. Mostly for trying automated posting on several platforms (Instagram, LinkedIn, YouTube first): ideas, drafts, content calendar, stats, publishing through the APIs. Link to Clients/Projects still being thought about.
+- **ME workspace (Mihail, 2026-12-22):** a top-level section for Mihail himself. It's the same as the Personal workspace (Mihail, 2026-12-22), so there's one, for personal things tied to his work, e.g. managing his LinkedIn. Uses the social media workspace's posting and stats for LinkedIn rather than its own. Needs a spec. Open: what else goes in (CV, portfolio from the projects' `docs/portfolio.md`, certificates, job or client leads…), goals, habits, learning…), and how it differs from notes and the calendar.
+- **Money workspace (Mihail, 2026-12-22):** draft spec [[money_spec]]: business and personal books, entries, per client/project, budgets, subscriptions, invoices tracked (not issued), EUR plus USD. Open: how bank data comes in, investments.
+- **Select several items at once:** specced in [[select-several_spec]] (2026-12-22).
+- **AI menu (Mihail, 2026-11-26):** first step specced in [[ai-menu_spec]] (main chats, agents and skills); the rest below is for later steps. Agreed so far:
   - **Format:** agents and skills use Claude Code's format (agent = one markdown file: name, description, instructions, tools, model; skill = folder with `SKILL.md`). Change later if needed.
   - **Where:** a global library on the server, in git like projects ([[projects_spec]], layout in [[2026-11-26-server-file-layout]]); the PC pulls it into Claude Code. Each project picks which agents its chat may use.
   - **Hierarchy:** one **main orchestrator** over everything → one **project orchestrator** per project (the project's chat) → workers. Asking the main one about a project means it asks that project's orchestrator. The main orchestrator is also a **general-purpose chat**, not tied to any project (Mihail, 2026-11-26); like project chats, it runs on the PC and the phone reaches it through Remote Control. It's the first item in the AI menu.
@@ -375,7 +376,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 ### Maybe
 Not sure it will be built at all. Look here only when nothing is left in Ideas.
 - **Tool groups on the Tools page:** Android-style folders to sort tools by use, **synced across devices**. Dropped for now as too much work (Mihail, 2026-10-28).
-- **Claude talking to the server directly (MCP-like):** let Claude read and create notes (and later other items) on Mihail's server, e.g. "make a note about this". Asked for on 2026-10-28; needs a spec first, covering what it may do, the token, and Tailscale-only access ([[2026-10-20-auth-tailscale-api-token]]). From 2026-11-26: Claude's own token, limited by the server to chosen actions (e.g. read and create notes; no archive, no commands), logged, and switchable off. Maybe a "private" tag the token can never read, since what Claude reads goes to Anthropic. This is data access, not machine access: no SSH. If SSH is ever wanted for logs, use a separate user (not in the `docker` group) with a key tied to a few fixed commands.
+- **Claude talking to the server directly (MCP-like):** started for the board only ([[2026-12-22-tasks-on-board-via-mcp]]); widening it to notes and more is still a maybe. Original idea: let Claude read and create notes (and later other items) on Mihail's server, e.g. "make a note about this". Asked for on 2026-10-28; needs a spec first, covering what it may do, the token, and Tailscale-only access ([[2026-10-20-auth-tailscale-api-token]]). From 2026-11-26: Claude's own token, limited by the server to chosen actions (e.g. read and create notes; no archive, no commands), logged, and switchable off. Maybe a "private" tag the token can never read, since what Claude reads goes to Anthropic. This is data access, not machine access: no SSH. If SSH is ever wanted for logs, use a separate user (not in the `docker` group) with a key tied to a few fixed commands.
 - **Updates for other users:** only when someone else wants to use the app. Publish builds to GitHub Releases, use the Tauri updater on the PC and Obtainium on Android, sign with one fixed release key (not the debug key), and have the app warn when the server is older than the app (Mihail, 2026-10-29).
 - **Drag and drop:** for reordering favorites (arrows for now), and for groups if they come.
 
