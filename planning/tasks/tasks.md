@@ -165,7 +165,7 @@ Moved ahead of notes with recordings because it's more urgent (Mihail, 2026-10-2
 ## After the calendar (2026-10-30)
 - [x] Sync warning: a red line under the header when the server answers but a module's sync fails ([[client-foundation_spec]])
 - [x] Archive filters: Events and Repeating events ([[archive_spec]])
-- [~] Check both on a device: Pi, phone and PC updated; the Archive filters list only their own type on the phone (Mihail, 2026-11-26). Left: no red sync line while using the app day to day.
+- [x] Check both on a device: Pi, phone and PC updated; the Archive filters list only their own type on the phone (Mihail, 2026-11-26). No red sync line in day-to-day use (Mihail, 2026-12-22).
 - [x] Calendar: + button for a new event, a tap in an occupied slot opens that event, 0.3 s hold on the phone ([[calendar_spec]], "Decided 2026-11-13"). Checked on the phone and the PC (2026-11-13). The PC app runs from `main` since 2026-11-26 and has the + button (Mihail, from memory).
 
 ## Next: notes with recordings — spec: [[notes-recordings_spec]]
@@ -191,7 +191,7 @@ Server and client change together: the Pi, the phone and the PC are updated at t
 ### N3. Check and release
 - [x] Merged into `main` **before** the device check, so it can be tested on the Pi (Mihail, 2026-11-26: the phone and the Pi hold only test data). An exception to [[2026-10-20-git-workflow]]: any fix found in the check goes on a `fix/…` branch
 - [x] Pi updated to `90ddf38`, `spaternum-main-90ddf38.apk` installed on the phone, PC app started from `main` (2026-11-26)
-- [~] Check every acceptance criterion on the phone and the PC; write results in [[notes-recordings_spec]]. Phone done ("looks and feels good", Mihail 2026-11-26); the PC is left
+- [x] Check every acceptance criterion on the phone and the PC; write results in [[notes-recordings_spec]]. Phone done ("looks and feels good", Mihail 2026-11-26); PC done (Mihail, by 2026-12-22)
 
 ## Next: notes order — spec: [[notes-order_spec]]
 Server and client change together, like notes with recordings: one branch, `feature/notes-order`; the Pi, the phone and the PC are updated at the same time.
@@ -253,7 +253,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 
 ### I. Integrate and check (last)
 - [x] Tracks merged into `feature/projects`; 96 server, 184 client and 2 Rust tests pass, build passes; a live run of the server created a project, listed and read its files, refused a path outside it, archived it (2026-12-11). Compared against [[projects_spec]]: criteria 1–4 and 8–9 met in code; 5–7 (chat, phone, archive on devices) need the Pi's SSH setup and the device check
-- [ ] Merge into `main`, update the Pi, phone and PC; check every acceptance criterion on the devices; write the results in the spec
+- [~] Merge into `main` (done 2026-12-11), update the Pi, phone and PC (done 2026-12-22); check every acceptance criterion on the devices; write the results in the spec
 - [x] Import from a zip (PC, phone) or a folder (PC; a git repo keeps its history), as-is, several at once (one project each) — asked during the device check (Mihail, 2026-12-18). 104 server, 185 client, 3 Rust tests pass; a live run imported spaternum with all 307 commits
 - [x] Asked during the device check (Mihail, 2026-12-21/22), each in [[projects_spec]]; built, tested (109 server, 197 client, 8 Rust tests) and checked in WebKit with a stubbed server; on the Pi, PC and phone since 2026-12-22:
   - Every file opens: code and any other text as plain text with line numbers (found by content), pictures, sound and video
@@ -267,6 +267,54 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 
 Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an external terminal inside tmux, the phone uses Remote Control; unpushed clones are never deleted.
 
+## Session 2026-12-22 — review, ideas, first orchestrated build
+Plan agreed with Mihail: close what's open, talk ideas, then build one feature with Claude as orchestrator handing work to subagents. Claude keeps notes while building and turns them into a standard loop (spec → build → test → check against the spec → merge → docs).
+
+### S1. Close the open checks (Mihail on the devices, Claude writes results)
+- [x] Projects device check (Mihail, 2026-12-22). Works: Clients make/link/archive/restore, and archiving a client leaves its projects alone (keep that); editing saves; + on the phone starts a chat. Problems → the warm-up fixes below
+- [x] Notes with recordings on the PC: already checked by Mihail
+- [x] Red sync line: not seen in day-to-day use (Mihail, 2026-12-22)
+- [ ] Decide: do the spaternum-from-its-Projects-clone test drive today, or later
+
+### S1b. Warm-up fixes (first orchestrated build, after S2; Mihail, 2026-12-22)
+Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
+- [ ] **Clients on the project page:** an archived client shows its name ("Acme (archived)"), not "Client archived". Only the selector, no "All clients" link; an **Open** button next to it goes to the client, or to its Archive entry if archived
+- [ ] **Live files (pub/sub):** a save sends "file changed" on the existing `/api/events` stream; open copies not being edited reload at once; one being edited shows "a newer version was saved" with **Load it** / **Keep mine** (overwrite). A push from the PC notifies too, through a git hook on the server. Cancel reloads the file. Cause found: an open file kept the version it was read with, so after any other save every save from it was refused, and Cancel didn't reload
+- [ ] **File tabs, code-editor style (PC):** each side has its own tab row; a file opens on the side last clicked; each tab has "move to the other side"; closing a side's last tab goes back to one pane
+- [ ] **Phone chats update live:** the server sends "chats changed" on the event stream when the PC's report changes; the phone's icon row updates without leaving the project, and also refreshes when coming back from the Claude app
+- [ ] Shared contract first, alone: the new event names on `/api/events` (file and chats), since the live-files and phone-chats fixes both use them
+
+### S2. Ideas
+- [x] Went through the Ideas list (2026-12-22); RAG later (Mihail)
+- [x] New: three more workspaces beside Home, Clients, Projects and Tools — **Social media**, **Money** and **Personal** (Mihail, 2026-12-22); in Ideas below, each needs a spec
+- [ ] Order of the next features, proposed — Mihail to confirm (2026-12-22: workspaces and the AI menu now; transcription and RAG later):
+  1. Warm-up fixes (S1b)
+  2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
+  3. AI menu — a Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
+  4. Select several items
+  5. Social media workspace
+  6. Money workspace
+  7. Personal workspace
+  - Later: transcription, RAG
+  Housekeeping in between; the real PC install first among them
+
+### S3. Get the first orchestrated feature ready (agile dashboard unless S2 changes it)
+- [ ] Answer the open questions in [[agile-dashboard_spec]] (card fields, ordering, durations, comments) and update the spec
+- [ ] Check the spec against what exists now (Projects module, Archive page, UI) and fix what has changed
+- [ ] Split into tracks like Projects: P0 contract alone (API in the spec, stub routes, client types), then parallel tracks that touch different folders, then integrate; write the tracks here with branch names
+- [ ] Start the orchestration notes: `docs/orchestration-log.md` (what was handed to whom, what came back, what went wrong, what had to be redone)
+
+### S4. Build it (Claude orchestrates)
+- [ ] P0 contract, alone
+- [ ] Parallel tracks, each in its own worktree and branch, tests passing before merging into the integration branch
+- [ ] Integrate: all tests, build, live run, comparison against the spec (scope, criteria, out of scope), mismatches reported
+- [ ] Merge into `main`, update the devices, device check with Mihail
+
+### S5. Make it the standard
+- [ ] From `docs/orchestration-log.md`: write the development loop as a decision (`planning/decisions/…-development-loop.md`), covering when to split into tracks, the hand-off brief for a subagent, how results are checked, and who updates the docs
+- [ ] Make agents and skills in `ai/` only for steps that repeated and worked (e.g. spec checker, docs sync); test each on the next feature before keeping it
+- [ ] Link the loop from `CLAUDE.md` rules and [[2026-10-20-git-workflow]]
+
 ## Later (ideas and loose ends, not scheduled)
 ### Ideas
 - **Transcription (phase 2, [[PRD]]):** talked through with Mihail on 2026-11-26; needs a spec. Ideas so far:
@@ -276,6 +324,9 @@ Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an
   - The transcript stays separate from the note's text, one block with its recording, collapsed to about 3 lines with "Show all", and a ✎ pencil to fix errors.
   - First step before the spec: time tiny/base/small on a 1-minute test recording (mostly Portuguese, one English sentence) with a throwaway Docker script that Mihail runs on the Pi himself. No SSH for Claude.
   - Already decided elsewhere: a "validate transcript" step before the phone deletes its local audio ([[2026-10-21-local-files-location]]); an untitled note gets its title from the transcript ([[voice-notes_spec]]).
+- **Social media workspace (Mihail, 2026-12-22):** a top-level section like Clients and Projects. Needs a spec. Open: what it's for (drafting, scheduling, stats, ideas), which platforms, own or clients' accounts (link to Clients?), posting through the platforms' APIs or prepared posts published by hand.
+- **Money workspace (Mihail, 2026-12-22):** a top-level section. Needs a spec. Open: what it's for (spending, income, invoices, budgets, subscriptions, per client/project), business or personal or both, data typed in, from a bank CSV or a bank connection, and invoices (in Portugal, legal invoices must come from certified software).
+- **Personal workspace (Mihail, 2026-12-22):** a top-level section for Mihail himself. Needs a spec. Open: what goes in it (goals, habits, health, journal, learning, reading…), and how it differs from notes and the calendar.
 - **Select several items at once:** in the Notes list, pick several notes and folders and archive them in one go; on the Archive page, pick several items and restore them in one go (Mihail, 2026-11-26). Needs a spec.
 - **AI menu (Mihail, 2026-11-26):** a new section, needs a spec. Agreed so far:
   - **Format:** agents and skills use Claude Code's format (agent = one markdown file: name, description, instructions, tools, model; skill = folder with `SKILL.md`). Change later if needed.

@@ -1,7 +1,7 @@
 # PRD — Spaternum
 
 ## What it is
-A personal workspace ecosystem. One self-hosted **server** is the single source of truth: database, API, and (later) AI. **PC** and **Android** apps are interfaces to it. Each tool — notes, voice notes, projects, agile dashboard, clients, code editor, AI — is an independent module, but all of them store their data on the same server, so they (and later the AI) can connect across modules.
+A personal workspace ecosystem. One self-hosted **server** is the single source of truth: database, API, and (later) AI. **PC** and **Android** apps are interfaces to it. Each tool — notes, voice notes, projects, agile dashboard, clients, **social media**, **money** and **personal** workspaces (added 2026-12-22), code editor, AI — is an independent module, but all of them store their data on the same server, so they (and later the AI) can connect across modules.
 
 The app should feel like Teams / VS Code: sections (Home, Tools, Clients, Projects, AI) in a left rail on the PC and a bottom bar on the phone; a side panel (☰ drawer on the phone) that only switches tools — Notes (with recordings), Calendar, Archive; the main content; and a panel on the right with the tool's own navigation (e.g. folders) and details. Later the code editor adds a file explorer and Monaco.
 
