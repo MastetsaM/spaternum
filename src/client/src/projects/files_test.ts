@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asText, buildTree, fileKind, MAX_TEXT, parentFolders } from "./files";
+import { asText, buildTree, fileKind, keepLineEnds, MAX_TEXT, parentFolders } from "./files";
 
 describe("project files", () => {
   it("nests the flat list, folders first, then files by name", () => {
@@ -46,5 +46,10 @@ describe("project files", () => {
   it("lists the folders on the way to a file", () => {
     expect(parentFolders("planning/specs/a.md")).toEqual(["planning", "planning/specs"]);
     expect(parentFolders("CLAUDE.md")).toEqual([]);
+  });
+
+  it("keeps a file's line ends when saving", () => {
+    expect(keepLineEnds("a\nb\n", "x\r\ny")).toBe("a\r\nb\r\n");
+    expect(keepLineEnds("a\nb\n", "x\ny")).toBe("a\nb\n");
   });
 });

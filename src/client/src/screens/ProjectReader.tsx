@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { loadSettings } from "../api/settings";
-import { asText, fileKind, MAX_TEXT, readFile } from "../projects/files";
+import { Check, Pencil, X } from "lucide-react";
+import { asText, fileKind, keepLineEnds, MAX_TEXT, readFile, saveFile } from "../projects/files";
 import { errorMessage } from "../projects/projects";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
@@ -24,15 +25,22 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
   const [shown, setShown] = useState<Shown | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [version, setVersion] = useState("");
+  const [draft, setDraft] = useState<string | null>(null); // the text box's text while editing
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let current = true;
     let url = "";
     setShown(null);
     setError("");
+    setDraft(null);
     const { kind, type } = fileKind(path);
     readFile(settings, projectId, path)
-      .then((r) => r.arrayBuffer())
+      .then((r) => {
+        setVersion(r.headers.get("X-Version") ?? "");
+        return r.arrayBuffer();
+      })
       .then((data): Shown => {
         if (kind === "pdf") return { as: "pdf", data };
         if (kind === "md") return { as: "md", text: new TextDecoder().decode(data) };
@@ -51,15 +59,61 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
     };
   }, [projectId, path, attempt]);
 
+  // Markdown and text open in a plain text box, as in nano: no checks, no colors. Not a text cut at MAX_TEXT.
+  const text = shown?.as === "md" ? shown.text : shown?.as === "text" && !shown.cut ? shown.text : null;
+  const editing = draft !== null;
+  const save = async () => {
+    if (text === null || draft === null) return;
+    setSaving(true);
+    setError("");
+    try {
+      await saveFile(settings, projectId, path, keepLineEnds(draft, text), version);
+      setAttempt((n) => n + 1); // read it again, as saved
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <section className="reader">
-      <div className="muted reader-path">{path}</div>
+      <div className="reader-head">
+        <span className="muted reader-path">{path}</span>
+        {text !== null && !editing && version && (
+          <button className="icon" onClick={() => setDraft(text.replace(/\r\n/g, "\n"))} title="Edit" aria-label="Edit">
+            <Pencil size={16} />
+          </button>
+        )}
+        {editing && (
+          <>
+            <button className="icon" onClick={save} disabled={saving} title="Save" aria-label="Save">
+              <Check size={16} />
+            </button>
+            <button className="icon" onClick={() => setDraft(null)} disabled={saving} title="Cancel" aria-label="Cancel">
+              <X size={16} />
+            </button>
+          </>
+        )}
+      </div>
+      {editing && (
+        <textarea className="editor" value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} autoFocus />
+      )}
       {error && (
         <p className="error">
-          {error} <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+          {/* while editing, a failed save keeps the text box: reading again would lose the edit */}
+          {error} {!editing && <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>}
         </p>
       )}
       {!error && shown === null && <p className="muted">Loading…</p>}
+      {!editing && <ShownFile shown={shown} path={path} />}
+    </section>
+  );
+}
+
+function ShownFile({ shown, path }: { shown: Shown | null; path: string }) {
+  return (
+    <>
       {shown?.as === "md" && (
         <div className="markdown">
           <Markdown remarkPlugins={[remarkGfm]}>{shown.text}</Markdown>
@@ -71,7 +125,7 @@ export function ProjectReader({ projectId, path }: { projectId: string; path: st
       {shown?.as === "video" && <video className="reader-media" src={shown.url} controls />}
       {shown?.as === "text" && <TextLines text={shown.text} cut={shown.cut} />}
       {shown?.as === "binary" && <p className="muted">This file can't be shown here.</p>}
-    </section>
+    </>
   );
 }
 

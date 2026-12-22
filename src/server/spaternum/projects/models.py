@@ -39,6 +39,10 @@ class TreeEntry(BaseModel):
     kind: Literal["file", "folder"]
 
 
+class Saved(BaseModel):
+    version: str  # the file's new X-Version
+
+
 class Archived(BaseModel):
     """Also the answer to a chat report: {"status": "reported"}."""
 

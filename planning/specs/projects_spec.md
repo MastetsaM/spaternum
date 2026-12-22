@@ -39,6 +39,7 @@ All under `/api/projects`, token required, **online only** — no sync, the serv
 | `POST /api/projects/{id}/archive` | sets `archived_at` | `{status: "archived"}`; `404` unknown or already archived |
 | `GET /api/projects/{id}/tree` | every file and folder, `.git/` left out, sorted by path | `[{path, kind}]`, `kind` = `file` or `folder`, `path` relative with `/`; `404` |
 | `GET /api/projects/{id}/file?path=` | one file's raw bytes; `.md` as `text/markdown`, `.pdf` as `application/pdf`, others `application/octet-stream` | bytes; `404` no such file; `400` path outside the project folder |
+| `PUT /api/projects/{id}/file?path=&base=` | an edited file's text; `base` is the `X-Version` header the file was read with (sha-256 of its bytes) | `{version}`, committed as `Edit <path>`; `409` changed since `base`; `404` no such file; `400` path outside the project |
 | `PUT /api/projects/chats` | the PC's running chats: `{chats: [{folder, session, remote}]}`, replacing the last report | `{status: "reported"}`; `422` a name or session id of the wrong shape |
 | `GET /api/projects/{id}/chats` | this project's chats from the last report, Chat 1 first | `{reported_at, chats: [{session, remote}]}`; `404` no such project |
 
@@ -65,6 +66,7 @@ An **Import** next to **New project** makes a project from something that alread
 ## Project page
 - **Folder tree** of the project's files (tool panel on the PC, drawer on the phone — same pattern as Notes folders).
 - **Reader:** `.md` rendered (**react-markdown**, with **remark-gfm** for tables), `.pdf` shown inline (**pdf.js** — Android's webview can't show PDFs by itself). Both libraries approved by Mihail, 2026-12-03. **Every other file opens too** (Mihail, 2026-12-21): pictures, sound and video as the webview plays them (by extension), and any other file **as plain text with line numbers if it is text**, decided by its content (no NUL byte in the first 8 KB, as git decides), so code in any language, config files and files without an extension all open; no syntax colors, no new library. Only the first 2 MB of a text file is shown. A file that isn't text (zip, `.docx`, `.exe`…) says it can't be shown here. Every file in the tree is clickable, since what opens is only known once it's read.
+- **Editing** (Mihail, 2026-12-22): markdown and text files have an **Edit** (pencil) button, on PC and phone. It turns the file into a plain text box, as in nano: no syntax checks, no colors. **Save** (✓) sends it to the server, which writes it into the project and commits it (`Edit <path>`). The PC's clone gets it on its next pull. If the file changed since it was opened (another save, or a push from the PC), the save is refused ("the file changed since you opened it") and the text box stays, so the edit can be copied out. Only existing files, up to 4 MB. A text file shown cut at 2 MB doesn't edit. A file using Windows line ends keeps them. A file git ignores is saved but not committed.
 - **Chat:** see below.
 - **Header:** ← (back to the grid) and the project's name (Mihail, 2026-12-17, during the device check).
 - **Status** is changed in the tool panel, above the files (Mihail, 2026-12-17).
@@ -114,7 +116,6 @@ Changes from the vault template:
 
 ## Out of scope
 - Code editor (Monaco, editing files) — its own module, PC only.
-- Editing files on the phone.
 - Viewers for other file types.
 - Own model as the chat backend — waits for the proper server.
 - Our own phone ↔ PC remote keyboard — a later step.

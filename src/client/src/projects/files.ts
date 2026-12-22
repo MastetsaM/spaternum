@@ -1,7 +1,7 @@
 // A project's files as the project page shows them (projects_spec.md, Project page):
 // the flat list from the server turned into a tree, which files open, and reading one.
 
-import { ApiError } from "../api/client";
+import { ApiError, call } from "../api/client";
 import type { Settings } from "../api/settings";
 import { markOffline, markTokenRejected } from "../sync/status";
 import type { TreeEntry } from "./projects";
@@ -100,4 +100,23 @@ export async function readFile(settings: Settings, projectId: string, path: stri
   }
   if (!response.ok) throw new ApiError(response.status, await response.text());
   return response;
+}
+
+/**
+ * Save an edited text file (projects_spec.md, Editing): the server commits it, unless it changed
+ * since `base` (the X-Version it was read with); then a 409. Answers the new version.
+ */
+export async function saveFile(settings: Settings, projectId: string, path: string, text: string, base: string): Promise<string> {
+  const query = new URLSearchParams({ path, base });
+  const saved = await call<{ version: string }>(settings, `/api/projects/${projectId}/file?${query}`, {
+    method: "PUT",
+    body: text,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+  return saved.version;
+}
+
+/** A text box only has "\n": a file that used "\r\n" (Windows) keeps it, so a save doesn't change every line. */
+export function keepLineEnds(edited: string, original: string): string {
+  return original.includes("\r\n") ? edited.replace(/\r?\n/g, "\r\n") : edited;
 }
