@@ -371,6 +371,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .markdown img { max-width: 100%; }
 .markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
 .markdown th, .markdown td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.reader-media { display: block; max-width: 100%; }
+audio.reader-media { width: 100%; }
+.text-lines { counter-reset: line; margin: 0; padding: 8px 0; background: var(--panel); border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.45; tab-size: 4; }
+.text-lines code { display: block; counter-increment: line; padding-right: 12px; white-space: pre; }
+.text-lines code span { display: inline-block; } /* tab stops count from the text, not from the line number */
+.text-lines code::before { content: counter(line); display: inline-block; width: 4.5ch; margin-right: 12px; padding-right: 8px; text-align: right; color: var(--muted); border-right: 1px solid var(--line); user-select: none; }
 .pdf-pages canvas { display: block; width: 100%; margin-bottom: 8px; border: 1px solid var(--line); }
 
 /* ---- Recordings (inside notes; the vn- names are from the old Voice notes tool) ---- */
