@@ -290,3 +290,38 @@ def test_import_refuses_a_bad_bundle_a_taken_folder_and_a_blank_name(client, dat
     assert import_(client, "  ", zip_bytes({"a.md": "a"})).status_code == 422
     assert import_(client, "X", zip_bytes({"a.md": "a"}), kind="tar").status_code == 422
     assert [p["name"] for p in client.get("/api/projects").json()] == ["Taken"]
+
+
+def test_chat_links(client):
+    from spaternum.projects import routes
+
+    routes.chat_reports.update(at=None, chats=[])
+    site = create(client, "site")
+    other = create(client, "other")
+    assert client.get(f"/api/projects/{site['id']}/chats").json() == {"reported_at": None, "chats": []}
+
+    reports = [
+        {"folder": "site", "session": "spaternum-site_10", "remote": "session_01C"},
+        {"folder": "site", "session": "spaternum-site", "remote": "session_01A"},
+        {"folder": "site", "session": "spaternum-site_2", "remote": "session_01B"},
+        {"folder": "other", "session": "spaternum-other", "remote": "session_01D"},
+    ]
+    assert client.put("/api/projects/chats", json={"chats": reports}).json() == {"status": "reported"}
+    got = client.get(f"/api/projects/{site['id']}/chats").json()
+    assert got["reported_at"] is not None
+    assert [c["remote"] for c in got["chats"]] == ["session_01A", "session_01B", "session_01C"]
+    assert got["chats"][0] == {"session": "spaternum-site", "remote": "session_01A"}
+
+    # each report replaces the last: the chats that ended are gone
+    assert client.put("/api/projects/chats", json={"chats": reports[3:]}).status_code == 200
+    assert client.get(f"/api/projects/{site['id']}/chats").json()["chats"] == []
+    assert len(client.get(f"/api/projects/{other['id']}/chats").json()["chats"]) == 1
+
+    # only Remote Control ids and chat names, nothing that opens elsewhere
+    for bad in [
+        {"folder": "site", "session": "spaternum-site", "remote": "https://evil.example"},
+        {"folder": "site", "session": "work", "remote": "session_01A"},
+        {"folder": "../x", "session": "spaternum-site", "remote": "session_01A"},
+    ]:
+        assert client.put("/api/projects/chats", json={"chats": [bad]}).status_code == 422
+    assert client.get(f"/api/projects/{uuid.uuid4()}/chats").status_code == 404

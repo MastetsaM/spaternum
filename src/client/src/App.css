@@ -349,7 +349,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .project-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; }
 
 .project-status { margin-bottom: 16px; }
-.project-chat { margin: 0 0 12px; }
+.project-chat { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.project-chat p { flex-basis: 100%; margin: 0; }
 .tab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px; }
 .tab-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 32px; height: 32px; padding: 0 6px; font-size: 13px; }
 .tab-bar button:not(.on) { border-color: transparent; }

@@ -99,8 +99,19 @@ pub(crate) fn check_session(folder: &str, session: &str) -> Result<(), String> {
 pub(crate) fn tmux_attach(session: &str, dir: &Path) -> Vec<String> {
     let dir = dir.to_string_lossy();
     let quoted = format!("'{}'", dir.replace('\'', "'\\''"));
-    let start = format!("cd {quoted} && exec claude");
+    // Remote Control on, named so the Claude app's list shows which project and chat it is; the phone opens it
+    // straight from the project page (chats.rs, chat_links). The folder and number are checked names: no quoting needed.
+    let start = format!("cd {quoted} && exec claude --remote-control '{}'", chat_title(session));
     ["tmux", "new-session", "-A", "-s", session, "-c", &dir, &start].map(String::from).to_vec()
+}
+
+/// `spaternum-site` → "site · Chat 1", `spaternum-site_2` → "site · Chat 2".
+pub(crate) fn chat_title(session: &str) -> String {
+    let name = session.strip_prefix("spaternum-").unwrap_or(session);
+    match name.rsplit_once('_') {
+        Some((folder, n)) => format!("{folder} · Chat {n}"),
+        None => format!("{name} · Chat 1"),
+    }
 }
 
 /// Open one of the project's chats in a terminal window of its own, next to the app.
@@ -329,7 +340,8 @@ mod chat_tests {
     fn a_chat_starts_in_its_clone() {
         let cmd = tmux_attach("spaternum-site_2", Path::new("/home/a b/it's"));
         assert_eq!(&cmd[..7], ["tmux", "new-session", "-A", "-s", "spaternum-site_2", "-c", "/home/a b/it's"]);
-        assert_eq!(cmd[7], r"cd '/home/a b/it'\''s' && exec claude");
+        assert_eq!(cmd[7], r"cd '/home/a b/it'\''s' && exec claude --remote-control 'site · Chat 2'");
+        assert_eq!(chat_title("spaternum-site"), "site · Chat 1");
     }
 
     #[test]

@@ -150,6 +150,99 @@ mod pty {
 #[cfg(desktop)]
 pub use pty::*;
 
+/// Which Remote Control session each running chat is, so the phone can open the right one
+/// (projects_spec.md, Phone). Claude Code writes a file per running process in
+/// `~/.claude/sessions/<pid>.json` that names its tmux pane (`"tmux": "<session>:@1.%1"`) and,
+/// once Remote Control is connected, `"bridgeSessionId": "session_…"`. That file is Claude Code's
+/// own state, not a documented interface (read 2026-12-21, Claude Code 2.1.354): if it changes,
+/// the phone falls back to the list in the Claude app.
+#[cfg(desktop)]
+mod links {
+    use serde::Serialize;
+    use std::process::Command;
+
+    #[derive(Debug, PartialEq, Serialize)]
+    pub struct ChatLink {
+        pub folder: String,
+        pub session: String,
+        pub remote: String,
+    }
+
+    /// One session file → the chat it belongs to, if it's one of the running project chats.
+    pub(crate) fn link_from(json: &str, running: &[String]) -> Option<(u64, ChatLink)> {
+        let v: serde_json::Value = serde_json::from_str(json).ok()?;
+        let session = v["tmux"].as_str()?.split(':').next()?.to_string();
+        let remote = v["bridgeSessionId"].as_str()?.to_string();
+        let id = remote.strip_prefix("session_")?;
+        if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric()) || !running.contains(&session) {
+            return None;
+        }
+        let folder = session.strip_prefix("spaternum-")?;
+        let folder = folder.rsplit_once('_').map_or(folder, |(f, _)| f).to_string();
+        let pid = v["pid"].as_u64()?;
+        Some((pid, ChatLink { folder, session, remote }))
+    }
+
+    #[tauri::command]
+    pub fn chat_links() -> Vec<ChatLink> {
+        let Ok(out) = Command::new("tmux").args(["list-sessions", "-F", "#{session_name}"]).output() else {
+            return vec![];
+        };
+        let running: Vec<String> = String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .filter(|s| s.starts_with("spaternum-"))
+            .map(String::from)
+            .collect();
+        let Ok(home) = std::env::var("HOME") else { return vec![] };
+        let Ok(files) = std::fs::read_dir(std::path::Path::new(&home).join(".claude").join("sessions")) else {
+            return vec![];
+        };
+        let mut links: Vec<ChatLink> = vec![];
+        for file in files.flatten() {
+            let path = file.path();
+            if path.extension().is_none_or(|e| e != "json") {
+                continue;
+            }
+            let Ok(json) = std::fs::read_to_string(&path) else { continue };
+            let Some((pid, link)) = link_from(&json, &running) else { continue };
+            // a file left by a Claude Code that has ended, or a second one for the same chat
+            if std::path::Path::new(&format!("/proc/{pid}")).exists() && !links.iter().any(|l| l.session == link.session) {
+                links.push(link);
+            }
+        }
+        links
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn a_running_chat_with_remote_control() {
+            let running = vec!["spaternum-site".to_string(), "spaternum-site_2".to_string()];
+            let file = r#"{"pid":7,"tmux":"spaternum-site_2:@4.%4","bridgeSessionId":"session_01ABCdef"}"#;
+            let (pid, link) = link_from(file, &running).unwrap();
+            assert_eq!(pid, 7);
+            assert_eq!(link, ChatLink { folder: "site".into(), session: "spaternum-site_2".into(), remote: "session_01ABCdef".into() });
+        }
+
+        #[test]
+        fn others_are_skipped() {
+            let running = vec!["spaternum-site".to_string()];
+            let no_remote = r#"{"pid":7,"tmux":"spaternum-site:@4.%4"}"#;
+            let not_a_chat = r#"{"pid":7,"tmux":"work:@1.%1","bridgeSessionId":"session_01A"}"#;
+            let odd_id = r#"{"pid":7,"tmux":"spaternum-site:@4.%4","bridgeSessionId":"session_../x"}"#;
+            let not_running = r#"{"pid":7,"tmux":"spaternum-gone:@4.%4","bridgeSessionId":"session_01A"}"#;
+            for file in [no_remote, not_a_chat, odd_id, not_running, "not json"] {
+                assert!(link_from(file, &running).is_none(), "{file}");
+            }
+        }
+    }
+}
+
+#[cfg(desktop)]
+pub use links::*;
+
 /// The phone has no chats of its own (it reaches the PC's through Remote Control): the same
 /// commands, refusing.
 #[cfg(mobile)]
@@ -183,6 +276,10 @@ mod none {
     #[tauri::command]
     pub fn chat_end(_folder: String, _session: String) -> Result<(), String> {
         Err(NO.into())
+    }
+    #[tauri::command]
+    pub fn chat_links() -> Vec<()> {
+        vec![]
     }
 }
 

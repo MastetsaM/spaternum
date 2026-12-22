@@ -30,7 +30,8 @@ pub fn run() {
             chats::chat_write,
             chats::chat_resize,
             chats::chat_detach,
-            chats::chat_end
+            chats::chat_end,
+            chats::chat_links
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

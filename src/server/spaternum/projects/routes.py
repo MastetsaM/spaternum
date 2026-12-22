@@ -2,6 +2,7 @@
 
 import logging
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 from uuid import UUID
@@ -13,7 +14,15 @@ from starlette.concurrency import run_in_threadpool
 
 from spaternum.db import get_conn
 from spaternum.projects import data, files
-from spaternum.projects.models import Archived, NewProject, Project, ProjectChange, TreeEntry
+from spaternum.projects.models import (
+    Archived,
+    ChatLinks,
+    ChatReports,
+    NewProject,
+    Project,
+    ProjectChange,
+    TreeEntry,
+)
 
 log = logging.getLogger("spaternum.projects")
 
@@ -97,6 +106,32 @@ def make_imported(pool, data_dir: Path, upload: Path, kind: str, name: str, desc
         except files.BadImport as e:
             raise HTTPException(400, str(e))
         return project
+
+
+# The PC's running chats, as it last reported them (projects_spec.md, Phone). Kept in memory: the PC reports every
+# 30 seconds while its app runs, so after a restart the list is back within that time. One worker, one copy.
+chat_reports: dict = {"at": None, "chats": []}
+
+
+@router.put("/chats", response_model=Archived)
+def report_chats(reports: ChatReports):
+    """The PC's whole list of running chats, replacing the last one."""
+    chat_reports["at"] = datetime.now(UTC)
+    chat_reports["chats"] = reports.chats
+    return {"status": "reported"}
+
+
+def chat_order(session: str) -> int:
+    _, _, n = session.partition("_")
+    return int(n) if n else 1
+
+
+@router.get("/{id}/chats", response_model=ChatLinks)
+def chats(id: UUID, conn: Connection = Depends(get_conn)):
+    """This project's chats running on the PC, for the phone to open in the Claude app."""
+    folder = found(data.get(conn, id))["folder"]
+    mine = sorted((c for c in chat_reports["chats"] if c.folder == folder), key=lambda c: chat_order(c.session))
+    return {"reported_at": chat_reports["at"], "chats": [{"session": c.session, "remote": c.remote} for c in mine]}
 
 
 @router.get("/{id}", response_model=Project)

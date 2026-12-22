@@ -40,4 +40,33 @@ class TreeEntry(BaseModel):
 
 
 class Archived(BaseModel):
+    """Also the answer to a chat report: {"status": "reported"}."""
+
     status: str
+
+
+Folder = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]+$")]
+Session = Annotated[str, StringConstraints(pattern=r"^spaternum-[a-z0-9-]+(_[0-9]+)?$")]
+Remote = Annotated[str, StringConstraints(pattern=r"^session_[A-Za-z0-9]+$")]
+
+
+class ChatReport(BaseModel):
+    """One chat running on the PC, with its Remote Control session."""
+
+    folder: Folder
+    session: Session  # the tmux session: spaternum-<folder>, then spaternum-<folder>_2 and on
+    remote: Remote  # opens as https://claude.ai/code/<remote>
+
+
+class ChatReports(BaseModel):
+    chats: list[ChatReport]
+
+
+class ChatLink(BaseModel):
+    session: Session
+    remote: Remote
+
+
+class ChatLinks(BaseModel):
+    reported_at: datetime | None  # when the PC last reported; None since the server started
+    chats: list[ChatLink]
