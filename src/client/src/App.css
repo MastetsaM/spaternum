@@ -371,6 +371,9 @@ button.danger { color: var(--error); border-color: var(--error); }
 .archive-list .muted { font-size: 13px; }
 .archive-list button { flex-shrink: 0; }
 
+/* Archive: several selected (select-several/02-archive-page_spec.md) */
+.select-actions .archive-progress { color: var(--muted); font-size: 13px; }
+
 /* ---- Projects (projects_spec.md) ---- */
 
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
