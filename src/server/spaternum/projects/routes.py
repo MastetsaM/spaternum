@@ -213,7 +213,9 @@ def read_file(id: UUID, path: str, request: Request, conn: Connection = Depends(
     return FileResponse(
         file,
         media_type=MEDIA_TYPES.get(file.suffix, "application/octet-stream"),
-        headers={"X-Version": files.version(file)},
+        # no-store: FileResponse sends Last-Modified, and without this a webview may reuse an old copy for hours
+        # instead of asking, so a reread after another device's save showed the old file (found 2026-12-22)
+        headers={"X-Version": files.version(file), "Cache-Control": "no-store"},
     )
 
 

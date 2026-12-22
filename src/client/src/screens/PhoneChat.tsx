@@ -59,7 +59,10 @@ export function PhoneChat({ projectId, folder }: { projectId: string; folder: st
     const stop = onLive((event) => touchesChats(event, projectId) && refresh());
     const onVisible = () => document.visibilityState === "visible" && refresh();
     document.addEventListener("visibilitychange", onVisible);
+    // A backstop for a missed event (a phone's stream drops without notice): the PC reports every 10 s anyway
+    const timer = setInterval(() => document.visibilityState === "visible" && read().catch(() => {}), 10_000);
     return () => {
+      clearInterval(timer);
       stop();
       document.removeEventListener("visibilitychange", onVisible);
     };
