@@ -6,6 +6,7 @@ git repo with a checked-out copy, so pushes from the PC update the files directl
 DATA_DIR/templates/project/ on start.
 """
 
+import hashlib
 import shutil
 import subprocess
 import zipfile
@@ -167,3 +168,31 @@ def read(data_dir: Path, folder: str, path: str) -> Path | None:
     if not file.is_relative_to(root) or file == root or ".git" in file.relative_to(root).parts:
         raise OutsideProject(path)
     return file if file.is_file() else None
+
+
+class Changed(Exception):
+    """The file isn't the version the editor opened: someone saved or pushed in between."""
+
+
+def version(file: Path) -> str:
+    """What the reader opened, so a save can tell whether the file changed since (sha-256 of its bytes)."""
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def write(data_dir: Path, folder: str, path: str, text: bytes, base: str) -> str:
+    """Save an edited file and commit it ("Edit <path>"), unless it changed since `base`. Answers the new version.
+    Only files that exist: the editor changes files, it doesn't make them. A file git ignores is saved, not committed."""
+    file = read(data_dir, folder, path)
+    if file is None:
+        raise FileNotFoundError(path)
+    if version(file) != base:
+        raise Changed(path)
+    file.write_bytes(text)
+    root = projects_dir(data_dir) / folder
+    rel = str(file.relative_to(root.resolve()))
+    ignored = subprocess.run(["git", "check-ignore", "-q", "--", rel], cwd=root).returncode == 0
+    if not ignored:
+        git(root, "add", "--", rel)
+        if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode != 0:
+            git(root, *AUTHOR, "commit", "-q", "-m", f"Edit {rel}")
+    return version(file)

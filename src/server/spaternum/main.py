@@ -49,7 +49,7 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
         allow_origins=["*"],
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["Date"],
+        expose_headers=["Date", "X-Version"],
     )
     app.middleware("http")(logs.log_requests)
 

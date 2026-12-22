@@ -325,3 +325,28 @@ def test_chat_links(client):
     ]:
         assert client.put("/api/projects/chats", json={"chats": [bad]}).status_code == 422
     assert client.get(f"/api/projects/{uuid.uuid4()}/chats").status_code == 404
+
+
+def test_edit_a_file(client, data_dir):
+    project = create(client, "site")
+    url = f"/api/projects/{project['id']}/file"
+    got = client.get(url, params={"path": "CLAUDE.md"})
+    base = got.headers["x-version"]
+
+    saved = client.put(url, params={"path": "CLAUDE.md", "base": base}, content="# changed\n".encode())
+    assert saved.status_code == 200, saved.text
+    assert client.get(url, params={"path": "CLAUDE.md"}).text == "# changed\n"
+    assert saved.json()["version"] == client.get(url, params={"path": "CLAUDE.md"}).headers["x-version"]
+    repo = data_dir / "projects" / "site"
+    log = subprocess.run(["git", "log", "-1", "--format=%s"], cwd=repo, capture_output=True, text=True).stdout
+    assert log.strip() == "Edit CLAUDE.md"
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout == ""
+
+    # saved from an older version: refused, nothing written
+    stale = client.put(url, params={"path": "CLAUDE.md", "base": base}, content=b"lost")
+    assert stale.status_code == 409
+    assert client.get(url, params={"path": "CLAUDE.md"}).text == "# changed\n"
+
+    assert client.put(url, params={"path": "nope.md", "base": base}, content=b"x").status_code == 404
+    assert client.put(url, params={"path": "../x", "base": base}, content=b"x").status_code == 400
+    assert client.put(url, params={"path": ".git/config", "base": base}, content=b"x").status_code == 400

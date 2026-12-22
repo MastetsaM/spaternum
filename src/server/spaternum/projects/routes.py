@@ -21,6 +21,7 @@ from spaternum.projects.models import (
     NewProject,
     Project,
     ProjectChange,
+    Saved,
     TreeEntry,
 )
 
@@ -171,4 +172,33 @@ def read_file(id: UUID, path: str, request: Request, conn: Connection = Depends(
         raise HTTPException(400, "path outside the project")
     if file is None:
         raise HTTPException(404, "no such file")
-    return FileResponse(file, media_type=MEDIA_TYPES.get(file.suffix, "application/octet-stream"))
+    return FileResponse(
+        file,
+        media_type=MEDIA_TYPES.get(file.suffix, "application/octet-stream"),
+        headers={"X-Version": files.version(file)},
+    )
+
+
+MAX_EDIT = 4 * 1024 * 1024
+TEXT_BODY = {"requestBody": {"required": True, "content": {"text/plain": {"schema": {"type": "string"}}}}}
+
+
+@router.put("/{id}/file", response_model=Saved, openapi_extra=TEXT_BODY)
+async def save_file(id: UUID, path: str, base: str, request: Request):
+    """An edited file (projects_spec.md, Editing): saved and committed, unless it changed since `base`, the
+    X-Version the reader got with it."""
+    body = await request.body()
+    if len(body) > MAX_EDIT:
+        raise HTTPException(413, "the file is bigger than 4 MB")
+    with request.app.state.pool.connection() as conn:
+        project = found(data.get(conn, id))
+    try:
+        new = await run_in_threadpool(files.write, request.app.state.settings.data_dir, project["folder"], path, body, base)
+    except files.OutsideProject:
+        raise HTTPException(400, "path outside the project")
+    except FileNotFoundError:
+        raise HTTPException(404, "no such file")
+    except files.Changed:
+        raise HTTPException(409, "the file changed since you opened it")
+    log.info("edited %s in project %s", path, id)
+    return {"version": new}
