@@ -61,5 +61,20 @@ It's built as **one shared selection piece** (selection state, the bar, and the 
 ## Open questions
 None (Mihail, 2026-12-22).
 
+## Build plan
+Split on 2026-12-22 into three sub-specs in `planning/specs/select-several/`. The feature is small, so the shared piece and all the wiring into both screens go in the contract; the two tracks after it only fill their own new files and never touch the same file (only separate blocks of `App.css`). If running two agents costs more than it saves, 01 and 02 can run one after the other in one agent: neither depends on the other.
+
+| Order | Sub-spec | Branch | Builds | Criteria |
+|---|---|---|---|---|
+| 1 | [[select-several/00-contract_spec]] | `feature/select-several-contract` | Selection rules + tests, bar, PC and phone gestures, Esc and Back, wiring into the Notes list and the Archive page | 1, 2, 6 (ranges, adding and removing) |
+| 2a | [[select-several/01-notes_spec]] | `feature/select-several-notes` | Archive and Move to for several notes and folders | 3, 4, 6 (what counts as a loop) |
+| 2b | [[select-several/02-archive-page_spec]] | `feature/select-several-archive` | Select all, restore several (one call per item), partial failure and Retry | 5, 6 (restore results) |
+
+- Each branch starts from `feature/select-several`; 2a and 2b start after 1 is merged into it. All three merge back into `feature/select-several`, which merges into `main` when its tests pass.
+- **No server change** (decided in 02: one restore call per item, no batch route).
+- The Archive page selects by `module:id` and never looks at the type, so the "card" type the agile-dashboard work adds slots in with no change here.
+- **Not built in this run:** nothing from the criteria. Not checkable tonight: long-press and the Back gesture in the real Android webview and the real Tauri shell (checked only in offscreen WebKit); that's the device check with Mihail.
+- **Open for Mihail:** one selected folder still asks before archiving (01, Choices made overnight); the new UI texts listed in each sub-spec.
+
 ## Related
-[[notes_spec]] · [[archive_spec]] · [[ui-design_spec]] · [[tasks]] · [[2026-10-21-sync-rxdb]]
+[[notes_spec]] · [[archive_spec]] · [[ui-design_spec]] · [[tasks]] · [[2026-10-21-sync-rxdb]] · [[notes-recordings_spec]] · [[select-several/00-contract_spec]] · [[select-several/01-notes_spec]] · [[select-several/02-archive-page_spec]]
