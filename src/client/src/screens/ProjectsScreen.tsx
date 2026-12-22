@@ -5,7 +5,7 @@ import { FileArchive, FolderInput, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { loadSettings } from "../api/settings";
-import { clientName, listClients, type Client } from "../clients/clients";
+import { clientName, listClients, withLinkedClients, type Client } from "../clients/clients";
 import { Layout } from "../layout/Layout";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
 import { bundleFolder, pickFolders, pruneClones } from "../projects/pc";
@@ -39,8 +39,12 @@ export function ProjectsScreen() {
     let current = true;
     setProjects(null);
     setError("");
-    listClients(settings).then((c) => current && setClients(c), () => {});
-    listProjects(settings).then(
+    const loading = listProjects(settings);
+    // the clients' names: the active ones, plus the archived ones a project links to (fetched once per id)
+    Promise.all([listClients(settings), loading])
+      .then(([active, list]) => withLinkedClients(settings, active, list.map((p) => p.client_id)))
+      .then((c) => current && setClients(c), () => {});
+    loading.then(
       (list) => {
         if (!current) return;
         setProjects(list);

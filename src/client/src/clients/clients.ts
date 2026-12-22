@@ -27,9 +27,50 @@ export function archiveClient(settings: Settings, id: string): Promise<unknown> 
   return call(settings, `/api/clients/${id}/archive`, { method: "POST" });
 }
 
-/** The name a project shows for its client: "No client", the client's name, or "Client archived" when it isn't listed. */
+/**
+ * Adds the linked clients missing from the active list (archived ones, which `GET /api/clients`
+ * leaves out), one request per missing id, not per project. A failed fetch is just left out.
+ */
+export async function withLinkedClients(
+  settings: Settings,
+  active: Client[],
+  linkedIds: (string | null | undefined)[],
+): Promise<Client[]> {
+  const fetched = await Promise.all(
+    missingClientIds(linkedIds, active).map((id) => getClient(settings, id).catch(() => null)),
+  );
+  return [...active, ...fetched.filter((c): c is Client => c !== null)];
+}
+
+/** The linked ids that aren't in the list, each once. */
+export function missingClientIds(linkedIds: (string | null | undefined)[], clients: Client[]): string[] {
+  const known = new Set(clients.map((c) => c.id));
+  return [...new Set(linkedIds.filter((id): id is string => !!id && !known.has(id)))];
+}
+
+/** "Acme", or "Acme (archived)". */
+export function clientLabel(client: Client): string {
+  return client.archived_at ? `${client.name} (archived)` : client.name;
+}
+
+/**
+ * The name a project shows for its client: "No client", its name ("Acme (archived)" when archived),
+ * or "Client linked" when the client couldn't be loaded.
+ */
 export function clientName(clientId: string | null | undefined, clients: Client[] | null): string {
   if (!clientId) return "No client";
-  if (!clients) return "Client linked"; // the list didn't load
-  return clients.find((c) => c.id === clientId)?.name ?? "Client archived";
+  const client = clients?.find((c) => c.id === clientId);
+  return client ? clientLabel(client) : "Client linked";
+}
+
+/** The project page's picker: every active client, plus the linked one when it isn't active, so it isn't silently replaced. */
+export function clientOptions(clientId: string | null | undefined, clients: Client[]): { id: string; label: string }[] {
+  const options = clients.filter((c) => !c.archived_at).map((c) => ({ id: c.id, label: c.name }));
+  if (clientId && !options.some((o) => o.id === clientId)) options.push({ id: clientId, label: clientName(clientId, clients) });
+  return options;
+}
+
+/** Where Open (↗) goes: the client's page, or for an archived client the Archive page filtered to clients. */
+export function clientHref(client: Client): string {
+  return client.archived_at ? "/tools/archive?type=client" : `/clients/${client.id}`;
 }

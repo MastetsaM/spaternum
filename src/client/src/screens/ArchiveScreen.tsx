@@ -1,11 +1,14 @@
 // The shared Archive page: everything archived, from every module, with a type filter and Restore.
+// The filter is in the address (`#/tools/archive?type=client`), so other pages can link to it filtered.
 // Online only — it calls the server each time; restored items come back to devices through sync.
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { loadSettings } from "../api/settings";
 import {
   errorMessage,
   FILTERS,
+  filterFromAddress,
   formatDateTime,
   itemKind,
   itemTitle,
@@ -17,7 +20,9 @@ import { Layout } from "../layout/Layout";
 
 export function ArchiveScreen() {
   const settings = loadSettings()!; // the app only opens this screen once settings are saved
-  const [type, setType] = useState("");
+  const [search, setSearch] = useSearchParams();
+  const type = filterFromAddress(search.get("type")); // the filter lives in the address, so a link can open it filtered
+  const setType = (t: string) => setSearch(t ? { type: t } : {}, { replace: true });
   const [items, setItems] = useState<ArchivedItem[] | null>(null); // null = loading or failed
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
