@@ -70,5 +70,20 @@
 - **Impact:** medium (devices stop updating by themselves; saves still work and a refused save is still caught)
 - **Mitigation:** the watcher logs a "moved" line for every change, so silence in the logs during edits is the sign; then switch `read_head` to `git rev-parse`.
 
+## Instagram needs a public address for media
+- **Likelihood:** high (stated in the docs) · **Impact:** medium
+- Instagram fetches each picture or video from a public URL while publishing ("hosted on a publicly accessible server at the time of the attempt"). The server is reachable only through Tailscale, so Instagram can't reach its files.
+- **Mitigation:** decided in the social media spike ([[social-media_spec]]): open only the media path for a moment (Tailscale Funnel), or upload to a temporary public host. Whatever is opened must not expose the rest of the server ([[2026-10-20-auth-tailscale-api-token]]).
+
+## LinkedIn sign-in runs out every 60 days
+- **Likelihood:** high (stated in the docs) · **Impact:** low
+- Self-serve LinkedIn apps get no refresh tokens, so the access token dies after 60 days and planned posts fail until Mihail signs in again.
+- **Mitigation:** the workspace warns some days before the token runs out, and a failed post shows its error and can be sent again ([[social-media_spec]]).
+
+## Social media videos fill the Pi's disk
+- **Likelihood:** medium · **Impact:** medium
+- Media files may be up to 2 GB each and share the Pi's one HDD with the database, recordings and backups. A full disk stops every module, not only Social media.
+- **Mitigation:** the workspace shows how much space media uses; a posted video's file can be removed once it's on the platform. Revisit the cap if space runs low ([[social-media_spec]], [[deploy_spec]]).
+
 ## Related
-[[PRD]] · [[TECH]] · [[tasks]] · [[voice-notes_spec]] · [[deploy_spec]] · [[projects_spec]]
+[[PRD]] · [[TECH]] · [[tasks]] · [[voice-notes_spec]] · [[deploy_spec]] · [[projects_spec]] · [[social-media_spec]] · [[2026-10-20-auth-tailscale-api-token]]
