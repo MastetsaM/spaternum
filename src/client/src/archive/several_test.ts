@@ -161,6 +161,11 @@ describe("summary", () => {
     });
     expect((await run({ a: 0 }, "a")).text).toBe("Restored 0. 1 needs the server — still selected.");
   });
+  it("failed and offline together say \"still selected\" once", async () => {
+    expect((await run({ a: 500, c: 0 }, "a", "b", "c", "d")).text).toBe(
+      "Restored 1. 1 couldn't be restored (Server error 500), 2 need the server — still selected.",
+    );
+  });
   it("token rejected", async () => {
     expect(await run({ b: 401 }, "a", "b", "c")).toEqual({
       text: "Restored 1. The server rejected the token — 2 not restored, still selected. Check Settings.",
@@ -171,5 +176,11 @@ describe("summary", () => {
     let calls = 0;
     const r = await restoreSeveral(items("a", "b", "c"), async () => (calls++, true), undefined, () => calls >= 1);
     expect(summary(r)).toEqual({ text: "Restored 1. Stopped — 2 not tried.", error: false });
+    let n = 0;
+    const r2 = await restoreSeveral(items("a", "b", "c"), async () => {
+      if (n++ === 0) throw new ApiError(500, "x");
+      return true;
+    }, undefined, () => n >= 2);
+    expect(summary(r2)).toEqual({ text: "Restored 1. 1 couldn't be restored (Server error 500). Stopped — 1 not tried.", error: true });
   });
 });

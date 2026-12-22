@@ -91,7 +91,8 @@ const n = (count: number, one: string, many: string) => `${count} ${count === 1 
 
 /**
  * The one line shown after a run, and whether it's an error (something is left to do). Failures are
- * grouped by reason: "2 couldn't be restored (Server error 500), 1 (Server error 409) — still selected."
+ * grouped by reason, and what's left
+ * is said once: "2 couldn't be restored (Server error 500), 1 (Server error 409), 3 need the server — still selected."
  */
 export function summary(run: Run): { text: string; error: boolean } {
   let restored = 0;
@@ -108,14 +109,12 @@ export function summary(run: Run): { text: string; error: boolean } {
   }
   const parts = [`Restored ${restored}.`];
   if (already) parts.push(`${n(already, "was", "were")} already restored.`);
-  if (reasons.size) {
-    const groups = [...reasons].map(([reason, count], i) => (i === 0 ? `${count} couldn't be restored (${reason})` : `${count} (${reason})`));
-    parts.push(`${groups.join(", ")} — still selected.`);
-  }
-  if (offline) parts.push(`${offline} ${offline === 1 ? "needs" : "need"} the server — still selected.`);
+  const left = [...reasons].map(([reason, count], i) => (i === 0 ? `${count} couldn't be restored (${reason})` : `${count} (${reason})`));
+  if (offline) left.push(`${offline} ${offline === 1 ? "needs" : "need"} the server`);
+  // After a stop selecting has ended, so nothing is "still selected"
+  if (left.length) parts.push(`${left.join(", ")}${run.ended === "stopped" ? "." : " — still selected."}`);
   if (run.ended === "token") {
-    const left = token + run.untried.length;
-    parts.push(`The server rejected the token — ${left} not restored, still selected. Check Settings.`);
+    parts.push(`The server rejected the token — ${token + run.untried.length} not restored, still selected. Check Settings.`);
   }
   if (run.ended === "stopped" && run.untried.length) parts.push(`Stopped — ${run.untried.length} not tried.`);
   const error = reasons.size > 0 || offline > 0 || run.ended === "token";
