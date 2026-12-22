@@ -24,7 +24,7 @@ import { call } from "../api/client";
 import { cloneState, removeClone } from "../projects/pc";
 import { chatLabel, chatNumber } from "../projects/chats";
 import { askNewChat, getChatLinks, pcQuiet, remoteUrl, type ChatLinks } from "../projects/remote";
-import { addFile, closeFile, openFiles } from "../projects/openFiles";
+import { allFiles, closeTab, focusedFile, keepTabs, loadTabs, openTab, type Tabs } from "../projects/openFiles";
 import { ProjectClient } from "./ProjectClient";
 import { ProjectReader } from "./ProjectReader";
 import { FileTabButtons, ProjectTabs } from "./ProjectTabs";
@@ -44,18 +44,23 @@ export function ProjectScreen() {
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [, redraw] = useState(0);
-  const [files, setFiles] = useState(() => openFiles(projectId)); // the open file tabs
+  const [tabs, setTabs] = useState(() => loadTabs(projectId)); // the open file tabs, and the sides on the PC
 
+  // The address says which file is shown: it opens on the focused side, or shows where it is open
   useEffect(() => {
-    setFiles(file ? addFile(projectId, file) : openFiles(projectId));
+    const next = openTab(loadTabs(projectId), file);
+    keepTabs(projectId, next);
+    setTabs(next);
   }, [projectId, file]);
 
-  const showFile = (path: string | null) =>
-    navigate(path ? `/projects/${projectId}?file=${encodeURIComponent(path)}` : `/projects/${projectId}`);
-  const closeTab = (path: string) => {
-    const closed = closeFile(projectId, path, file);
-    setFiles(closed.files);
-    if (closed.show !== file) showFile(closed.show);
+  const showFile = (path: string | null, replace = false) =>
+    navigate(path ? `/projects/${projectId}?file=${encodeURIComponent(path)}` : `/projects/${projectId}`, { replace });
+  // A tab closed, moved or a side clicked: keep the tabs, and the address follows the focused side.
+  // It replaces the address instead of adding to the history, so Back doesn't step through clicks.
+  const changeTabs = (next: Tabs) => {
+    keepTabs(projectId, next);
+    setTabs(next);
+    if (focusedFile(next) !== file) showFile(focusedFile(next), true);
   };
 
   useEffect(() => {
@@ -179,9 +184,16 @@ export function ProjectScreen() {
           {ON_PHONE ? (
             <>
               <PhoneChat projectId={project.id} folder={project.folder} />
-              {files.length > 0 && (
+              {allFiles(tabs).length > 0 && (
                 <div className="tab-bar">
-                  <FileTabButtons files={files} file={file} active onShow={showFile} onClose={closeTab} />
+                  <FileTabButtons
+                    files={allFiles(tabs)}
+                    all={allFiles(tabs)}
+                    shown={file}
+                    active
+                    onShow={showFile}
+                    onClose={(p) => changeTabs(closeTab(tabs, p))}
+                  />
                 </div>
               )}
               {file ? readerFor(file) : explorer}
@@ -190,9 +202,9 @@ export function ProjectScreen() {
             <ProjectTabs
               project={project}
               file={file}
-              files={files}
+              tabs={tabs}
               onShow={showFile}
-              onClose={closeTab}
+              onChange={changeTabs}
               explorer={explorer}
               readerFor={readerFor}
             />
