@@ -8,7 +8,7 @@ import { Columns2, ExternalLink, FileText, MessageSquare, Plus, X } from "lucide
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { loadSettings } from "../api/settings";
-import { chatLabel, chatNumber, endChat, listChats, nextChat } from "../projects/chats";
+import { chatLabel, chatNumber, endChat, listChats, nextChat, remoteTitle } from "../projects/chats";
 import { openChatWindow, showFolder } from "../projects/pc";
 import { tabLabel } from "../projects/openFiles";
 import type { Project } from "../projects/projects";
@@ -112,7 +112,7 @@ export function ProjectTabs({ project, file, files, onShow, onClose, explorer, r
   async function popOut(session: string) {
     setState("Opening…");
     try {
-      await openChatWindow(loadSettings()!, folder, session);
+      await openChatWindow(loadSettings()!, folder, session, remoteTitle(project.name, folder, session));
       setState("");
     } catch (e) {
       setState(`The window couldn't open: ${e}`);
@@ -212,7 +212,14 @@ export function ProjectTabs({ project, file, files, onShow, onClose, explorer, r
         </div>
       )}
       {chats.map((s) => (
-        <ChatTerminal key={s} folder={folder} session={s} visible={tab === s} onExit={() => refresh(s)} />
+        <ChatTerminal
+          key={s}
+          folder={folder}
+          session={s}
+          title={remoteTitle(project.name, folder, s)}
+          visible={tab === s}
+          onExit={() => refresh(s)}
+        />
       ))}
     </div>
   );

@@ -295,7 +295,7 @@ def test_import_refuses_a_bad_bundle_a_taken_folder_and_a_blank_name(client, dat
 def test_chat_links(client):
     from spaternum.projects import routes
 
-    routes.chat_reports.update(at=None, chats=[], start=set())
+    routes.chat_reports.update(at=None, chats=[], start={})
     site = create(client, "site")
     other = create(client, "other")
     assert client.get(f"/api/projects/{site['id']}/chats").json() == {"reported_at": None, "chats": []}
@@ -353,11 +353,11 @@ def test_edit_a_file(client, data_dir):
 def test_phone_asks_for_a_new_chat(client):
     from spaternum.projects import routes
 
-    routes.chat_reports.update(at=None, chats=[], start=set())
+    routes.chat_reports.update(at=None, chats=[], start={})
     site = create(client, "site")
     assert client.post(f"/api/projects/{site['id']}/chats/new").json() == {"status": "asked"}
     assert client.post(f"/api/projects/{site['id']}/chats/new").status_code == 200  # twice is still one
     # the PC's next report gets it, once
-    assert client.put("/api/projects/chats", json={"chats": []}).json()["start"] == ["site"]
+    assert client.put("/api/projects/chats", json={"chats": []}).json()["start"] == [{"folder": "site", "name": "site"}]
     assert client.put("/api/projects/chats", json={"chats": []}).json()["start"] == []
     assert client.post(f"/api/projects/{uuid.uuid4()}/chats/new").status_code == 404

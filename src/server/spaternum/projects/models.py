@@ -67,9 +67,14 @@ class ChatReports(BaseModel):
     chats: list[ChatReport]
 
 
+class ChatToStart(BaseModel):
+    folder: str
+    name: str  # the project's, for the chat's Remote Control title
+
+
 class ChatReported(BaseModel):
     status: str
-    start: list[str]  # folders the phone asked a new chat for
+    start: list[ChatToStart]  # the projects the phone asked a new chat for
 
 
 class ChatLink(BaseModel):

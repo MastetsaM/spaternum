@@ -21,11 +21,12 @@ const THEME = {
 type Props = {
   folder: string;
   session: string;
+  title: string; // its Remote Control name (remoteTitle)
   visible: boolean;
   onExit: () => void; // the attachment ended while this tab was open (e.g. the chat ended)
 };
 
-export function ChatTerminal({ folder, session, visible, onExit }: Props) {
+export function ChatTerminal({ folder, session, title, visible, onExit }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const termRef = useRef<Terminal | null>(null);
@@ -71,7 +72,7 @@ export function ChatTerminal({ folder, session, visible, onExit }: Props) {
     const input = term.onData((data) => id !== null && writeChat(id, data));
     const resize = term.onResize(({ cols, rows }) => id !== null && resizeChat(id, cols, rows));
 
-    attachChat(loadSettings()!, folder, session, { cols: term.cols, rows: term.rows }, (event) => {
+    attachChat(loadSettings()!, folder, session, title, { cols: term.cols, rows: term.rows }, (event) => {
       if (gone) return;
       if (event.kind === "data") term.write(new Uint8Array(event.bytes));
       else exitRef.current();

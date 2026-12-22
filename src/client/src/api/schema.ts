@@ -243,8 +243,8 @@ export interface paths {
         get?: never;
         /**
          * Report Chats
-         * @description The PC's whole list of running chats, replacing the last one. Answers the folders the phone asked a new chat
-         *     for since the last report; the PC starts them.
+         * @description The PC's whole list of running chats, replacing the last one. Answers the projects the phone asked a new chat
+         *     for since the last report, with their names for the chat's Remote Control title; the PC starts them.
          */
         put: operations["report_chats_api_projects_chats_put"];
         post?: never;
@@ -524,12 +524,19 @@ export interface components {
             /** Status */
             status: string;
             /** Start */
-            start: string[];
+            start: components["schemas"]["ChatToStart"][];
         };
         /** ChatReports */
         ChatReports: {
             /** Chats */
             chats: components["schemas"]["ChatReport"][];
+        };
+        /** ChatToStart */
+        ChatToStart: {
+            /** Folder */
+            folder: string;
+            /** Name */
+            name: string;
         };
         /** Checkpoint */
         Checkpoint: {

@@ -31,6 +31,20 @@ export function nextChat(folder: string, running: string[]): string {
   return n === 1 ? firstChat(folder) : `${firstChat(folder)}_${n}`;
 }
 
+/**
+ * The chat's name in Claude's Remote Control list: the project's name with each word capitalized,
+ * plus the chat's number from the second on ("Kinodylo Whop", "Kinodylo Whop 2").
+ */
+export function remoteTitle(projectName: string, folder: string, session: string): string {
+  const name = projectName
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toLocaleUpperCase() + w.slice(1))
+    .join(" ");
+  const n = chatNumber(folder, session);
+  return n > 1 ? `${name} ${n}` : name;
+}
+
 export function listChats(folder: string): Promise<string[]> {
   return invoke("chat_list", { folder });
 }
@@ -39,12 +53,13 @@ export function attachChat(
   settings: Settings,
   folder: string,
   session: string,
+  title: string,
   size: { cols: number; rows: number },
   onEvent: (event: ChatEvent) => void,
 ): Promise<number> {
   const events = new Channel<ChatEvent>();
   events.onmessage = onEvent;
-  return invoke("chat_attach", { host: gitHost(settings), folder, session, ...size, events });
+  return invoke("chat_attach", { host: gitHost(settings), folder, session, title, ...size, events });
 }
 
 export const writeChat = (id: number, data: string) => invoke("chat_write", { id, data });

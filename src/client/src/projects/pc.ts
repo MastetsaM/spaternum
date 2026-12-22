@@ -11,8 +11,8 @@ export function gitHost(settings: Settings): string {
 }
 
 /** One of the project's chats in a terminal window of its own, next to the app. */
-export function openChatWindow(settings: Settings, folder: string, session: string): Promise<void> {
-  return invoke("project_open_chat", { host: gitHost(settings), folder, session });
+export function openChatWindow(settings: Settings, folder: string, session: string, title: string): Promise<void> {
+  return invoke("project_open_chat", { host: gitHost(settings), folder, session, title });
 }
 
 /** A file of the project in the PC's file manager, selected in its folder; "" for the project's folder. */

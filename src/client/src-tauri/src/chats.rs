@@ -68,10 +68,10 @@ mod pty {
     /// Start a chat in the background, with no tab or window: the phone asked for it and opens it
     /// through Remote Control (projects_spec.md, Phone). Clones the project first if needed.
     #[tauri::command]
-    pub fn chat_start(host: String, folder: String, session: String) -> Result<(), String> {
+    pub fn chat_start(host: String, folder: String, session: String, title: String) -> Result<(), String> {
         check_session(&folder, &session)?;
         let dir = prepare(&host, &folder)?;
-        let mut tmux = tmux_attach(&session, &dir);
+        let mut tmux = tmux_attach(&session, &dir, &title);
         tmux[2] = "-d".into(); // "-A" (attach) → "-d" (detached)
         let out = Command::new(&tmux[0])
             .args(&tmux[1..])
@@ -92,6 +92,7 @@ mod pty {
         host: String,
         folder: String,
         session: String,
+        title: String,
         cols: u16,
         rows: u16,
         events: Channel<ChatEvent>,
@@ -103,7 +104,7 @@ mod pty {
         older.into_iter().for_each(detach);
 
         let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| e.to_string())?;
-        let tmux = tmux_attach(&session, &dir);
+        let tmux = tmux_attach(&session, &dir, &title);
         let mut command = CommandBuilder::new(&tmux[0]);
         command.args(&tmux[1..]);
         command.cwd(&dir);
@@ -276,6 +277,7 @@ mod none {
         _host: String,
         _folder: String,
         _session: String,
+        _title: String,
         _cols: u16,
         _rows: u16,
         _events: tauri::ipc::Channel<()>,
@@ -297,7 +299,7 @@ mod none {
         Err(NO.into())
     }
     #[tauri::command]
-    pub fn chat_start(_host: String, _folder: String, _session: String) -> Result<(), String> {
+    pub fn chat_start(_host: String, _folder: String, _session: String, _title: String) -> Result<(), String> {
         Err(NO.into())
     }
     #[tauri::command]
