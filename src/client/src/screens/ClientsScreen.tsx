@@ -1,11 +1,13 @@
 // The Clients section, minimal for now (clients_spec.md): a list with New client, and a page per
-// client with its name, notes, linked projects and Archive. Online only, like Projects.
+// client with its name, notes, linked projects and Archive; an archived client's page is read-only,
+// with a link to the Archive page. Online only, like Projects.
 
 import { Plus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { loadSettings } from "../api/settings";
-import { archiveClient, changeClient, createClient, getClient, listClients, type Client } from "../clients/clients";
+import { archiveClient, changeClient, clientHref, clientLabel, createClient, getClient, listClients, type Client } from "../clients/clients";
+import { formatDateTime } from "../archive/archive";
 import { Layout } from "../layout/Layout";
 import { errorMessage, listProjects, statusLabel, type Project } from "../projects/projects";
 
@@ -143,16 +145,40 @@ export function ClientScreen() {
     }
   }
 
+  const projectList = (
+    <>
+      <h3 className="panel-label">Projects</h3>
+      {projects.length === 0 && <p className="muted">No projects linked. Pick this client on a project's page.</p>}
+      <ul className="client-projects">
+        {projects.map((p) => (
+          <li key={p.id}>
+            <Link to={`/projects/${p.id}`}>{p.name}</Link> <span className="muted">{statusLabel(p.status)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
   const changed = client !== null && (name.trim() !== client.name || notes !== client.notes);
   return (
-    <Layout title={client?.name ?? "Client"} back="/clients">
+    <Layout title={client ? clientLabel(client) : "Client"} back="/clients">
       {error && (
         <p className="error">
           {error} <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
         </p>
       )}
       {!client && !error && <p className="muted">Loading…</p>}
-      {client && (
+      {client?.archived_at && (
+        <div className="project-form">
+          <p className="muted">
+            Archived {formatDateTime(client.archived_at)}. Restore it from the{" "}
+            <Link to={clientHref(client)}>Archive</Link> to change it.
+          </p>
+          <h3 className="panel-label">Notes</h3>
+          <p className="client-notes-read">{client.notes || <span className="muted">No notes.</span>}</p>
+          {projectList}
+        </div>
+      )}
+      {client && !client.archived_at && (
         <div className="project-form">
           <label className="panel-label" htmlFor="client-name">
             Name
@@ -183,15 +209,7 @@ export function ClientScreen() {
               </button>
             </p>
           )}
-          <h3 className="panel-label">Projects</h3>
-          {projects.length === 0 && <p className="muted">No projects linked. Pick this client on a project's page.</p>}
-          <ul className="client-projects">
-            {projects.map((p) => (
-              <li key={p.id}>
-                <Link to={`/projects/${p.id}`}>{p.name}</Link> <span className="muted">{statusLabel(p.status)}</span>
-              </li>
-            ))}
-          </ul>
+          {projectList}
         </div>
       )}
     </Layout>
