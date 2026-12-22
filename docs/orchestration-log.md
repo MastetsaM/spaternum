@@ -44,5 +44,13 @@ Tracks: A live files (server watcher + reader), B editor-style tabs, C client pi
 - Merge conflicts: 2, both in the imports/state at the top of `ProjectScreen.tsx`.
 - Fixes the orchestrator made at merge: 3 (history entries, chat report needing the database, draft lost on move). All three came from the tracks' own "unsure"/"choices" notes or from reading their diffs, not from tests.
 
+### Device check (Mihail, same day): mostly failed
+- Works: the client picker. Fails: files don't sync between devices; the newer-version bar appears on Edit and on Save, and "Load it / Keep mine" wasn't understood; a chat made from the phone doesn't appear in the **PC's** tabs until leaving the project; a chat ended on the PC stays on the phone.
+- **What the loop missed, and why:**
+  1. **Scope narrowed in my own spec.** Mihail said the new chat's tab didn't show; I wrote "the phone's icon row updates" and never looked at the PC's tab row, which reads tmux only when the page opens. The track built exactly the spec. **Lesson:** the spec restates the user's complaint for every device it touches before narrowing it; the device check list is written from the complaint, not from the spec.
+  2. **Every check ran on the PC against a local server.** The real path (Pi behind `tailscale serve`, Android webview, old files, two real devices) was never in the loop, and that's where it broke. **Lesson:** "tests pass + rendered locally" is not "works"; the report to the user says which paths were not checked, up front, and the standard loop needs a check against the real server before the device check (needs a read-only way to see the Pi's logs and events).
+  3. **UX wording chosen by the orchestrator, not the user.** "Load it / Keep mine" was invented in the contract step. **Lesson:** new UI text and controls are shown to the user (a sketch or a rendered screenshot) before the tracks start.
+- **Debugging without the Pi:** a theory (the webview caching old files, since `FileResponse` sends `Last-Modified` and no `Cache-Control`) looked right and was **tested before claiming**: reproduced on the old code in WebKit, the file updated anyway, so the theory was wrong for the PC. Kept `no-store` as a safe default, not as "the fix". **Lesson:** reproduce the old behaviour first; a fix for an unreproduced cause isn't a fix.
+
 ## Related
 [[tasks]] · [[projects_spec]] · [[clients_spec]] · [[2026-10-20-git-workflow]]
