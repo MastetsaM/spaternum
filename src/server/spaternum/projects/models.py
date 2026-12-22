@@ -44,7 +44,7 @@ class Saved(BaseModel):
 
 
 class Archived(BaseModel):
-    """Also the answer to a chat report: {"status": "reported"}."""
+    """Also the answer when the phone asks for a new chat: {"status": "asked"}."""
 
     status: str
 
@@ -64,6 +64,11 @@ class ChatReport(BaseModel):
 
 class ChatReports(BaseModel):
     chats: list[ChatReport]
+
+
+class ChatReported(BaseModel):
+    status: str
+    start: list[str]  # folders the phone asked a new chat for
 
 
 class ChatLink(BaseModel):

@@ -65,6 +65,25 @@ mod pty {
         Ok(chats.into_iter().map(|(_, s)| s).collect())
     }
 
+    /// Start a chat in the background, with no tab or window: the phone asked for it and opens it
+    /// through Remote Control (projects_spec.md, Phone). Clones the project first if needed.
+    #[tauri::command]
+    pub fn chat_start(host: String, folder: String, session: String) -> Result<(), String> {
+        check_session(&folder, &session)?;
+        let dir = prepare(&host, &folder)?;
+        let mut tmux = tmux_attach(&session, &dir);
+        tmux[2] = "-d".into(); // "-A" (attach) → "-d" (detached)
+        let out = Command::new(&tmux[0])
+            .args(&tmux[1..])
+            .env_remove("TMUX")
+            .output()
+            .map_err(|e| format!("couldn't start tmux: {e}"))?;
+        if !out.status.success() {
+            return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+        }
+        Ok(())
+    }
+
     /// Attach a tab to the chat, starting Claude Code in it if it isn't running. Any older tab on
     /// the same chat (a page from before a reload) is detached first, so tmux sizes the chat to
     /// this one. Answers the id that chat_write, chat_resize and chat_detach take.
@@ -275,6 +294,10 @@ mod none {
     pub fn chat_detach(_id: u32) {}
     #[tauri::command]
     pub fn chat_end(_folder: String, _session: String) -> Result<(), String> {
+        Err(NO.into())
+    }
+    #[tauri::command]
+    pub fn chat_start(_host: String, _folder: String, _session: String) -> Result<(), String> {
         Err(NO.into())
     }
     #[tauri::command]
