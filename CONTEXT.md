@@ -6,7 +6,7 @@ tags:
 
 # CONTEXT — Spaternum
 
-## What this is
+## What this is V 
 Personal workspace ecosystem: a self-hosted server (Postgres, API, later AI) with PC and Android clients. Independent modules (notes, voice notes, projects, clients, code editor) converge on the server. Self-directed build, public on GitHub under AGPL-3.0.
 
 Full picture — architecture, stack, phases, what's cut: [[PRD]]. How it's built: [[TECH]].
