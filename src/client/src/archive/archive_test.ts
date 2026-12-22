@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../api/client";
-import { errorMessage, FILTERS, formatDateTime, itemKind, itemTitle, typeLabel, type ArchivedItem } from "./archive";
+import { errorMessage, FILTERS, filterFromAddress, formatDateTime, itemKind, itemTitle, typeLabel, type ArchivedItem } from "./archive";
 
 const item = (over: Partial<ArchivedItem>): ArchivedItem => ({
   module: "notes",
@@ -50,5 +50,11 @@ describe("archive display", () => {
   it("explains failures", () => {
     expect(errorMessage(new ApiError(0, "server not reachable"))).toMatch(/needs the server/);
     expect(errorMessage(new ApiError(500, "boom"))).toBe("Server error 500");
+  });
+
+  it("reads the filter from the address", () => {
+    expect(filterFromAddress("client")).toBe("client");
+    expect(filterFromAddress(null)).toBe("");
+    expect(filterFromAddress("nonsense")).toBe("");
   });
 });

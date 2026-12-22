@@ -19,6 +19,11 @@ export const FILTERS = [
   { type: "client", label: "Clients" },
 ] as const;
 
+/** The filter named in the address (`#/tools/archive?type=client`); unknown or none → "" (everything). */
+export function filterFromAddress(type: string | null): string {
+  return FILTERS.some((f) => f.type === type) ? type! : "";
+}
+
 const TYPE_LABELS: Record<string, string> = {
   note: "Note",
   folder: "Folder",
