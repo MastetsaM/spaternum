@@ -295,9 +295,10 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
   2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
   3. AI menu — spec: [[ai-menu_spec]] (written 2026-12-22). A Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
   4. Select several items — spec: [[select-several_spec]] (written 2026-12-22)
-  5. Social media workspace
+  5. Social media workspace — draft spec: [[social-media_spec]] (2026-12-22); a spike on the three platforms' APIs comes first
   6. Money workspace
   7. Personal workspace
+  8. ME workspace (new 2026-12-22; place in the order not confirmed)
   - Later: transcription, RAG
   Housekeeping in between; the real PC install first among them
 
@@ -328,7 +329,8 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
   - The transcript stays separate from the note's text, one block with its recording, collapsed to about 3 lines with "Show all", and a ✎ pencil to fix errors.
   - First step before the spec: time tiny/base/small on a 1-minute test recording (mostly Portuguese, one English sentence) with a throwaway Docker script that Mihail runs on the Pi himself. No SSH for Claude.
   - Already decided elsewhere: a "validate transcript" step before the phone deletes its local audio ([[2026-10-21-local-files-location]]); an untitled note gets its title from the transcript ([[voice-notes_spec]]).
-- **Social media workspace (Mihail, 2026-12-22):** a top-level section like Clients and Projects. Needs a spec. Open: what it's for (drafting, scheduling, stats, ideas), which platforms, own or clients' accounts (link to Clients?), posting through the platforms' APIs or prepared posts published by hand.
+- **Social media workspace (Mihail, 2026-12-22):** draft spec [[social-media_spec]]. Mostly for trying automated posting on several platforms (Instagram, LinkedIn, YouTube first): ideas, drafts, content calendar, stats, publishing through the APIs. Link to Clients/Projects still being thought about.
+- **ME workspace (Mihail, 2026-12-22):** a top-level section for Mihail's professional self: things for or about his work, e.g. managing his LinkedIn. Uses the social media workspace's posting and stats for LinkedIn rather than its own. Needs a spec. Open: what else goes in (CV, portfolio from the projects' `docs/portfolio.md`, certificates, job or client leads…), and where the line is with the Personal workspace.
 - **Money workspace (Mihail, 2026-12-22):** a top-level section. Needs a spec. Open: what it's for (spending, income, invoices, budgets, subscriptions, per client/project), business or personal or both, data typed in, from a bank CSV or a bank connection, and invoices (in Portugal, legal invoices must come from certified software).
 - **Personal workspace (Mihail, 2026-12-22):** a top-level section for Mihail himself. Needs a spec. Open: what goes in it (goals, habits, health, journal, learning, reading…), and how it differs from notes and the calendar.
 - **Select several items at once:** specced in [[select-several_spec]] (2026-12-22).
