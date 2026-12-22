@@ -40,6 +40,8 @@ services:
     environment:
       DATABASE_URL: postgresql://spaternum:${POSTGRES_PASSWORD}@db:5432/spaternum
       API_TOKEN: ${API_TOKEN:-}
+      # Claude's own token for the board's MCP (/mcp). Empty = off.
+      CLAUDE_TOKEN: ${CLAUDE_TOKEN:-}
       DATA_DIR: /data
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     ports:

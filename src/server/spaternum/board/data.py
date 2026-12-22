@@ -1,0 +1,326 @@
+"""The board's service layer: the routes and the MCP tools both call these, so the rules and the live events live in
+one place (planning/specs/agile-dashboard/00-contract_spec.md, API).
+
+Each function takes `conn` first; where it scopes a call it takes `project_id` (MCP passes its project, the routes
+pass None = any project). They return dicts in the API shapes (models.py), or None for "not found" (unknown,
+archived, its project archived or unknown, or another project's when scoped). They raise Invalid (→ 422) and
+Taken (→ 409).
+
+Contract version: plain SQL. Still to come from 01-server_spec (stubs below keep their final names): durations,
+order within a column, live events, the blocked rules.
+"""
+
+import logging
+import uuid
+from uuid import UUID
+
+from psycopg import Connection, errors
+
+from spaternum import projects
+from spaternum.board.models import COLUMNS
+
+log = logging.getLogger("spaternum.board")
+
+CARD_COLUMNS = (
+    "c.id, c.project_id, c.title, c.description, c.column_id AS \"column\", c.blocked, c.blocked_reason,"
+    " c.due_date, c.feature_id, c.created_at, c.updated_at,"
+    " (SELECT count(*) FROM board_comments m WHERE m.card_id = c.id)::int AS comment_count"
+)
+COMMENT_COLUMNS = "id, card_id, body, created_at, updated_at, edited_at"
+FEATURE_COLUMNS = "id, project_id, name, spec_path, created_at, updated_at"
+CARD_FIELDS = ("title", "description", "due_date", "feature_id", "blocked", "blocked_reason")
+FEATURE_FIELDS = ("name", "spec_path")
+
+
+class Invalid(Exception):
+    """Something the caller sent breaks a board rule (→ 422, the message as the detail)."""
+
+
+class Taken(Exception):
+    """A name already used (→ 409, the message as the detail)."""
+
+
+# ---- Stubs for 01-server_spec -------------------------------------------------------------------------------
+
+
+def with_durations(conn: Connection, cards: list[dict]) -> list[dict]:
+    """Adds step_days and total_days to each card. Stub: 0 and 0. 01-server_spec works them out from board_moves
+    (board/durations.py), with one query for the moves of all the cards."""
+    for card in cards:
+        card["step_days"] = 0
+        card["total_days"] = 0
+    return cards
+
+
+def board_order(cards: list[dict]) -> list[dict]:
+    """The cards in board order. Stub: by created_at (the query's order). 01-server_spec groups them by column in
+    COLUMNS order and sorts within a column by due date (none last), then longest total, then created_at, id."""
+    return cards
+
+
+def changed(conn: Connection, project_id: UUID) -> None:
+    """Called after every write that changed something. Stub: nothing. 01-server_spec sends
+    live.notify(conn, live.board_event(project_id)) here, in the write's transaction."""
+
+
+# ---- Helpers ------------------------------------------------------------------------------------------------
+
+
+def _project(conn: Connection, project_id: UUID) -> dict | None:
+    """The project if it exists and isn't archived (through the projects module's public function)."""
+    return projects.get(conn, project_id)
+
+
+def _finish(conn: Connection, cards: list[dict], names: dict[UUID, str]) -> list[dict]:
+    for card in cards:
+        card["project_name"] = names[card["project_id"]]
+    return board_order(with_durations(conn, cards))
+
+
+def _card_row(conn: Connection, id: UUID, project_id: UUID | None) -> tuple[dict, dict] | None:
+    """(card row, project) for a card on the board whose project is active; None otherwise."""
+    card = conn.execute(
+        f"SELECT {CARD_COLUMNS} FROM board_cards c WHERE c.id = %s AND c.archived_at IS NULL", (id,)
+    ).fetchone()
+    if card is None or (project_id is not None and card["project_id"] != project_id):
+        return None
+    project = _project(conn, card["project_id"])
+    if project is None:
+        return None
+    return card, project
+
+
+def _check_feature(conn: Connection, project_id: UUID, feature_id: UUID | None) -> None:
+    """A card's feature must be one of its project's features (an unknown id gets the same answer)."""
+    if feature_id is None:
+        return
+    found = conn.execute(
+        "SELECT 1 FROM board_features WHERE id = %s AND project_id = %s", (feature_id, project_id)
+    ).fetchone()
+    if found is None:
+        raise Invalid("the feature belongs to another project")
+
+
+# ---- Cards --------------------------------------------------------------------------------------------------
+
+
+def list_cards(conn: Connection, project_id: UUID, feature_id: UUID | None = None) -> list[dict] | None:
+    """One project's cards on the board, in board order. None if the project is unknown or archived."""
+    project = _project(conn, project_id)
+    if project is None:
+        return None
+    cards = conn.execute(
+        f"SELECT {CARD_COLUMNS} FROM board_cards c WHERE c.project_id = %s AND c.archived_at IS NULL"
+        " AND (%s::uuid IS NULL OR c.feature_id = %s) ORDER BY c.created_at, c.id",
+        (project_id, feature_id, feature_id),
+    ).fetchall()
+    return _finish(conn, cards, {project["id"]: project["name"]})
+
+
+def list_all_cards(conn: Connection, project_id: UUID | None = None, feature_id: UUID | None = None) -> list[dict]:
+    """All boards: the cards of every active project (archived projects' cards are left out), both filters
+    optional. A project filter naming an archived or unknown project gives []."""
+    names = {p["id"]: p["name"] for p in projects.list_projects(conn)}
+    if project_id is not None:
+        names = {project_id: names[project_id]} if project_id in names else {}
+    if not names:
+        return []
+    cards = conn.execute(
+        f"SELECT {CARD_COLUMNS} FROM board_cards c WHERE c.project_id = ANY(%s) AND c.archived_at IS NULL"
+        " AND (%s::uuid IS NULL OR c.feature_id = %s) ORDER BY c.created_at, c.id",
+        (list(names), feature_id, feature_id),
+    ).fetchall()
+    return _finish(conn, cards, names)
+
+
+def _card(conn: Connection, id: UUID, project_id: UUID | None = None) -> dict | None:
+    """One card in the Card shape, or None."""
+    found = _card_row(conn, id, project_id)
+    if found is None:
+        return None
+    card, project = found
+    return _finish(conn, [card], {project["id"]: project["name"]})[0]
+
+
+def get_card(conn: Connection, id: UUID, project_id: UUID | None = None) -> dict | None:
+    """One card with its comments, oldest first (CardDetail)."""
+    card = _card(conn, id, project_id)
+    if card is None:
+        return None
+    card["comments"] = conn.execute(
+        f"SELECT {COMMENT_COLUMNS} FROM board_comments WHERE card_id = %s ORDER BY created_at, id", (id,)
+    ).fetchall()
+    return card
+
+
+def create_card(conn: Connection, project_id: UUID, new: dict) -> dict | None:
+    """A new card and its first history row (from_column NULL). `new` has the NewCard fields.
+    None if the project is unknown or archived."""
+    if _project(conn, project_id) is None:
+        return None
+    if new.get("column", "backlog") not in COLUMNS:
+        raise Invalid(f"unknown column '{new['column']}'")
+    _check_feature(conn, project_id, new.get("feature_id"))
+    id = uuid.uuid4()
+    row = {
+        "id": id,
+        "project_id": project_id,
+        "title": new["title"],
+        "description": new.get("description", ""),
+        "column_id": new.get("column", "backlog"),
+        "blocked": new.get("blocked", False),
+        "blocked_reason": new.get("blocked_reason", ""),
+        "due_date": new.get("due_date"),
+        "feature_id": new.get("feature_id"),
+    }
+    conn.execute(
+        "INSERT INTO board_cards (id, project_id, title, description, column_id, blocked, blocked_reason,"
+        " due_date, feature_id) VALUES (%(id)s, %(project_id)s, %(title)s, %(description)s, %(column_id)s,"
+        " %(blocked)s, %(blocked_reason)s, %(due_date)s, %(feature_id)s)",
+        row,
+    )
+    conn.execute(
+        "INSERT INTO board_moves (card_id, from_column, to_column) VALUES (%s, NULL, %s)", (id, row["column_id"])
+    )
+    changed(conn, project_id)
+    return _card(conn, id)
+
+
+def change_card(conn: Connection, id: UUID, fields: dict, project_id: UUID | None = None) -> dict | None:
+    """Changes only the fields given (CardChange); due_date / feature_id None clear them. No fields: unchanged,
+    updated_at too."""
+    found = _card_row(conn, id, project_id)
+    if found is None:
+        return None
+    card, _ = found
+    fields = {k: v for k, v in fields.items() if k in CARD_FIELDS}
+    if not fields:
+        return _card(conn, id)
+    if "feature_id" in fields:
+        _check_feature(conn, card["project_id"], fields["feature_id"])
+    sets = ", ".join(f"{k} = %({k})s" for k in fields)
+    conn.execute(f"UPDATE board_cards SET {sets}, updated_at = now() WHERE id = %(id)s", {**fields, "id": id})
+    changed(conn, card["project_id"])
+    return _card(conn, id)
+
+
+def move_card(conn: Connection, id: UUID, column: str, project_id: UUID | None = None) -> dict | None:
+    """Moves it and adds a history row. The same column: nothing happens, no row."""
+    if column not in COLUMNS:
+        raise Invalid(f"unknown column '{column}'")
+    found = _card_row(conn, id, project_id)
+    if found is None:
+        return None
+    card, _ = found
+    if card["column"] != column:
+        conn.execute("UPDATE board_cards SET column_id = %s, updated_at = now() WHERE id = %s", (column, id))
+        conn.execute(
+            "INSERT INTO board_moves (card_id, from_column, to_column) VALUES (%s, %s, %s)",
+            (id, card["column"], column),
+        )
+        changed(conn, card["project_id"])
+    return _card(conn, id)
+
+
+def archive_card(conn: Connection, id: UUID) -> dict | None:
+    """Takes it off the board (archived_at = now). None if unknown, already archived, or its project archived.
+    Only the app archives: MCP has no archive tool."""
+    found = _card_row(conn, id, None)
+    if found is None:
+        return None
+    card, _ = found
+    conn.execute("UPDATE board_cards SET archived_at = now() WHERE id = %s", (id,))
+    changed(conn, card["project_id"])
+    return {"status": "archived"}
+
+
+# ---- Comments -----------------------------------------------------------------------------------------------
+
+
+def add_comment(conn: Connection, card_id: UUID, body: str, project_id: UUID | None = None) -> dict | None:
+    found = _card_row(conn, card_id, project_id)
+    if found is None:
+        return None
+    card, _ = found
+    comment = conn.execute(
+        f"INSERT INTO board_comments (id, card_id, body) VALUES (%s, %s, %s) RETURNING {COMMENT_COLUMNS}",
+        (uuid.uuid4(), card_id, body),
+    ).fetchone()
+    changed(conn, card["project_id"])
+    return comment
+
+
+def edit_comment(conn: Connection, id: UUID, body: str) -> dict | None:
+    """edited_at and updated_at = now only when the body differs. None if the comment is unknown, or its card is
+    off the board (archived, or its project archived)."""
+    comment = conn.execute(f"SELECT {COMMENT_COLUMNS} FROM board_comments WHERE id = %s", (id,)).fetchone()
+    if comment is None:
+        return None
+    found = _card_row(conn, comment["card_id"], None)
+    if found is None:
+        return None
+    if comment["body"] == body:
+        return comment
+    comment = conn.execute(
+        f"UPDATE board_comments SET body = %s, edited_at = now(), updated_at = now() WHERE id = %s"
+        f" RETURNING {COMMENT_COLUMNS}",
+        (body, id),
+    ).fetchone()
+    changed(conn, found[0]["project_id"])
+    return comment
+
+
+# ---- Features -----------------------------------------------------------------------------------------------
+
+
+def list_features(conn: Connection, project_id: UUID) -> list[dict] | None:
+    """The project's features by name. None if the project is unknown or archived."""
+    if _project(conn, project_id) is None:
+        return None
+    return conn.execute(
+        f"SELECT {FEATURE_COLUMNS} FROM board_features WHERE project_id = %s ORDER BY lower(name), id",
+        (project_id,),
+    ).fetchall()
+
+
+def _taken(name: str) -> Taken:
+    return Taken(f"a feature named '{name}' already exists")
+
+
+def create_feature(conn: Connection, project_id: UUID, name: str, spec_path: str | None) -> dict | None:
+    """None if the project is unknown or archived; Taken if the name is used in this project (case ignored)."""
+    if _project(conn, project_id) is None:
+        return None
+    feature = conn.execute(
+        f"INSERT INTO board_features (id, project_id, name, spec_path) VALUES (%s, %s, %s, %s)"
+        f" ON CONFLICT DO NOTHING RETURNING {FEATURE_COLUMNS}",
+        (uuid.uuid4(), project_id, name, spec_path),
+    ).fetchone()
+    if feature is None:
+        raise _taken(name)
+    changed(conn, project_id)
+    return feature
+
+
+def change_feature(conn: Connection, id: UUID, fields: dict, project_id: UUID | None = None) -> dict | None:
+    """Renames it or changes its spec (spec_path None clears it). None if unknown, another project's when scoped,
+    or its project archived; Taken if the new name is used in its project."""
+    feature = conn.execute(f"SELECT {FEATURE_COLUMNS} FROM board_features WHERE id = %s", (id,)).fetchone()
+    if feature is None or (project_id is not None and feature["project_id"] != project_id):
+        return None
+    if _project(conn, feature["project_id"]) is None:
+        return None
+    fields = {k: v for k, v in fields.items() if k in FEATURE_FIELDS}
+    if not fields:
+        return feature
+    sets = ", ".join(f"{k} = %({k})s" for k in fields)
+    try:
+        with conn.transaction():  # a savepoint: a clash leaves the caller's transaction usable
+            feature = conn.execute(
+                f"UPDATE board_features SET {sets}, updated_at = now() WHERE id = %(id)s RETURNING {FEATURE_COLUMNS}",
+                {**fields, "id": id},
+            ).fetchone()
+    except errors.UniqueViolation:
+        raise _taken(fields["name"])
+    changed(conn, feature["project_id"])
+    return feature

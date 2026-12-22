@@ -1,7 +1,7 @@
 """The FastAPI app. Run: uv run --env-file .env uvicorn spaternum.main:app"""
 
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 
-from spaternum import archive, calendar, clients, config, db, events, logs, notes, projects
+from spaternum import archive, board, calendar, clients, config, db, events, logs, notes, projects
 from spaternum.projects import files as project_files
 from spaternum.auth import require_token
 
@@ -22,9 +22,32 @@ class Health(BaseModel):
     database: str  # up or down
 
 
+class AsgiEndpoint:
+    """Wraps an ASGI app for a route. Starlette takes a plain function as a request handler (GET only); an object
+    gets the raw ASGI call, every method."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        await self.app(scope, receive, send)
+
+
+def load_board_mcp():
+    """The board's MCP module, or None if the MCP package can't be imported: the server then starts without /mcp
+    and everything else works (00-contract_spec.md, Error and failure paths)."""
+    try:
+        from spaternum.board import mcp
+    except ImportError as e:
+        log.error("Claude access (/mcp) is unavailable, the MCP package didn't import: %s", e)
+        return None
+    return mcp
+
+
 def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
     settings = config.load()
     logs.setup(settings.log_level)
+    board_mcp = load_board_mcp()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -34,18 +57,23 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
             settings.log_level,
             settings.database_url.split("@")[-1],  # host/db only, no password
         )
+        if settings.claude_token and not settings.claude_access:
+            log.warning("CLAUDE_TOKEN must differ from API_TOKEN; Claude access is off")
+        log.info("Claude access (/mcp): %s", "on" if settings.claude_access else "off")
         app.state.pool = db.open_pool(settings.database_url)
         project_files.install_template(settings.data_dir)
         from spaternum.projects.watcher import Watcher
 
         watcher = Watcher(app.state.pool, lambda: app.state.settings.data_dir)
         watcher.start()
-        yield
+        async with board_mcp.lifespan(mcp_app) if mcp_app else nullcontext():
+            yield
         watcher.stop()
         app.state.pool.close()
 
     app = FastAPI(title="Spaternum", lifespan=lifespan)
     app.state.settings = settings
+    mcp_app = board_mcp.app(app.state) if board_mcp else None
 
     # The Tauri webview's origin differs per platform; the token is the real check.
     # Date is exposed so clients can measure their clock drift.
@@ -81,9 +109,17 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
     api.include_router(projects.router)
     api.include_router(clients.router)
     api.include_router(archive.router)
+    api.include_router(board.router)
     for router in extra_routers:
         api.include_router(router)
     app.include_router(api)
+
+    # Claude's MCP endpoint, outside /api: it has its own token (board/mcp.py). Exact routes rather than
+    # app.mount("/mcp"): a Mount answers POST /mcp with a redirect to /mcp/, which an MCP client may not follow.
+    # Both addresses reach the same app, unchanged; .mcp.json uses /mcp.
+    if mcp_app:
+        app.add_route("/mcp", AsgiEndpoint(mcp_app), include_in_schema=False)
+        app.add_route("/mcp/", AsgiEndpoint(mcp_app), include_in_schema=False)
     return app
 
 

@@ -26,6 +26,11 @@ def chats_event(project: UUID | str) -> str:
     return json.dumps({"type": "chats", "project": str(project)})
 
 
+def board_event(project: UUID | str) -> str:
+    """This project's board changed: a card, a comment or a feature (agile-dashboard_spec.md, Claude access → Live)."""
+    return json.dumps({"type": "board", "project": str(project)})
+
+
 def notify(conn: Connection, payload: str) -> None:
     """Send on the stream; delivered when conn's transaction commits."""
     conn.execute("SELECT pg_notify('sync', %s)", (payload,))

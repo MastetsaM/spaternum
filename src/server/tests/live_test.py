@@ -25,6 +25,10 @@ def test_chats_event():
     assert json.loads(live.chats_event("p1")) == {"type": "chats", "project": "p1"}
 
 
+def test_board_event():
+    assert json.loads(live.board_event("p1")) == {"type": "board", "project": "p1"}
+
+
 def test_notify_reaches_listeners_on_the_sync_channel():
     with psycopg.connect(TEST_URL, autocommit=True) as listener, psycopg.connect(TEST_URL, autocommit=True) as sender:
         listener.execute("LISTEN sync")

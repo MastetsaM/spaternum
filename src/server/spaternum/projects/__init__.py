@@ -1,10 +1,11 @@
 """Projects module: project rows, their files on disk, archive and restore. Online only.
 Spec: planning/specs/projects_spec.md
 
-Public functions for other modules (the archive module): list_archived(conn), restore(conn, id).
+Public functions for other modules: list_archived(conn), restore(conn, id) (the archive module);
+get(conn, id), list_projects(conn), ids_by_folder(conn, folders) (the board: names and ids, only active projects).
 """
 
-from spaternum.projects.data import list_archived, restore
+from spaternum.projects.data import get, ids_by_folder, list_archived, list_projects, restore
 from spaternum.projects.routes import router
 
-__all__ = ["router", "list_archived", "restore"]
+__all__ = ["router", "list_archived", "restore", "get", "list_projects", "ids_by_folder"]
