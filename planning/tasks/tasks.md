@@ -263,7 +263,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
   - Chats named after the project in Remote Control ("Spaternum", "Spaternum 2")
   - Clients, minimal, and a project's client picked on its page ([[clients_spec]])
 - [x] Check on the devices (2026-12-22, after the warm-up fixes): Clients (make, link, archive, restore), editing (save, and the refusal when the file changed), file tabs and side by side, + from the phone (a project's first chat needs "Trust this folder?" answered on the PC)
-- [ ] Test drive: import spaternum itself on the PC, then work on it from its Projects clone (`~/Documents/Spaternum/projects/spaternum/`), with GitHub kept as a second remote; copy the git-ignored files (`CLAUDE.md`, `ops/.env`, signing keys) by hand
+- [x] Test drive (done; Mihail works on spaternum from inside the app, 2026-12-22): import spaternum itself on the PC, then work on it from its Projects clone (`~/Documents/Spaternum/projects/spaternum/`), with GitHub kept as a second remote; copy the git-ignored files (`CLAUDE.md`, `ops/.env`, signing keys) by hand
 
 Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an external terminal inside tmux, the phone uses Remote Control; unpushed clones are never deleted.
 
@@ -274,7 +274,7 @@ Plan agreed with Mihail: close what's open, talk ideas, then build one feature w
 - [x] Projects device check (Mihail, 2026-12-22). Works: Clients make/link/archive/restore, and archiving a client leaves its projects alone (keep that); editing saves; + on the phone starts a chat. Problems → the warm-up fixes below
 - [x] Notes with recordings on the PC: already checked by Mihail
 - [x] Red sync line: not seen in day-to-day use (Mihail, 2026-12-22)
-- [ ] Decide: do the spaternum-from-its-Projects-clone test drive today, or later
+- [x] Spaternum-from-its-Projects-clone test drive: already in use (Mihail, 2026-12-22)
 
 ### S1b. Warm-up fixes (first orchestrated build, after S2; Mihail, 2026-12-22)
 Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
