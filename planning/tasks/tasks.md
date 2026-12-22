@@ -282,7 +282,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 - [ ] **Live files (pub/sub):** a save sends "file changed" on the existing `/api/events` stream; open copies not being edited reload at once; one being edited shows "a newer version was saved" with **Load it** / **Keep mine** (overwrite). A push from the PC notifies too, through a git hook on the server. Cancel reloads the file. Cause found: an open file kept the version it was read with, so after any other save every save from it was refused, and Cancel didn't reload
 - [ ] **File tabs, code-editor style (PC):** each side has its own tab row; a file opens on the side last clicked; each tab has "move to the other side"; closing a side's last tab goes back to one pane
 - [ ] **Phone chats update live:** the server sends "chats changed" on the event stream when the PC's report changes; the phone's icon row updates without leaving the project, and also refreshes when coming back from the Claude app
-- [x] Shared contract first, alone (2026-12-22): every spec change for the four fixes; live events on `/api/events` (`spaternum/live.py`, `src/sync/live.ts`); `GET /api/clients/{id}` finds archived clients, with `archived_at`; `schema.ts` regenerated. 119 server, 205 client tests pass
+- [x] Shared contract first, alone (2026-12-22): every spec change for the four fixes; live events on `/api/events` (`spaternum/live.py`, `src/sync/live.ts`); `GET /api/clients/{id}` finds archived clients, with `archived_at`; `schema.ts` regenerated. 114 server, 205 client tests pass
 
 ### S2. Ideas
 - [x] Went through the Ideas list (2026-12-22); RAG later (Mihail)
