@@ -114,23 +114,24 @@ def make_imported(pool, data_dir: Path, upload: Path, kind: str, name: str, desc
 # The PC's running chats, as it last reported them, and the projects the phone asked a new chat for (projects_spec.md,
 # Phone). Kept in memory: the PC reports every 10 seconds while its app runs, so after a restart the list is back
 # within that time. One worker, one copy.
-chat_reports: dict = {"at": None, "chats": [], "start": set()}
+chat_reports: dict = {"at": None, "chats": [], "start": {}}  # start: folder → project name
 
 
 @router.put("/chats", response_model=ChatReported)
 def report_chats(reports: ChatReports):
-    """The PC's whole list of running chats, replacing the last one. Answers the folders the phone asked a new chat
-    for since the last report; the PC starts them."""
+    """The PC's whole list of running chats, replacing the last one. Answers the projects the phone asked a new chat
+    for since the last report, with their names for the chat's Remote Control title; the PC starts them."""
     chat_reports["at"] = datetime.now(UTC)
     chat_reports["chats"] = reports.chats
-    start, chat_reports["start"] = sorted(chat_reports["start"]), set()
-    return {"status": "reported", "start": start}
+    start, chat_reports["start"] = chat_reports["start"], {}
+    return {"status": "reported", "start": [{"folder": f, "name": n} for f, n in sorted(start.items())]}
 
 
 @router.post("/{id}/chats/new", response_model=Archived)
 def ask_new_chat(id: UUID, conn: Connection = Depends(get_conn)):
     """The phone asks the PC for a new chat in this project; it shows up in the chats once the PC has started it."""
-    chat_reports["start"].add(found(data.get(conn, id))["folder"])
+    project = found(data.get(conn, id))
+    chat_reports["start"][project["folder"]] = project["name"]
     return {"status": "asked"}
 
 

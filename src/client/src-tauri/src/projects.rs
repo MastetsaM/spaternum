@@ -96,30 +96,35 @@ pub(crate) fn check_session(folder: &str, session: &str) -> Result<(), String> {
 /// The command changes into the clone itself: tmux can start a new pane in its server's own folder
 /// instead of the one asked for (seen with a server started in a project folder since deleted,
 /// 2026-12-18), and Claude Code refuses to start in a folder that no longer exists.
-pub(crate) fn tmux_attach(session: &str, dir: &Path) -> Vec<String> {
+pub(crate) fn tmux_attach(session: &str, dir: &Path, title: &str) -> Vec<String> {
     let dir = dir.to_string_lossy();
     let quoted = format!("'{}'", dir.replace('\'', "'\\''"));
-    // Remote Control on, named so the Claude app's list shows which project and chat it is; the phone opens it
-    // straight from the project page (chats.rs, chat_links). The folder and number are checked names: no quoting needed.
-    let start = format!("cd {quoted} && exec claude --remote-control '{}'", chat_title(session));
+    // Remote Control on, named after the project (chats.ts, remoteTitle) so the Claude app's list
+    // says which it is; the phone opens it straight from the project page (chats.rs, chat_links).
+    // --name is what sets the title: --remote-control's own name argument was replaced by one Claude
+    // made up ("spaternum-56"), seen 2026-12-22 with Claude Code 2.1.354; --name stayed after the first message.
+    let title = shell_quote(&clean_title(title));
+    let start = format!("cd {quoted} && exec claude --remote-control {title} --name {title}");
     ["tmux", "new-session", "-A", "-s", session, "-c", &dir, &start].map(String::from).to_vec()
 }
 
-/// `spaternum-site` → "site · Chat 1", `spaternum-site_2` → "site · Chat 2".
-pub(crate) fn chat_title(session: &str) -> String {
-    let name = session.strip_prefix("spaternum-").unwrap_or(session);
-    match name.rsplit_once('_') {
-        Some((folder, n)) => format!("{folder} · Chat {n}"),
-        None => format!("{name} · Chat 1"),
-    }
+/// The title comes from the project's name, which anyone with the token can set: no control
+/// characters, and not too long for the Claude app's list.
+pub(crate) fn clean_title(title: &str) -> String {
+    let clean: String = title.chars().filter(|c| !c.is_control()).take(80).collect();
+    if clean.trim().is_empty() { "Spaternum".into() } else { clean.trim().to_string() }
+}
+
+fn shell_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "'\\''"))
 }
 
 /// Open one of the project's chats in a terminal window of its own, next to the app.
 #[tauri::command]
-pub fn project_open_chat(host: String, folder: String, session: String) -> Result<(), String> {
+pub fn project_open_chat(host: String, folder: String, session: String, title: String) -> Result<(), String> {
     check_session(&folder, &session)?;
     let dir = prepare(&host, &folder)?;
-    let tmux = tmux_attach(&session, &dir);
+    let tmux = tmux_attach(&session, &dir, &title);
     // `setsid -f` starts the terminal in a session of its own, outside the app's process group, so
     // the window stays open when the app restarts (`pnpm tauri dev` reloading after an update).
     // setsid's own process exits at once; waiting for it leaves no zombie behind.
@@ -338,10 +343,11 @@ mod chat_tests {
 
     #[test]
     fn a_chat_starts_in_its_clone() {
-        let cmd = tmux_attach("spaternum-site_2", Path::new("/home/a b/it's"));
+        let cmd = tmux_attach("spaternum-site_2", Path::new("/home/a b/it's"), "Bob's Site 2");
         assert_eq!(&cmd[..7], ["tmux", "new-session", "-A", "-s", "spaternum-site_2", "-c", "/home/a b/it's"]);
-        assert_eq!(cmd[7], r"cd '/home/a b/it'\''s' && exec claude --remote-control 'site · Chat 2'");
-        assert_eq!(chat_title("spaternum-site"), "site · Chat 1");
+        assert_eq!(cmd[7], r"cd '/home/a b/it'\''s' && exec claude --remote-control 'Bob'\''s Site 2' --name 'Bob'\''s Site 2'");
+        assert_eq!(clean_title("A\nB\x07"), "AB");
+        assert_eq!(clean_title("  "), "Spaternum");
     }
 
     #[test]

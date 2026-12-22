@@ -9,7 +9,7 @@ import { call } from "../api/client";
 import type { components } from "../api/schema";
 import { loadSettings, type Settings } from "../api/settings";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
-import { listChats, nextChat } from "./chats";
+import { listChats, nextChat, remoteTitle } from "./chats";
 import { gitHost } from "./pc";
 
 export type ChatLinks = components["schemas"]["ChatLinks"];
@@ -27,13 +27,13 @@ export function startChatReports() {
     if (!settings) return;
     try {
       const chats = await invoke<ChatReport[]>("chat_links");
-      const answer = await call<{ start?: string[] }>(settings, "/api/projects/chats", {
+      const answer = await call<{ start?: { folder: string; name: string }[] }>(settings, "/api/projects/chats", {
         method: "PUT",
         body: JSON.stringify({ chats }),
       });
-      for (const folder of answer.start ?? []) {
+      for (const { folder, name } of answer.start ?? []) {
         const session = nextChat(folder, await listChats(folder));
-        await invoke("chat_start", { host: gitHost(settings), folder, session });
+        await invoke("chat_start", { host: gitHost(settings), folder, session, title: remoteTitle(name, folder, session) });
       }
       // Remote Control connects a few seconds after the start: report again then, not in 10 s
       if (answer.start?.length) setTimeout(report, 5000);
