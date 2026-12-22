@@ -253,7 +253,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 
 ### I. Integrate and check (last)
 - [x] Tracks merged into `feature/projects`; 96 server, 184 client and 2 Rust tests pass, build passes; a live run of the server created a project, listed and read its files, refused a path outside it, archived it (2026-12-11). Compared against [[projects_spec]]: criteria 1–4 and 8–9 met in code; 5–7 (chat, phone, archive on devices) need the Pi's SSH setup and the device check
-- [ ] Merge into `main`, update the Pi, phone and PC; check every acceptance criterion on the devices; write the results in the spec
+- [~] Merge into `main` (done 2026-12-11), update the Pi, phone and PC (done 2026-12-22); check every acceptance criterion on the devices; write the results in the spec
 - [x] Import from a zip (PC, phone) or a folder (PC; a git repo keeps its history), as-is, several at once (one project each) — asked during the device check (Mihail, 2026-12-18). 104 server, 185 client, 3 Rust tests pass; a live run imported spaternum with all 307 commits
 - [x] Asked during the device check (Mihail, 2026-12-21/22), each in [[projects_spec]]; built, tested (109 server, 197 client, 8 Rust tests) and checked in WebKit with a stubbed server; on the Pi, PC and phone since 2026-12-22:
   - Every file opens: code and any other text as plain text with line numbers (found by content), pictures, sound and video
@@ -266,6 +266,37 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 - [ ] Test drive: import spaternum itself on the PC, then work on it from its Projects clone (`~/Documents/Spaternum/projects/spaternum/`), with GitHub kept as a second remote; copy the git-ignored files (`CLAUDE.md`, `ops/.env`, signing keys) by hand
 
 Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an external terminal inside tmux, the phone uses Remote Control; unpushed clones are never deleted.
+
+## Session 2026-12-22 — review, ideas, first orchestrated build
+Plan agreed with Mihail: close what's open, talk ideas, then build one feature with Claude as orchestrator handing work to subagents. Claude keeps notes while building and turns them into a standard loop (spec → build → test → check against the spec → merge → docs).
+
+### S1. Close the open checks (Mihail on the devices, Claude writes results)
+- [ ] Projects device check: Clients (make, link, archive, restore), editing (save; refusal when the file changed), file tabs, side by side, + from the phone → results in [[projects_spec]] and [[clients_spec]]
+- [ ] Notes with recordings on the PC → results in [[notes-recordings_spec]]
+- [ ] Red sync line: seen in day-to-day use or not? Close the item or open a `fix/…`
+- [ ] Decide: do the spaternum-from-its-Projects-clone test drive today, or later
+
+### S2. Ideas
+- [ ] Go through the Ideas list below; for each: keep, schedule, move to Maybe, or drop
+- [ ] New ideas from Mihail, written into Ideas with the date
+- [ ] Pick the order of the next features
+
+### S3. Get the first orchestrated feature ready (agile dashboard unless S2 changes it)
+- [ ] Answer the open questions in [[agile-dashboard_spec]] (card fields, ordering, durations, comments) and update the spec
+- [ ] Check the spec against what exists now (Projects module, Archive page, UI) and fix what has changed
+- [ ] Split into tracks like Projects: P0 contract alone (API in the spec, stub routes, client types), then parallel tracks that touch different folders, then integrate; write the tracks here with branch names
+- [ ] Start the orchestration notes: `docs/orchestration-log.md` (what was handed to whom, what came back, what went wrong, what had to be redone)
+
+### S4. Build it (Claude orchestrates)
+- [ ] P0 contract, alone
+- [ ] Parallel tracks, each in its own worktree and branch, tests passing before merging into the integration branch
+- [ ] Integrate: all tests, build, live run, comparison against the spec (scope, criteria, out of scope), mismatches reported
+- [ ] Merge into `main`, update the devices, device check with Mihail
+
+### S5. Make it the standard
+- [ ] From `docs/orchestration-log.md`: write the development loop as a decision (`planning/decisions/…-development-loop.md`), covering when to split into tracks, the hand-off brief for a subagent, how results are checked, and who updates the docs
+- [ ] Make agents and skills in `ai/` only for steps that repeated and worked (e.g. spec checker, docs sync); test each on the next feature before keeping it
+- [ ] Link the loop from `CLAUDE.md` rules and [[2026-10-20-git-workflow]]
 
 ## Later (ideas and loose ends, not scheduled)
 ### Ideas
