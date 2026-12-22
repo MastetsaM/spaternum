@@ -36,7 +36,12 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
         )
         app.state.pool = db.open_pool(settings.database_url)
         project_files.install_template(settings.data_dir)
+        from spaternum.projects.watcher import Watcher
+
+        watcher = Watcher(app.state.pool, lambda: app.state.settings.data_dir)
+        watcher.start()
         yield
+        watcher.stop()
         app.state.pool.close()
 
     app = FastAPI(title="Spaternum", lifespan=lifespan)
