@@ -354,6 +354,17 @@ button.danger { color: var(--error); border-color: var(--error); }
 .details .buttons { display: flex; gap: 8px; }
 .name-form { display: flex; gap: 6px; }
 
+/* Notes: several selected (select-several/01-notes_spec.md) */
+.notes-several-move { width: auto; max-width: 260px; padding: 6px 10px; }
+.notes-several-confirm { flex-basis: 100%; }
+.notes-several-confirm p { margin: 0 0 8px; }
+.notes-several-confirm .buttons { display: flex; gap: 8px; }
+.notes-several-message { flex-basis: 100%; margin: 0; }
+@media (max-width: 700px) {
+  /* Phone: the drop-down fills the rest of the bar's second line, next to Archive */
+  .notes-several-move { flex: 1; min-width: 0; max-width: none; }
+}
+
 /* ---- Archive ---- */
 
 .archive-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
