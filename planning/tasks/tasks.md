@@ -287,14 +287,15 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 ### S2. Ideas
 - [x] Went through the Ideas list (2026-12-22); RAG later (Mihail)
 - [x] New: three more workspaces beside Home, Clients, Projects and Tools — **Social media**, **Money** and **Personal** (Mihail, 2026-12-22); in Ideas below, each needs a spec
-- [ ] Order of the next features, proposed — Mihail to confirm (2026-12-22: workspaces now; transcription, RAG and other AI work later):
+- [ ] Order of the next features, proposed — Mihail to confirm (2026-12-22: workspaces and the AI menu now; transcription and RAG later):
   1. Warm-up fixes (S1b)
   2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
-  3. Select several items
-  4. Social media workspace
-  5. Money workspace
-  6. Personal workspace
-  - Later: transcription, AI menu, RAG
+  3. AI menu — a Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
+  4. Select several items
+  5. Social media workspace
+  6. Money workspace
+  7. Personal workspace
+  - Later: transcription, RAG
   Housekeeping in between; the real PC install first among them
 
 ### S3. Get the first orchestrated feature ready (agile dashboard unless S2 changes it)
