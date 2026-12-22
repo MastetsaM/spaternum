@@ -17,6 +17,7 @@ from spaternum.projects import data, files
 from spaternum.projects.models import (
     Archived,
     ChatLinks,
+    ChatReported,
     ChatReports,
     NewProject,
     Project,
@@ -108,17 +109,27 @@ def make_imported(pool, data_dir: Path, upload: Path, kind: str, name: str, desc
         return project
 
 
-# The PC's running chats, as it last reported them (projects_spec.md, Phone). Kept in memory: the PC reports every
-# 30 seconds while its app runs, so after a restart the list is back within that time. One worker, one copy.
-chat_reports: dict = {"at": None, "chats": []}
+# The PC's running chats, as it last reported them, and the projects the phone asked a new chat for (projects_spec.md,
+# Phone). Kept in memory: the PC reports every 10 seconds while its app runs, so after a restart the list is back
+# within that time. One worker, one copy.
+chat_reports: dict = {"at": None, "chats": [], "start": set()}
 
 
-@router.put("/chats", response_model=Archived)
+@router.put("/chats", response_model=ChatReported)
 def report_chats(reports: ChatReports):
-    """The PC's whole list of running chats, replacing the last one."""
+    """The PC's whole list of running chats, replacing the last one. Answers the folders the phone asked a new chat
+    for since the last report; the PC starts them."""
     chat_reports["at"] = datetime.now(UTC)
     chat_reports["chats"] = reports.chats
-    return {"status": "reported"}
+    start, chat_reports["start"] = sorted(chat_reports["start"]), set()
+    return {"status": "reported", "start": start}
+
+
+@router.post("/{id}/chats/new", response_model=Archived)
+def ask_new_chat(id: UUID, conn: Connection = Depends(get_conn)):
+    """The phone asks the PC for a new chat in this project; it shows up in the chats once the PC has started it."""
+    chat_reports["start"].add(found(data.get(conn, id))["folder"])
+    return {"status": "asked"}
 
 
 def chat_order(session: str) -> int:

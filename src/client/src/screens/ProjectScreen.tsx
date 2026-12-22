@@ -3,8 +3,8 @@
 // holds the status with Archive beside it, and the files (Mihail, 2026-12-17).
 
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ChevronDown, ChevronRight, FileText, Folder as FolderIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, FileText, Folder as FolderIcon, LoaderCircle, MessageSquare, Plus, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { loadSettings } from "../api/settings";
 import { Layout } from "../layout/Layout";
@@ -22,8 +22,8 @@ import {
 } from "../projects/projects";
 import { call } from "../api/client";
 import { cloneState, removeClone } from "../projects/pc";
-import { chatLabel } from "../projects/chats";
-import { getChatLinks, pcQuiet, remoteUrl, type ChatLinks } from "../projects/remote";
+import { chatLabel, chatNumber } from "../projects/chats";
+import { askNewChat, getChatLinks, pcQuiet, remoteUrl, type ChatLinks } from "../projects/remote";
 import { ProjectReader } from "./ProjectReader";
 import { ProjectTabs } from "./ProjectTabs";
 
@@ -173,12 +173,19 @@ export function ProjectScreen() {
 
 /**
  * The chat runs on the PC (ProjectTabs there). The phone reaches it through Claude Code's Remote
- * Control, in the Claude app: one button per chat running on the PC opens that chat's session.
+ * Control, in the Claude app: icons as on the PC, one per chat running there, each opening that
+ * chat's session; + asks the PC for a new chat and opens it once the PC has started it.
  */
 function PhoneChat({ projectId, folder }: { projectId: string; folder: string }) {
   const [links, setLinks] = useState<ChatLinks | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true; // again after React's development remount
+    return () => void (alive.current = false);
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -191,36 +198,58 @@ function PhoneChat({ projectId, folder }: { projectId: string; folder: string })
     };
   }, [projectId, attempt]);
 
-  const refresh = <button onClick={() => setAttempt((n) => n + 1)}>Refresh</button>;
   const chats = links?.chats ?? [];
+  const quiet = links !== null && pcQuiet(links.reported_at, Date.now());
+
+  const newChat = async () => {
+    const settings = loadSettings()!;
+    const before = new Set(chats.map((c) => c.session));
+    setWaiting(true);
+    setError("");
+    try {
+      await askNewChat(settings, projectId);
+      // the PC picks it up within 10 s, then Remote Control takes a few more
+      for (const until = Date.now() + 60_000; Date.now() < until && alive.current; ) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const now = await getChatLinks(settings, projectId);
+        if (!alive.current) return;
+        setLinks(now);
+        const started = now.chats.find((c) => !before.has(c.session));
+        if (started) return void openUrl(remoteUrl(started.remote));
+      }
+      setError("The PC didn't start the chat. A project's first chat waits on the PC for \"Trust this folder?\".");
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      if (alive.current) setWaiting(false);
+    }
+  };
+
   return (
     <div className="project-chat">
-      <span className="muted">Chat runs on the PC.</span>
-      {error && (
-        <span className="error">
-          {error} {refresh}
-        </span>
-      )}
-      {links && chats.length === 0 && (
-        <>
-          <span className="muted">No chat is running there.</span>
-          <button onClick={() => openUrl("https://claude.ai/code")}>Open Claude</button>
-          {refresh}
-        </>
-      )}
-      {chats.length > 0 && (
-        <>
-          {chats.map((c) => (
-            <button key={c.session} onClick={() => openUrl(remoteUrl(c.remote))}>
-              Open {chatLabel(folder, c.session)}
-            </button>
-          ))}
-          {refresh}
-          {pcQuiet(links!.reported_at, Date.now()) && (
-            <p className="muted">The PC app hasn't checked in for a while: these chats may have ended.</p>
-          )}
-        </>
-      )}
+      <div className="tab-bar">
+        {chats.map((c) => (
+          <button
+            key={c.session}
+            onClick={() => openUrl(remoteUrl(c.remote))}
+            title={chatLabel(folder, c.session)}
+            aria-label={chatLabel(folder, c.session)}
+          >
+            <MessageSquare size={18} />
+            {chats.length > 1 && <span>{chatNumber(folder, c.session)}</span>}
+          </button>
+        ))}
+        <button onClick={newChat} disabled={waiting || quiet} title="New chat" aria-label="New chat">
+          {waiting ? <LoaderCircle size={18} className="spin" /> : <Plus size={18} />}
+        </button>
+        <div className="tab-actions">
+          <button onClick={() => setAttempt((n) => n + 1)} title="Refresh" aria-label="Refresh">
+            <RefreshCw size={18} />
+          </button>
+        </div>
+      </div>
+      {quiet && <p className="muted">The PC app is off: chats run there.</p>}
+      {error && <p className="error">{error}</p>}
     </div>
   );
 }

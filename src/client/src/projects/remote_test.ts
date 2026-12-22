@@ -10,6 +10,6 @@ describe("phone chat links", () => {
     const now = Date.parse("2026-12-21T12:00:00Z");
     expect(pcQuiet(null, now)).toBe(true);
     expect(pcQuiet("2026-12-21T11:59:30Z", now)).toBe(false);
-    expect(pcQuiet("2026-12-21T11:57:00Z", now)).toBe(true);
+    expect(pcQuiet("2026-12-21T11:58:30Z", now)).toBe(true);
   });
 });

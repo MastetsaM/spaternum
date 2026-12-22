@@ -295,7 +295,7 @@ def test_import_refuses_a_bad_bundle_a_taken_folder_and_a_blank_name(client, dat
 def test_chat_links(client):
     from spaternum.projects import routes
 
-    routes.chat_reports.update(at=None, chats=[])
+    routes.chat_reports.update(at=None, chats=[], start=set())
     site = create(client, "site")
     other = create(client, "other")
     assert client.get(f"/api/projects/{site['id']}/chats").json() == {"reported_at": None, "chats": []}
@@ -306,7 +306,7 @@ def test_chat_links(client):
         {"folder": "site", "session": "spaternum-site_2", "remote": "session_01B"},
         {"folder": "other", "session": "spaternum-other", "remote": "session_01D"},
     ]
-    assert client.put("/api/projects/chats", json={"chats": reports}).json() == {"status": "reported"}
+    assert client.put("/api/projects/chats", json={"chats": reports}).json() == {"status": "reported", "start": []}
     got = client.get(f"/api/projects/{site['id']}/chats").json()
     assert got["reported_at"] is not None
     assert [c["remote"] for c in got["chats"]] == ["session_01A", "session_01B", "session_01C"]
@@ -325,3 +325,16 @@ def test_chat_links(client):
     ]:
         assert client.put("/api/projects/chats", json={"chats": [bad]}).status_code == 422
     assert client.get(f"/api/projects/{uuid.uuid4()}/chats").status_code == 404
+
+
+def test_phone_asks_for_a_new_chat(client):
+    from spaternum.projects import routes
+
+    routes.chat_reports.update(at=None, chats=[], start=set())
+    site = create(client, "site")
+    assert client.post(f"/api/projects/{site['id']}/chats/new").json() == {"status": "asked"}
+    assert client.post(f"/api/projects/{site['id']}/chats/new").status_code == 200  # twice is still one
+    # the PC's next report gets it, once
+    assert client.put("/api/projects/chats", json={"chats": []}).json()["start"] == ["site"]
+    assert client.put("/api/projects/chats", json={"chats": []}).json()["start"] == []
+    assert client.post(f"/api/projects/{uuid.uuid4()}/chats/new").status_code == 404
