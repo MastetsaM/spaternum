@@ -54,8 +54,8 @@ Each card has a list of comments, for taking notes on the topic as it moves alon
 ## Archiving
 Nothing is deleted — things are archived.
 - **Cards:** an Archive button on the card. Archived cards leave the board but stay stored. Only Mihail archives, in the app; Claude can move a card to Done but has no archive tool (Mihail, 2026-12-22).
-- **Projects:** a project is archived, never deleted; its board and cards are archived with it.
-- Archived cards are viewed and restored on the app's **shared Archive page** — the module provides `list_archived()` and `restore(id)` ([[2026-10-20-architecture-modular-monolith]]).
+- **Projects:** a project is archived, never deleted; its board and cards are archived with it: they leave every board and the All boards view, and come back as they were when the project is restored (how: [[01-server_spec]]).
+- Archived cards are viewed and restored on the app's **shared Archive page**, as type `card` — the module provides `list_archived(conn)` and `restore(conn, id)` and joins the archive module's list ([[archive_spec]], [[2026-10-20-architecture-modular-monolith]]).
 
 ## All boards (decided 2026-12-22)
 A view in the Projects section with the same six columns and the cards of every non-archived project, each card showing its project's name. Filters: project, feature. Same card actions as on a project's board. Archived projects' cards don't show.
@@ -67,12 +67,12 @@ A view in the Projects section with the same six columns and the cards of every 
 - **No approval prompt:** approved once in the PC's user settings — details in [[projects_spec]] (Chat → "Claude Code's questions answered ahead").
 - **Tools:** list the board (optionally one column), read a card with its comments, create a card, move it, set/clear blocked (with a reason), set the due date, edit it, add a comment, list the project's features and create one, set a card's feature. No archiving.
 - **Live:** a change made through MCP sends the same event on `/api/events` as one made in the app, so the board on screen updates.
-- **Rules:** the template's `CLAUDE.md`, `shared.md` and the `create tasks` command say tasks live on the board, not in `tasks.md`.
+- **Rules:** the template's `CLAUDE.md` and its `create tasks` command, and the shared `ai/shared.md`, say tasks live on the board, not in `tasks.md`. `shared.md` isn't part of the template: it lives only in the server's data folder (never in the repo), so it's changed by hand ([[02-mcp_spec]], steps for Mihail).
 
 ## Inputs and outputs
 - **Input:** create, edit, move and archive cards; set or clear the blocked flag; set a due date; add comments — from the app, or from Claude through MCP.
 - **Output:** one board per project and the All boards view, showing cards grouped by column; cards, features, moves and comments stored on the server in tables owned by this module.
-- **Depends on:** the project manager module, for the list of projects. Reads project IDs only, through that module's API, never its tables ([[2026-10-20-architecture-modular-monolith]]).
+- **Depends on:** the project manager module, for the list of projects. Reads project ids and names (names for All boards and the Archive page) only through that module's public functions (`get`, `list_projects`, `ids_by_folder`), never its tables ([[2026-10-20-architecture-modular-monolith]]).
 - **Connectivity:** online-only, like Projects, Clients and Archive (notes and the calendar work offline) ([[2026-10-20-offline-latest-write-wins]]).
 
 ## Acceptance criteria (done when…)
@@ -92,7 +92,7 @@ A view in the Projects section with the same six columns and the cards of every 
 
 ## Edge cases and failure modes
 - Server unreachable → the board shows a clear error; no change is silently lost.
-- Two devices edit the same card → latest write wins (`updated_at`).
+- Two devices edit the same card → latest write wins: the board is online only, so the server applies each change as it arrives, field by field, and sets `updated_at` ([[01-server_spec]]).
 - Empty board → empty columns are still shown, so the flow is visible.
 - Due date in the past → shown in red; nothing else changes.
 - A feature's spec file no longer exists → the link shows greyed, the feature stays.
@@ -110,7 +110,7 @@ A view in the Projects section with the same six columns and the cards of every 
 When the board goes live: the open items of each project's `tasks.md` are imported as cards (one feature per block); the file stays where it is as a record, but nothing links to it any more — the `[[tasks]]` links in specs, decisions and `CLAUDE.md` files are removed, and the template no longer creates `planning/tasks/tasks.md`.
 
 ## Open questions
-None left for the design (all answered 2026-12-22). Still to check before building: the spec against the current Projects module and UI, and the split into tracks ([[tasks]] S3).
+None left for the design (all answered 2026-12-22). Checked against the code and split into tracks on 2026-12-22: see Build plan. Choices made while splitting, for Mihail to confirm, are listed there.
 
 ## Related
 [[PRD]] · [[TECH]] · [[tasks]] · [[2026-10-20-architecture-modular-monolith]] · [[2026-10-20-git-workflow]] · [[2026-12-22-tasks-on-board-via-mcp]] · [[projects_spec]]
