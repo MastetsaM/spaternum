@@ -118,6 +118,9 @@ Changes from the vault template:
 - **Unpushed changes:** the PC never deletes a clone that has commits or changes not on the server; it warns "push first" and keeps the clone until they are pushed (Mihail, 2026-12-03). Archiving on the PC is refused until they're pushed; for a project archived on the phone, the PC's Projects grid deletes the clone next time it loads, or lists it as kept.
 - It shows on the shared Archive page and restores from there: `projects` adds `list_archived` and `restore` ([[archive_spec]]).
 
+## Device check (2026-12-22)
+- Clients (make, link, archive, restore), editing, file tabs and side by side, + from the phone: checked by Mihail. The first round found every save refused, unclear wording, and the PC's chat tabs not updating; fixed (Live updates, Editing, Chat above). Second round: everything works as intended. Accepted: an ended chat's icon stays on the phone up to ~10 s.
+
 ## Acceptance criteria (done when…)
 1. The grid shows every non-archived project with name, status, client (blank) and last updated, on PC and phone.
 2. New project creates the row and the folder from the template, with placeholders filled in.

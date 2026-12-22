@@ -46,11 +46,14 @@ Run, migrate and test commands are at the top of `spaternum/main.py`, `spaternum
 | `spaternum/migrate.py` | Applies `<module>/migrations/NNN_*.sql` in order, each once |
 | `spaternum/sync.py` | The reusable pull/push helper; one `SyncTable` per synced table, with optional reject and on-archive hooks |
 | `spaternum/events.py` | The SSE stream: `LISTEN sync`, keepalive every 25 s |
+| `spaternum/live.py` | Live events besides table names on the same stream: `files_event`, `chats_event`, `notify` ([[projects_spec]], Live updates) |
 | `spaternum/core/migrations/` | `sync_notify()`, the trigger function every synced table uses |
 | `spaternum/notes/` | Tables `note_folders`, `notes` and `note_recordings`. `tables.py`: models, the folder-loop check, archiving a folder or note archives what's inside. `audio.py`: recording upload (size check, 507 when the disk is full) and streaming with Range. `archive.py`: list and restore for the Archive page |
 | `spaternum/calendar/` | Table `calendar_events` (one-offs, series and their exceptions). `tables.py`: the model, archiving a series archives its exceptions. `archive.py`: list and restore (a series with its exceptions) |
+| `spaternum/projects/` | Table `projects`; each project's files are a git repo under `DATA_DIR/projects/`. `files.py`: template, tree, read, save + commit, import. `routes.py`: the API, the PC's chat reports (in memory) and their chats events. `watcher.py`: a thread that reads every project's `HEAD` every 2 s and sends a files event when it moves |
+| `spaternum/clients/` | Table `clients` (minimal). `GET /api/clients/{id}` also finds archived ones, so a project can name them |
 | `spaternum/archive/` | Owns no tables. `/api/archive` asks each module's `archive.py` |
-| `tests/` | pytest against a real Postgres: one `*_test.py` per module, plus `conftest.py` (database and client fixtures) |
+| `tests/` | pytest against a real Postgres: one `*_test.py` per module, plus `conftest.py` (database and client fixtures). `TEST_DATABASE` names the test database, so parallel runs (worktrees) don't wipe each other's |
 | `Dockerfile` | Image built on the machine that runs it (see `ops/`) |
 
 ## Client — `client/src/`
@@ -69,6 +72,7 @@ Start reading at `main.tsx`, which starts sync and the recording uploads, then `
 | `api/schema.ts` | Generated from the server's OpenAPI (`pnpm gen:api`). Never edit by hand |
 | `sync/db.ts` | RxDB: the collections `note_folders`, `notes`, `note_recordings`, `calendar_events`, their replication, and `awaitInSync(table)` |
 | `sync/events.ts` | Reads the SSE stream with fetch, reconnects, 60 s silence watchdog |
+| `sync/live.ts` | Live events from the stream (files, chats) and the client-made `reconnect`: `onLive`, `touchesFile`, `touchesChats` |
 | `sync/clock.ts` | `serverNow()`: the device clock corrected by the server's `Date` header |
 | `sync/status.ts` | Online dot, "token rejected" state, and the modules whose sync the server refuses (the red sync warning under the header); `onStatusChange()` lets code react to coming back online |
 | `notes/notes.ts` | Pure rules: the title (its own, the first line, or the first recording's date-time), what the editor saves, order, search, tags and folder tags, the Pinned list, recordings per note, folder tree, allowed moves, hiding what's inside a just-archived folder |
@@ -81,8 +85,10 @@ Start reading at `main.tsx`, which starts sync and the recording uploads, then `
 | `notes/recordings/audio.ts` | Reading a file's duration, fetching audio from the server, and the player: one recording at a time, with position kept per recording, seeking and speed |
 | `calendar/store.ts` | Calendar events read from RxDB, and the writes `calendar.ts` decides (put rows, archive ids) stored |
 | `calendar/display.ts` | Screen rules: the view kept in `localStorage`, days with a dot in the year view, form inputs ↔ stored times, the 30-minute time list, finding an occurrence by its key and again after a save |
-| `archive/archive.ts` | Archive page calls and display rules |
-| `screens/` | One screen per route: `NotesScreen` (with `NoteRecordings.tsx` for Record and the recordings, `NotesTree.tsx` for the settings placeholder and the full tree), `CalendarScreen` (FullCalendar; the tool panel's day list; the event form, in the tool panel on the PC and its own screen on the phone; the *only this one / following / all* question), `ArchiveScreen`, `FavoritesScreen`, `SettingsScreen`. `Placeholders.tsx` holds Home, Tools, Clients and Projects |
+| `archive/archive.ts` | Archive page calls and display rules; the filter can come from the address (`?type=client`) |
+| `projects/` | `projects.ts` (calls), `files.ts` (tree, read without cache, save), `liveFile.ts` (what the reader does when its file changed; unsaved edits kept across a remount), `openFiles.ts` (open tabs and the two sides), `chats.ts` (tmux sessions on the PC), `remote.ts` (the PC's chat reports; the phone's chat links), `pc.ts` (clones) |
+| `clients/clients.ts` | Client calls; a project's client label, archived ones by name |
+| `screens/` | One screen per route: `NotesScreen` (with `NoteRecordings.tsx` for Record and the recordings, `NotesTree.tsx` for the settings placeholder and the full tree), `CalendarScreen` (FullCalendar; the tool panel's day list; the event form, in the tool panel on the PC and its own screen on the phone; the *only this one / following / all* question), `ArchiveScreen`, `FavoritesScreen`, `SettingsScreen`, `ProjectsScreen` (grid), `ProjectScreen` (one project: right panel, `ProjectClient.tsx` picker, `ProjectTabs.tsx` tabs, chats and sides on the PC, `ProjectReader.tsx` reader and editor, `PhoneChat.tsx` the phone's chat row), `ClientsScreen` (list and one client). `Placeholders.tsx` holds Home and Tools |
 | `*_test.ts` | Vitest tests next to the code they test (`pnpm test`) |
 
 Other client files:

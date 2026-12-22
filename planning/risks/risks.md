@@ -64,5 +64,11 @@
 - The phone opens each PC chat's Remote Control session through ids the PC app reads from `~/.claude/sessions/<pid>.json`, Claude Code's own state, not a documented interface. Chat titles depend on `--name`, since `--remote-control`'s name argument didn't set the local name (Claude Code 2.1.354, 2026-12-22). A Claude Code update can change either.
 - **Mitigation:** if the files change, the phone shows no chat icons and nothing else breaks; the reading is in one place (`chats.rs`, `link_from`) with tests. Our own remote keyboard ([[tasks]], Ideas) would remove the dependency ([[projects_spec]], Phone).
 
+## Project watcher reads git's own files
+- **Description:** live file updates come from a server thread that reads each project's `.git/HEAD` and refs every 2 s instead of running git. A git version that stores refs differently (reftable) would stop the events without an error.
+- **Likelihood:** low (reftable isn't the default)
+- **Impact:** medium (devices stop updating by themselves; saves still work and a refused save is still caught)
+- **Mitigation:** the watcher logs a "moved" line for every change, so silence in the logs during edits is the sign; then switch `read_head` to `git rev-parse`.
+
 ## Related
 [[PRD]] · [[TECH]] · [[tasks]] · [[voice-notes_spec]] · [[deploy_spec]] · [[projects_spec]]

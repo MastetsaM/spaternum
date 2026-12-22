@@ -253,7 +253,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
 
 ### I. Integrate and check (last)
 - [x] Tracks merged into `feature/projects`; 96 server, 184 client and 2 Rust tests pass, build passes; a live run of the server created a project, listed and read its files, refused a path outside it, archived it (2026-12-11). Compared against [[projects_spec]]: criteria 1–4 and 8–9 met in code; 5–7 (chat, phone, archive on devices) need the Pi's SSH setup and the device check
-- [~] Merge into `main` (done 2026-12-11), update the Pi, phone and PC (done 2026-12-22); check every acceptance criterion on the devices; write the results in the spec
+- [x] Merge into `main` (done 2026-12-11), update the Pi, phone and PC (done 2026-12-22); check every acceptance criterion on the devices; write the results in the spec (Device check section, 2026-12-22)
 - [x] Import from a zip (PC, phone) or a folder (PC; a git repo keeps its history), as-is, several at once (one project each) — asked during the device check (Mihail, 2026-12-18). 104 server, 185 client, 3 Rust tests pass; a live run imported spaternum with all 307 commits
 - [x] Asked during the device check (Mihail, 2026-12-21/22), each in [[projects_spec]]; built, tested (109 server, 197 client, 8 Rust tests) and checked in WebKit with a stubbed server; on the Pi, PC and phone since 2026-12-22:
   - Every file opens: code and any other text as plain text with line numbers (found by content), pictures, sound and video
@@ -262,7 +262,7 @@ Planned for **parallel work** (Mihail, 2026-12-03): after P0, the tracks touch d
   - File tabs, on PC and phone; side by side on the PC
   - Chats named after the project in Remote Control ("Spaternum", "Spaternum 2")
   - Clients, minimal, and a project's client picked on its page ([[clients_spec]])
-- [ ] Check on the devices: Clients (make, link, archive, restore), editing (save, and the refusal when the file changed), file tabs and side by side, + from the phone (a project's first chat needs "Trust this folder?" answered on the PC)
+- [x] Check on the devices (2026-12-22, after the warm-up fixes): Clients (make, link, archive, restore), editing (save, and the refusal when the file changed), file tabs and side by side, + from the phone (a project's first chat needs "Trust this folder?" answered on the PC)
 - [ ] Test drive: import spaternum itself on the PC, then work on it from its Projects clone (`~/Documents/Spaternum/projects/spaternum/`), with GitHub kept as a second remote; copy the git-ignored files (`CLAUDE.md`, `ops/.env`, signing keys) by hand
 
 Questions answered 2026-12-03: git over SSH; react-markdown + pdf.js; chat in an external terminal inside tmux, the phone uses Remote Control; unpushed clones are never deleted.
@@ -290,7 +290,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 ### S2. Ideas
 - [x] Went through the Ideas list (2026-12-22); RAG later (Mihail)
 - [x] New: three more workspaces beside Home, Clients, Projects and Tools — **Social media**, **Money** and **Personal** (Mihail, 2026-12-22); in Ideas below, each needs a spec
-- [ ] Order of the next features, proposed — Mihail to confirm (2026-12-22: workspaces and the AI menu now; transcription and RAG later):
+- [x] Order of the next features, confirmed by Mihail (2026-12-22: workspaces and the AI menu now; transcription and RAG later):
   1. Warm-up fixes (S1b)
   2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
   3. AI menu — a Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)

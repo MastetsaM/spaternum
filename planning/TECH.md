@@ -30,7 +30,7 @@ Where each piece lives in the code: `src/CONTEXT.md`.
 - Server: per synced table, `GET` **pull** (changes after a checkpoint `seq`, ordered, limited — `seq` is assigned by the server from a sequence on every write; never pull by the client's `updated_at`, which would miss late pushes of old offline edits) and `POST` **push** (latest-write-wins upsert: `ON CONFLICT (id) DO UPDATE … WHERE excluded.updated_at > t.updated_at`). One reusable helper; SQL stays in each module.
 - Schema change = SQL migration on the server **and** a bumped RxDB schema version with a migration function on the client.
 - Conflicts: **latest `updated_at` wins**. Single user, so acceptable.
-- Server push: SSE endpoint fed by Postgres `LISTEN/NOTIFY` → RxDB pull stream; the `seq` pull catches up after offline periods.
+- Server push: SSE endpoint fed by Postgres `LISTEN/NOTIFY` → RxDB pull stream; the `seq` pull catches up after offline periods. The same stream carries live events as JSON (a project's files changed, its chats changed), sent by a server thread watching each project's git `HEAD` and by the PC's chat reports ([[projects_spec]], Live updates).
 - Clock drift: correct `updated_at` with the offset from the server's `Date` header.
 - Online/offline indicator comes from the last sync's result — `navigator.onLine` stays true in airplane mode on Android.
 - Open the RxDB database once (React StrictMode runs effects twice in development).
