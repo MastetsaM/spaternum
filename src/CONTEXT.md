@@ -76,6 +76,7 @@ Start reading at `main.tsx`, which starts sync and the recording uploads, then `
 | `sync/clock.ts` | `serverNow()`: the device clock corrected by the server's `Date` header |
 | `sync/status.ts` | Online dot, "token rejected" state, and the modules whose sync the server refuses (the red sync warning under the header); `onStatusChange()` lets code react to coming back online |
 | `notes/notes.ts` | Pure rules: the title (its own, the first line, or the first recording's date-time), what the editor saves, order, search, tags and folder tags, the Pinned list, recordings per note, folder tree, allowed moves, hiding what's inside a just-archived folder |
+| `notes/several.ts` | Several notes and folders at once: the row keys (`note:<id>`, `folder:<id>`), and the rules for archiving and moving several ([[select-several_spec]]) |
 | `notes/store.ts` | Notes, folders and recordings read from RxDB; notes and folders written. The ids of folders archived on this device are kept in `localStorage` |
 | `notes/recordings/logic.ts` | Pure rules: file names, recovery, the 1-hour split, upload state, playback source, labels |
 | `notes/recordings/files.ts` | The only code that touches audio files: the `voice-notes/` folder in app storage (old name kept) |
@@ -86,9 +87,11 @@ Start reading at `main.tsx`, which starts sync and the recording uploads, then `
 | `calendar/store.ts` | Calendar events read from RxDB, and the writes `calendar.ts` decides (put rows, archive ids) stored |
 | `calendar/display.ts` | Screen rules: the view kept in `localStorage`, days with a dot in the year view, form inputs ↔ stored times, the 30-minute time list, finding an occurrence by its key and again after a save |
 | `archive/archive.ts` | Archive page calls and display rules; the filter can come from the address (`?type=client`) |
+| `archive/several.ts` | Several Archive rows at once: `itemKey` (`<module>:<id>`), and restoring several ([[select-several_spec]]) |
+| `select/` | Selecting several rows in a list ([[select-several_spec]]): `selection.ts` the pure rules (toggle, Shift range, prune), `useSelection.ts` the hook (state, Ctrl/Shift clicks, long-press, Esc, Back as one pushed history entry), `SelectBar.tsx` the bar ("N selected", actions, ✕) |
 | `projects/` | `projects.ts` (calls), `files.ts` (tree, read without cache, save), `liveFile.ts` (what the reader does when its file changed; unsaved edits kept across a remount), `openFiles.ts` (open tabs and the two sides), `chats.ts` (tmux sessions on the PC), `remote.ts` (the PC's chat reports; the phone's chat links), `pc.ts` (clones) |
 | `clients/clients.ts` | Client calls; a project's client label, archived ones by name |
-| `screens/` | One screen per route: `NotesScreen` (with `NoteRecordings.tsx` for Record and the recordings, `NotesTree.tsx` for the settings placeholder and the full tree), `CalendarScreen` (FullCalendar; the tool panel's day list; the event form, in the tool panel on the PC and its own screen on the phone; the *only this one / following / all* question), `ArchiveScreen`, `FavoritesScreen`, `SettingsScreen`, `ProjectsScreen` (grid), `ProjectScreen` (one project: right panel, `ProjectClient.tsx` picker, `ProjectTabs.tsx` tabs, chats and sides on the PC, `ProjectReader.tsx` reader and editor, `PhoneChat.tsx` the phone's chat row), `ClientsScreen` (list and one client). `Placeholders.tsx` holds Home and Tools |
+| `screens/` | One screen per route: `NotesScreen` (with `NoteRecordings.tsx` for Record and the recordings, `NotesTree.tsx` for the settings placeholder and the full tree), `CalendarScreen` (FullCalendar; the tool panel's day list; the event form, in the tool panel on the PC and its own screen on the phone; the *only this one / following / all* question), `ArchiveScreen`, `FavoritesScreen`, `SettingsScreen`, `ProjectsScreen` (grid), `ProjectScreen` (one project: right panel, `ProjectClient.tsx` picker, `ProjectTabs.tsx` tabs, chats and sides on the PC, `ProjectReader.tsx` reader and editor, `PhoneChat.tsx` the phone's chat row), `ClientsScreen` (list and one client). Selecting several: `NotesSelection.tsx` (the Notes list's bar actions, Archive and Move to) and `ArchiveSelection.tsx` (the Archive page's, Select all and Restore). `Placeholders.tsx` holds Home and Tools |
 | `*_test.ts` | Vitest tests next to the code they test (`pnpm test`) |
 
 Other client files:
@@ -116,4 +119,4 @@ Other client files:
 - Tests: `feature-name_test.*`.
 
 ## Related
-[[CLAUDE]] · [[TECH]] · [[tasks]] · [[PRD]] · [[client-foundation_spec]] · [[notes_spec]] · [[notes-recordings_spec]] · [[voice-notes_spec]] · [[archive_spec]] · [[server-foundation_spec]] · [[calendar_spec]]
+[[CLAUDE]] · [[TECH]] · [[tasks]] · [[PRD]] · [[client-foundation_spec]] · [[notes_spec]] · [[notes-recordings_spec]] · [[voice-notes_spec]] · [[archive_spec]] · [[server-foundation_spec]] · [[calendar_spec]] · [[select-several_spec]]

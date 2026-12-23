@@ -73,3 +73,15 @@ def test_unknown_module_or_id_is_404(client, archived):
     assert client.post(f"/api/archive/nope/{uuid.uuid4()}/restore").status_code == 404
     assert client.post(f"/api/archive/notes/{uuid.uuid4()}/restore").status_code == 404
     assert client.get("/api/archive", headers={"Authorization": ""}).status_code == 401
+
+
+def test_restore_several_in_a_row_twice_and_wrong_module_is_404(client, archived):
+    """select-several calls restore once per item, back to back: a second call on the same id, or a
+    real id under another module, must answer 404 (counted as "already") and change nothing."""
+    f = archived["folder"]["id"]
+    for module in ("calendar", "projects", "clients"):
+        assert client.post(f"/api/archive/{module}/{f}/restore").status_code == 404
+    assert client.post(f"/api/archive/notes/{f}/restore").status_code == 200
+    assert client.post(f"/api/archive/notes/{f}/restore").status_code == 404
+    assert [i["type"] for i in client.get("/api/archive").json()] == ["recording", "note"]
+    assert client.post("/api/archive/notes/not-a-uuid/restore").status_code == 422

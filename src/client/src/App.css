@@ -70,6 +70,56 @@ input {
 /* Selected tag or filter: accent text and border. After .tag so it wins */
 .on { color: var(--accent); border-color: var(--accent); }
 
+/* ---- Selecting (select-several_spec.md) ---- */
+
+/* The bar that replaces the top of a list while selecting: count, actions, ✕ */
+.select-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.select-count { white-space: nowrap; }
+.select-actions { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.select-close { color: var(--muted); padding: 6px; }
+
+/* A selectable row: checkbox before the row's link; the line under the row moves to the row itself */
+.select-row {
+  display: flex;
+  align-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.select-row a { -webkit-user-drag: none; }
+.note-list .select-row { border-bottom: 1px solid var(--line); }
+.note-list .select-row > a { flex: 1; min-width: 0; border-bottom: none; }
+.archive-list li.select-row { justify-content: flex-start; }
+.archive-list li.select-row > div { flex: 1; }
+.select-row.selected { background: var(--panel); }
+.select-check { width: auto; flex-shrink: 0; margin: 0 8px 0 4px; accent-color: var(--accent); cursor: pointer; }
+
+/* PC: the checkbox shows on hover (or focus) of a row, and on every row while selecting */
+.select-row .select-check { visibility: hidden; }
+.select-row.selecting .select-check,
+.select-row:focus-within .select-check { visibility: visible; }
+@media (hover: hover) {
+  .select-row:hover .select-check { visibility: visible; }
+}
+
+@media (max-width: 700px) {
+  /* Phone: no checkbox column until selecting; rows keep their height */
+  .select-row:not(.selecting) .select-check { display: none; }
+  .select-check { width: 18px; height: 18px; }
+  /* Count and ✕ on the first line, the actions wrap to the second */
+  .select-count { flex: 1; }
+  .select-close { order: 1; }
+  .select-actions { order: 2; flex-basis: 100%; }
+}
+
 /* ---- Layout: PC ---- */
 
 .layout {
@@ -304,6 +354,17 @@ button.danger { color: var(--error); border-color: var(--error); }
 .details .buttons { display: flex; gap: 8px; }
 .name-form { display: flex; gap: 6px; }
 
+/* Notes: several selected (select-several/01-notes_spec.md) */
+.notes-several-move { width: auto; max-width: 260px; padding: 6px 10px; }
+.notes-several-confirm { flex-basis: 100%; }
+.notes-several-confirm p { margin: 0 0 8px; }
+.notes-several-confirm .buttons { display: flex; gap: 8px; }
+.notes-several-message { flex-basis: 100%; margin: 0; }
+@media (max-width: 700px) {
+  /* Phone: the drop-down fills the rest of the bar's second line, next to Archive */
+  .notes-several-move { flex: 1; min-width: 0; max-width: none; }
+}
+
 /* ---- Archive ---- */
 
 .archive-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
@@ -320,6 +381,9 @@ button.danger { color: var(--error); border-color: var(--error); }
 .archive-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archive-list .muted { font-size: 13px; }
 .archive-list button { flex-shrink: 0; }
+
+/* Archive: several selected (select-several/02-archive-page_spec.md) */
+.select-actions .archive-progress { color: var(--muted); font-size: 13px; }
 
 /* ---- Projects (projects_spec.md) ---- */
 

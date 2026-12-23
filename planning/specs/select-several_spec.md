@@ -18,14 +18,16 @@ It's built as **one shared selection piece** (selection state, the bar, and the 
 
 ## Notes list
 - **Selectable:** the notes and folders in the list on screen. That's the current folder, the Pinned section, or search results. Selecting doesn't cross into other folders.
+  - *Screen order* (for Shift-click) is the order of the rows: Pinned, then the sub-folders, then the notes. Search results hold only notes.
+  - The Pinned section lists pinned notes from every folder ([[notes-recordings_spec]]), so a selected pinned note can sit inside a selected folder. That's the "note inside a selected folder" case below.
 - **Archive:** archives every selected item. A folder takes everything inside it along, as archiving one folder already does ([[notes_spec]]). A note selected inside a selected folder is archived with the folder, nothing extra happens. Works offline, like archiving one item: it syncs later.
-- **Move to folder:** opens the folder picker that moving a single note already uses. Every selected note and folder moves into the folder picked, keeping its own contents. A folder can't move into itself or one of its own sub-folders. Those folders are greyed in the picker, and if a picked folder would cause that for any selected folder, the move is refused and the reason shown. Works offline.
+- **Move to folder:** uses the same folder list that moving a single note already uses: a drop-down (`<select>`) with Top level first, then every folder indented by depth. For several items it sits in the selection bar. Every selected note and folder moves into the folder picked, keeping its own contents. A folder can't move into itself or one of its own sub-folders. Those folders are greyed in the picker, and if a picked folder would cause that for any selected folder, the move is refused and the reason shown. Works offline.
 - **Confirm:** "Archive N items?" only when more than one item is selected. Moving needs no confirm.
 
 ## Archive page
 - **Selecting:** the same gestures, plus **Select all**, which selects every row the current filter shows (e.g. all Recordings).
 - **Restore:** restores each selected item through the existing `POST /api/archive/{module}/{id}/restore`, one after another. No new server route.
-  - Restoring a folder can bring back items that are also selected. Their own restore then answers `404` ("already restored"), which counts as done, the same as today's single restore.
+  - Restoring one item can bring back another that is also selected: a recording restored on its own brings back its archived note ([[notes-recordings_spec]]). Items archived together with a folder or series aren't rows of their own, and items archived separately before stay archived when their folder comes back, so a folder never does this. An item can also have been restored on another device meanwhile. In both cases its own restore answers `404` ("already restored"), which counts as done, the same as today's single restore.
   - Items that fail for another reason stay selected and the page says how many failed and why. The rest leave the list.
 - **Confirm:** none, as today. Nothing is lost, since items can be archived again.
 - **Online only**, like the page.
@@ -59,5 +61,20 @@ It's built as **one shared selection piece** (selection state, the bar, and the 
 ## Open questions
 None (Mihail, 2026-12-22).
 
+## Build plan
+Split on 2026-12-22 into three sub-specs in `planning/specs/select-several/`. The feature is small, so the shared piece and all the wiring into both screens go in the contract; the two tracks after it only fill their own new files and never touch the same file (only separate blocks of `App.css`). If running two agents costs more than it saves, 01 and 02 can run one after the other in one agent: neither depends on the other.
+
+| Order | Sub-spec | Branch | Builds | Criteria |
+|---|---|---|---|---|
+| 1 | [[select-several/00-contract_spec]] | `feature/select-several-contract` | Selection rules + tests, bar, PC and phone gestures, Esc and Back, wiring into the Notes list and the Archive page | 1, 2, 6 (ranges, adding and removing) |
+| 2a | [[select-several/01-notes_spec]] | `feature/select-several-notes` | Archive and Move to for several notes and folders | 3, 4, 6 (what counts as a loop) |
+| 2b | [[select-several/02-archive-page_spec]] | `feature/select-several-archive` | Select all, restore several (one call per item), partial failure and Retry | 5, 6 (restore results) |
+
+- Each branch starts from `feature/select-several`; 2a and 2b start after 1 is merged into it. All three merge back into `feature/select-several`, which merges into `main` when its tests pass.
+- **No server change** (decided in 02: one restore call per item, no batch route).
+- The Archive page selects by `module:id` and never looks at the type, so the "card" type the agile-dashboard work adds slots in with no change here.
+- **Not built in this run:** nothing from the criteria. Not checkable tonight: long-press and the Back gesture in the real Android webview and the real Tauri shell (checked only in offscreen WebKit); that's the device check with Mihail.
+- **Open for Mihail:** one selected folder still asks before archiving (01, Choices made overnight); the new UI texts listed in each sub-spec.
+
 ## Related
-[[notes_spec]] · [[archive_spec]] · [[ui-design_spec]] · [[tasks]] · [[2026-10-21-sync-rxdb]]
+[[notes_spec]] · [[archive_spec]] · [[ui-design_spec]] · [[tasks]] · [[2026-10-21-sync-rxdb]] · [[notes-recordings_spec]] · [[select-several/00-contract_spec]] · [[select-several/01-notes_spec]] · [[select-several/02-archive-page_spec]]
