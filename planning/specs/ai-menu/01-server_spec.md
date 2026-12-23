@@ -95,7 +95,11 @@ Deleting or renaming agents and skills; checking frontmatter; the full form ([[a
 - **AI file routes need no database**, since there's no row to look up.
 
 ## Results
-(Filled in by the track.)
+Built 2026-12-23 on `feature/ai-menu-server`. Server suite: 397 passed (296 before; 97 new in `ai_test.py`, 4 in `project_watcher_test.py`).
+- Real: every `/api/ai` route body; `library.py` (name rule, templates, `create_item` under one lock that also covers the file route's saves); `start_main` asked once and answered once; one `chats` event for `ai` when `main` changes, in the same try as the projects' events; the watcher checks `ai/` under `"ai"` after the projects, never prunes it, logs a missing `ai/` once.
+- Security tested: `..`, absolute paths, `.git/`, NUL bytes, over-long paths, symlinks out of the library or into `.git/` (read and save), names with `/`, `\`, `.`, NUL, a lone surrogate; `agents` or `skills` that is a link or a file is refused (`409` "… is not a folder.") so a create can't write outside the library.
+- Choices the spec didn't settle: a failed commit on a save answers `500` "Couldn't commit the edit: <git's message>" (projects answer a bare 500); names are trimmed of all whitespace, not only spaces; over-long paths answer `404` (the OS says no such file), not `400`; a NUL in a saved file's *content* is saved as-is (it's file bytes, not a path); an agent and a skill may share a name.
+
 
 ## Related
 [[ai-menu_spec]] · [[ai-menu/00-contract_spec]] · [[ai-menu/02-pc_spec]] · [[ai-menu/03-client_spec]] · [[projects_spec]] · [[2026-11-26-server-file-layout]] · [[2026-12-03-project-git-over-ssh]]

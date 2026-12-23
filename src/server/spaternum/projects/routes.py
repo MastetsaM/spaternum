@@ -136,22 +136,28 @@ def report_chats(reports: ChatReports, request: Request):
     project whose chats changed gets a chats event on the stream, so the phone's icon row updates by itself (the
     first report after a server start counts as a change for every folder in it)."""
     changed = changed_folders(chat_reports["chats"], reports.chats)
+    # The main chats (ai-menu/01-server_spec.md): one chats event for "ai" when one was added, ended or its remote changed
+    main_changed = {(c.session, c.remote) for c in chat_reports["main"]} != {(c.session, c.remote) for c in reports.main}
     chat_reports["at"] = datetime.now(UTC)
     chat_reports["chats"] = reports.chats
     chat_reports["main"] = reports.main
-    if changed:
+    if changed or main_changed:
         # Only the events need the database: with Postgres down the report still counts, the phone just isn't told
         try:
             with request.app.state.pool.connection(timeout=2) as conn:
-                for project in data.ids_by_folder(conn, sorted(changed)).values():
-                    live.notify(conn, live.chats_event(project))
+                if changed:
+                    for project in data.ids_by_folder(conn, sorted(changed)).values():
+                        live.notify(conn, live.chats_event(project))
+                if main_changed:
+                    live.notify(conn, live.chats_event("ai"))
         except (PoolTimeout, OperationalError) as e:
             log.warning("chats changed, but no event sent: %s", e)
     start, chat_reports["start"] = chat_reports["start"], {}
+    start_main, chat_reports["start_main"] = chat_reports["start_main"], False  # the phone's ask, answered once
     return {
         "status": "reported",
         "start": [{"folder": f, "name": n} for f, n in sorted(start.items())],
-        "start_main": False,  # the phone's ask for a main chat: ai-menu/01-server_spec.md
+        "start_main": start_main,
     }
 
 
