@@ -89,13 +89,27 @@ class Entry(sync.SyncDoc):
 
 def entry_is_locked(conn: Connection, entry: Entry) -> bool:
     """An archived entry can't be changed (as calendar events): it is restored only from the Archive page.
-    Archiving it again is fine."""
-    if entry.deleted:
-        return False
+    Archiving it again is fine, but only as it is: a _deleted push that changes any field is refused too."""
     row = conn.execute(
-        "SELECT 1 FROM money_entries WHERE id = %s AND archived_at IS NOT NULL", (entry.id,)
+        "SELECT * FROM money_entries WHERE id = %s AND archived_at IS NOT NULL", (entry.id,)
     ).fetchone()
-    return row is not None
+    if row is None:
+        return False
+    if not entry.deleted:
+        return True
+    fields = [f for f in ENTRIES.writable if f not in ("id", "created_at", "updated_at")]
+    return any(getattr(entry, f) != row[f] for f in fields)
+
+
+def entry_category_corrected(conn: Connection, entry: Entry) -> Entry:
+    """A category of the other book is dropped (stored without a category and sent back). An unknown category is
+    kept: categories and entries sync separately, so a new category can arrive after the entry that uses it."""
+    if entry.category_id is None:
+        return entry
+    row = conn.execute("SELECT book FROM money_categories WHERE id = %s", (entry.category_id,)).fetchone()
+    if row is not None and row["book"] != entry.book:
+        return entry.model_copy(update={"category_id": None})
+    return entry
 
 
 def category_change_refused(conn: Connection, cat: Category) -> bool:
@@ -119,5 +133,7 @@ CATEGORIES = sync.SyncTable(
     "money_categories", Category, on_archive=category_archived, reject=category_change_refused
 )
 ENTRIES = sync.SyncTable(
-    "money_entries", Entry, server_owned=["eur_rate", "rate_on", "eur_cents"], reject=entry_is_locked
+    "money_entries", Entry, server_owned=["eur_rate", "rate_on", "eur_cents"],
+    reject=entry_is_locked,
+    correct=entry_category_corrected,
 )

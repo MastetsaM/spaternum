@@ -58,7 +58,7 @@ def test_out_of_range_timestamps_are_stored_as_server_time_and_sent_back(client,
     assert put(client, {**doc, "note": "again", "updated_at": back[0]["updated_at"]}) == [back[0]]  # not newer
 
 
-def test_bug_archived_entry_contents_change_through_a_deleted_push(client):
+def test_archived_entry_contents_never_change_through_a_deleted_push(client):
     """'Archived = locked': entry_is_locked lets any _deleted push through ("archiving again is fine"), but the
     upsert then writes every field, so a device can rewrite an archived entry's amount, book, currency or note."""
     doc = entry(amount_cents=1000, note="lunch")
@@ -71,13 +71,25 @@ def test_bug_archived_entry_contents_change_through_a_deleted_push(client):
     assert (row["amount_cents"], row["note"], row["book"]) == (1000, "lunch", "personal")
 
 
-def test_bug_budget_counts_an_entry_of_the_other_book_with_a_foreign_category(client):
+def test_budget_never_counts_an_entry_of_the_other_book_with_a_foreign_category(client):
     """The server takes an entry whose category belongs to the other book (only the client checks it), and the
     budget query joins on category_id alone: a Personal expense shows as used in a Business budget."""
     client.put(f"/api/money/budgets/{SOFTWARE}", json={"limit_cents": 10_000})
     put(client, entry(book="personal", kind="expense", category_id=SOFTWARE, amount_cents=5000, occurred_on="2026-12-10"))
     budget = client.get("/api/money/budgets?month=2026-12&book=business").json()
     assert budget[0]["used_cents"] == 0
+
+
+def test_foreign_category_is_dropped_and_sent_back_unknown_one_kept(client):
+    foreign = entry(book="personal", category_id=SOFTWARE)
+    back = put(client, foreign)
+    assert [(b["id"], b["category_id"]) for b in back] == [(foreign["id"], None)]
+    unknown = entry(category_id=str(uuid.uuid4()))  # its category may still be on its way
+    assert put(client, unknown) == []
+    # a row stored before the push dropped it still counts as no category in the totals
+    sql("UPDATE money_entries SET category_id = %s WHERE id = %s", (SOFTWARE, foreign["id"]))
+    personal = {b["book"]: b for b in client.get("/api/money/totals").json()["books"]}["personal"]
+    assert SOFTWARE not in {c["category_id"] for c in personal["by_category"]}
 
 
 def test_server_owned_fields_in_a_push_are_ignored(client):

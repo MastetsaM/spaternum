@@ -44,7 +44,8 @@ Part of [[money_spec]] (sections "Currency", "What it tracks", "Books"). Fills t
 - Public for tests: `fetch(get, base, full=False) -> int` (days stored), `fill(conn) -> int` (rows filled), `parse(xml: bytes) -> dict[date, dict[str, Decimal]]`.
 
 ## Sync rules (`tables.py`)
-- **Entries, archived = locked** (as calendar events): `reject` refuses a push that changes an archived entry (archiving it again is fine); the device gets the server's row back. Restore is only from the Archive page.
+- **Entries, archived = locked** (as calendar events): `reject` refuses a push that changes an archived entry; archiving it again is fine only with the same fields (a `_deleted: true` push that changes any field is refused too, fix round 2026-12-23); the device gets the server's row back. Restore is only from the Archive page.
+- **Entry category of the other book** (fix round 2026-12-23): the `correct` hook stores the entry without a category and sends it back. An unknown `category_id` is kept, because categories and entries sync separately and a new category can arrive after its entry. Budgets count only entries of the category's own book, and totals count a category of the other book as none.
 - **Categories:** `reject` refuses `_deleted: true` (archiving is `hidden`) and a change of `book`; the device gets the server's row back.
 - Latest `updated_at` wins for everything else (the sync helper).
 

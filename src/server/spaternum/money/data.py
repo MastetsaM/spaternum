@@ -48,7 +48,7 @@ BUDGET_SQL = """
     FROM money_categories c
     JOIN money_budgets b ON b.category_id = c.id
     LEFT JOIN money_entries e
-           ON e.category_id = c.id AND e.kind = 'expense' AND e.archived_at IS NULL
+           ON e.category_id = c.id AND e.book = c.book AND e.kind = 'expense' AND e.archived_at IS NULL
           AND e.occurred_on >= %(first)s AND e.occurred_on < %(after)s
     WHERE {where}
     GROUP BY c.id, c.book, c.name, c.hidden, b.limit_cents
@@ -120,9 +120,14 @@ def book_totals(conn: Connection, book: str, from_: date | None, to: date | None
     # income and expense come only from the book's own entries (a transfer's to_book adds no income)
     own = f"{active} AND book = %(book)s AND kind <> 'transfer'"
     groups = {}
-    for key, column in (("category_id", "category_id"), ("client_id", "client_id"), ("project_id", "project_id")):
+    # a category of the other book counts as none (the push drops it; this guards rows from before that)
+    own_category = (
+        "CASE WHEN EXISTS (SELECT 1 FROM money_categories c WHERE c.id = category_id AND c.book <> %(book)s)"
+        " THEN NULL ELSE category_id END"
+    )
+    for key, column in (("category_id", own_category), ("client_id", "client_id"), ("project_id", "project_id")):
         rows = conn.execute(
-            f"SELECT {column} AS party, {SUMS} FROM money_entries WHERE {own} GROUP BY {column}", params
+            f"SELECT {column} AS party, {SUMS} FROM money_entries WHERE {own} GROUP BY party", params
         ).fetchall()
         groups[key] = _sums(rows, key)
     return {
