@@ -38,20 +38,21 @@ Run, migrate and test commands are at the top of `spaternum/main.py`, `spaternum
 
 | File | What it does |
 |---|---|
-| `spaternum/main.py` | Builds the app: routers, `/health`, CORS, the 503 handler for "database down" |
-| `spaternum/config.py` | Settings from environment variables (`DATABASE_URL`, `API_TOKEN`, `DATA_DIR`, `LOG_LEVEL`) |
+| `spaternum/main.py` | Builds the app: routers, `/health`, CORS, the 503 handler for "database down", and Claude's `/mcp` routes (outside `/api`; left out if the MCP package doesn't import) |
+| `spaternum/config.py` | Settings from environment variables (`DATABASE_URL`, `API_TOKEN`, `DATA_DIR`, `LOG_LEVEL`, optional `CLAUDE_TOKEN`: Claude access is off when it's empty or equals `API_TOKEN`) |
 | `spaternum/db.py` | Postgres connection pool; `get_conn` for routes |
 | `spaternum/auth.py` | `require_token`: the Bearer token check on every `/api` route |
 | `spaternum/logs.py` | Plain-text logs to stdout, one line per request |
 | `spaternum/migrate.py` | Applies `<module>/migrations/NNN_*.sql` in order, each once |
 | `spaternum/sync.py` | The reusable pull/push helper; one `SyncTable` per synced table, with optional reject and on-archive hooks |
 | `spaternum/events.py` | The SSE stream: `LISTEN sync`, keepalive every 25 s |
-| `spaternum/live.py` | Live events besides table names on the same stream: `files_event`, `chats_event`, `notify` ([[projects_spec]], Live updates) |
+| `spaternum/live.py` | Live events besides table names on the same stream: `files_event`, `chats_event`, `board_event`, `notify` ([[projects_spec]], Live updates) |
 | `spaternum/core/migrations/` | `sync_notify()`, the trigger function every synced table uses |
 | `spaternum/notes/` | Tables `note_folders`, `notes` and `note_recordings`. `tables.py`: models, the folder-loop check, archiving a folder or note archives what's inside. `audio.py`: recording upload (size check, 507 when the disk is full) and streaming with Range. `archive.py`: list and restore for the Archive page |
 | `spaternum/calendar/` | Table `calendar_events` (one-offs, series and their exceptions). `tables.py`: the model, archiving a series archives its exceptions. `archive.py`: list and restore (a series with its exceptions) |
 | `spaternum/projects/` | Table `projects`; each project's files are a git repo under `DATA_DIR/projects/`. `files.py`: template, tree, read, save + commit, import. `routes.py`: the API, the PC's chat reports (in memory) and their chats events. `watcher.py`: a thread that reads every project's `HEAD` every 2 s and sends a files event when it moves |
 | `spaternum/clients/` | Table `clients` (minimal). `GET /api/clients/{id}` also finds archived ones, so a project can name them |
+| `spaternum/board/` | The agile dashboard ([[agile-dashboard_spec]]): tables `board_features`, `board_cards`, `board_moves` (each card's move history) and `board_comments`; online only. `models.py`: the API shapes. `data.py`: the service layer the routes and the MCP tools both call (rules, order, live events). `durations.py`: step and total days from the move history, pure functions. `routes.py`: `/api/board`. `archive.py`: archived cards for the Archive page. `mcp.py`: Claude's MCP endpoint at `/mcp`, with its own token, scoped to one project by a header |
 | `spaternum/archive/` | Owns no tables. `/api/archive` asks each module's `archive.py` |
 | `tests/` | pytest against a real Postgres: one `*_test.py` per module, plus `conftest.py` (database and client fixtures). `TEST_DATABASE` names the test database, so parallel runs (worktrees) don't wipe each other's |
 | `Dockerfile` | Image built on the machine that runs it (see `ops/`) |
@@ -72,7 +73,7 @@ Start reading at `main.tsx`, which starts sync and the recording uploads, then `
 | `api/schema.ts` | Generated from the server's OpenAPI (`pnpm gen:api`). Never edit by hand |
 | `sync/db.ts` | RxDB: the collections `note_folders`, `notes`, `note_recordings`, `calendar_events`, their replication, and `awaitInSync(table)` |
 | `sync/events.ts` | Reads the SSE stream with fetch, reconnects, 60 s silence watchdog |
-| `sync/live.ts` | Live events from the stream (files, chats) and the client-made `reconnect`: `onLive`, `touchesFile`, `touchesChats` |
+| `sync/live.ts` | Live events from the stream (files, chats, board) and the client-made `reconnect`: `onLive`, `touchesFile`, `touchesChats`, `touchesBoard` |
 | `sync/clock.ts` | `serverNow()`: the device clock corrected by the server's `Date` header |
 | `sync/status.ts` | Online dot, "token rejected" state, and the modules whose sync the server refuses (the red sync warning under the header); `onStatusChange()` lets code react to coming back online |
 | `notes/notes.ts` | Pure rules: the title (its own, the first line, or the first recording's date-time), what the editor saves, order, search, tags and folder tags, the Pinned list, recordings per note, folder tree, allowed moves, hiding what's inside a just-archived folder |
@@ -88,7 +89,8 @@ Start reading at `main.tsx`, which starts sync and the recording uploads, then `
 | `archive/archive.ts` | Archive page calls and display rules; the filter can come from the address (`?type=client`) |
 | `projects/` | `projects.ts` (calls), `files.ts` (tree, read without cache, save), `liveFile.ts` (what the reader does when its file changed; unsaved edits kept across a remount), `openFiles.ts` (open tabs and the two sides), `chats.ts` (tmux sessions on the PC), `remote.ts` (the PC's chat reports; the phone's chat links), `pc.ts` (clones) |
 | `clients/clients.ts` | Client calls; a project's client label, archived ones by name |
-| `screens/` | One screen per route: `NotesScreen` (with `NoteRecordings.tsx` for Record and the recordings, `NotesTree.tsx` for the settings placeholder and the full tree), `CalendarScreen` (FullCalendar; the tool panel's day list; the event form, in the tool panel on the PC and its own screen on the phone; the *only this one / following / all* question), `ArchiveScreen`, `FavoritesScreen`, `SettingsScreen`, `ProjectsScreen` (grid), `ProjectScreen` (one project: right panel, `ProjectClient.tsx` picker, `ProjectTabs.tsx` tabs, chats and sides on the PC, `ProjectReader.tsx` reader and editor, `PhoneChat.tsx` the phone's chat row), `ClientsScreen` (list and one client). `Placeholders.tsx` holds Home and Tools |
+| `board/` | The agile dashboard, online only: `board.ts` (types, the six columns, one call per route, error text), `display.ts` (grouping by column, duration and due-date labels, overdue, filters, which spec paths exist), `drag.ts` (drag and long-press rules, the column under a point, the optimistic move and its undo) |
+| `screens/` | One screen per route (the board: `BoardTab.tsx`, the project page's Board tab; `AllBoardsScreen.tsx`, All boards in Projects; both built from `screens/board/`: the columns, card tiles, card detail, comments, features and new card); `NotesScreen` (with `NoteRecordings.tsx` for Record and the recordings, `NotesTree.tsx` for the settings placeholder and the full tree), `CalendarScreen` (FullCalendar; the tool panel's day list; the event form, in the tool panel on the PC and its own screen on the phone; the *only this one / following / all* question), `ArchiveScreen`, `FavoritesScreen`, `SettingsScreen`, `ProjectsScreen` (grid), `ProjectScreen` (one project: right panel, `ProjectClient.tsx` picker, `ProjectTabs.tsx` tabs, chats and sides on the PC, `ProjectReader.tsx` reader and editor, `PhoneChat.tsx` the phone's chat row), `ClientsScreen` (list and one client). `Placeholders.tsx` holds Home and Tools |
 | `*_test.ts` | Vitest tests next to the code they test (`pnpm test`) |
 
 Other client files:
@@ -116,4 +118,4 @@ Other client files:
 - Tests: `feature-name_test.*`.
 
 ## Related
-[[CLAUDE]] · [[TECH]] · [[tasks]] · [[PRD]] · [[client-foundation_spec]] · [[notes_spec]] · [[notes-recordings_spec]] · [[voice-notes_spec]] · [[archive_spec]] · [[server-foundation_spec]] · [[calendar_spec]]
+[[CLAUDE]] · [[TECH]] · [[tasks]] · [[PRD]] · [[agile-dashboard_spec]] · [[client-foundation_spec]] · [[notes_spec]] · [[notes-recordings_spec]] · [[voice-notes_spec]] · [[archive_spec]] · [[server-foundation_spec]] · [[calendar_spec]]

@@ -44,7 +44,13 @@ describe("archive display", () => {
   });
 
   it("offers All plus one filter per server type", () => {
-    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project", "client"]);
+    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project", "client", "card"]);
+    expect(FILTERS[FILTERS.length - 1].label).toBe("Cards");
+  });
+
+  it("labels the board's archived cards", () => {
+    expect(itemKind(item({ module: "board", type: "card", title: "Fix login (Kinodylo Whop)" }))).toBe("Card");
+    expect(filterFromAddress("card")).toBe("card");
   });
 
   it("explains failures", () => {

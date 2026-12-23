@@ -1,6 +1,8 @@
 // One project (projects_spec.md, Project page): its files in the tool panel, the reader, status,
 // Archive, and the chats (on the PC in tabs beside the reader, ProjectTabs). Online only. The header shows ← and the project's name; the tool panel
 // holds the status with Archive beside it, and the files (Mihail, 2026-12-17).
+// The Board tab (agile-dashboard_spec.md) is shown when the address has ?board=1: in ProjectTabs on the PC, and on
+// the phone in the row with Files and the open file tabs.
 
 import { ChevronDown, ChevronRight, FileText, Folder as FolderIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -25,7 +27,8 @@ import { allFiles, closeTab, focusedFile, keepTabs, loadTabs, openTab, type Tabs
 import { ProjectClient } from "./ProjectClient";
 import { PhoneChat } from "./PhoneChat";
 import { ProjectReader } from "./ProjectReader";
-import { FileTabButtons, ProjectTabs } from "./ProjectTabs";
+import { BoardTab } from "./BoardTab";
+import { BoardTabButton, FileTabButtons, ProjectTabs } from "./ProjectTabs";
 
 const ON_PHONE = RECORDS_HERE; // Android = the phone; the chat runs on the PC
 
@@ -34,6 +37,7 @@ export function ProjectScreen() {
   const { projectId } = useParams() as { projectId: string };
   const [search] = useSearchParams();
   const file = search.get("file");
+  const board = search.get("board") === "1";
   const navigate = useNavigate();
   const [project, setProject] = useState<Project | null>(null);
   const [tree, setTree] = useState<TreeNode[] | null>(null);
@@ -53,6 +57,10 @@ export function ProjectScreen() {
 
   const showFile = (path: string | null, replace = false) =>
     navigate(path ? `/projects/${projectId}?file=${encodeURIComponent(path)}` : `/projects/${projectId}`, { replace });
+  // The Board tab, or back to the files (the focused file, if any). The PC replaces the address, like its tabs;
+  // the phone adds to the history, like opening a file there, so Back returns to the files.
+  const showBoard = (on: boolean) =>
+    on ? navigate(`/projects/${projectId}?board=1`, { replace: !ON_PHONE }) : showFile(focusedFile(tabs), true);
   // A tab closed, moved or a side clicked: keep the tabs, and the address follows the focused side.
   // It replaces the address instead of adding to the history, so Back doesn't step through clicks.
   const changeTabs = (next: Tabs) => {
@@ -166,6 +174,7 @@ export function ProjectScreen() {
 
   const explorer = <div className="file-explorer">{fileTree}</div>;
   const readerFor = (path: string) => <ProjectReader key={path} projectId={projectId} path={path} />;
+  const boardView = project && <BoardTab project={project} />;
 
   return (
     <Layout title={project?.name ?? "Projects"} back="/projects" tools={tools} showTools={file ?? undefined}>
@@ -182,24 +191,26 @@ export function ProjectScreen() {
           {ON_PHONE ? (
             <>
               <PhoneChat projectId={project.id} folder={project.folder} />
-              {allFiles(tabs).length > 0 && (
-                <div className="tab-bar">
-                  <FileTabButtons
-                    files={allFiles(tabs)}
-                    all={allFiles(tabs)}
-                    shown={file}
-                    active
-                    onShow={showFile}
-                    onClose={(p) => changeTabs(closeTab(tabs, p))}
-                  />
-                </div>
-              )}
-              {file ? readerFor(file) : explorer}
+              <div className="tab-bar">
+                <FileTabButtons
+                  files={allFiles(tabs)}
+                  all={allFiles(tabs)}
+                  shown={file}
+                  active={!board}
+                  afterFiles={<BoardTabButton on={board} onClick={() => !board && showBoard(true)} />}
+                  onShow={showFile}
+                  onClose={(p) => changeTabs(closeTab(tabs, p))}
+                />
+              </div>
+              {board ? boardView : file ? readerFor(file) : explorer}
             </>
           ) : (
             <ProjectTabs
               project={project}
               file={file}
+              board={board}
+              onBoard={showBoard}
+              boardView={boardView}
               tabs={tabs}
               onShow={showFile}
               onChange={changeTabs}

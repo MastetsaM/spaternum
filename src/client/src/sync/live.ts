@@ -6,6 +6,7 @@
 export type LiveEvent =
   | { type: "files"; project: string; paths?: string[]; all?: boolean }
   | { type: "chats"; project: string }
+  | { type: "board"; project: string } // a card, comment or feature of this project's board changed
   | { type: "reconnect" };
 
 type Handler = (event: LiveEvent) => void;
@@ -18,6 +19,7 @@ export function parseLive(data: string): LiveEvent | null {
     const event = JSON.parse(data);
     if (event?.type === "files" && typeof event.project === "string") return event;
     if (event?.type === "chats" && typeof event.project === "string") return event;
+    if (event?.type === "board" && typeof event.project === "string") return event;
   } catch {
     // not JSON: ignore
   }
@@ -44,4 +46,10 @@ export function touchesFile(event: LiveEvent, project: string, path: string): bo
 /** Whether the event means this project's chat list may have changed. */
 export function touchesChats(event: LiveEvent, project: string): boolean {
   return event.type === "reconnect" || (event.type === "chats" && event.project === project);
+}
+
+/** Whether the event means the board shown may have changed: this project's board, or any (null, for All boards). */
+export function touchesBoard(event: LiveEvent, project: string | null): boolean {
+  if (event.type === "reconnect") return true;
+  return event.type === "board" && (project === null || event.project === project);
 }
