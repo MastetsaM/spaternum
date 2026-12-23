@@ -808,4 +808,19 @@ audio.reader-media { width: 100%; }
   .money-sums dd { font-size: 15px; }
   .money-inline { flex-wrap: wrap; }
   .money-inline input, .money-inline select { flex: 1 1 140px; }
+
+/* ---- AI (ai-menu_spec.md) ---- */
+/* New agent / New skill above the files, the inline name row, and what the PC's link step did under the tree */
+.ai-new { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ai-new button { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.ai-new-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 10px; }
+.ai-new-row input { flex: 1 1 120px; min-width: 0; }
+.ai-new-row .error { flex-basis: 100%; margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.ai-sync { margin-top: 14px; }
+.ai-sync p { margin: 0 0 6px; font-size: 13px; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  /* Bigger targets for a finger */
+  .ai-new button, .ai-new-row button { min-height: 40px; }
+  .ai-new-row input { flex-basis: 100%; }
 }

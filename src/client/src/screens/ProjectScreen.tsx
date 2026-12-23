@@ -227,9 +227,10 @@ export function ProjectScreen() {
 // Which folders are open, kept while the app runs
 const openFolders = new Set<string>();
 
-type TreeProps = { projectId: string; nodes: TreeNode[]; current: string | null; onToggle: () => void };
+// href: where a file links to; the AI page passes its own (ai-menu_spec.md), a project links to its page
+type TreeProps = { projectId: string; nodes: TreeNode[]; current: string | null; onToggle: () => void; href?: (path: string) => string };
 
-function FileTree({ projectId, nodes, current, onToggle }: TreeProps) {
+export function FileTree({ projectId, nodes, current, onToggle, href = (p) => `/projects/${projectId}?file=${encodeURIComponent(p)}` }: TreeProps) {
   if (current) parentFolders(current).forEach((f) => openFolders.add(`${projectId}/${f}`));
   const toggle = (key: string) => {
     if (openFolders.has(key)) openFolders.delete(key);
@@ -257,7 +258,7 @@ function FileTree({ projectId, nodes, current, onToggle }: TreeProps) {
       return [
         <li key={node.path} style={{ paddingLeft: depth * 14 + 18 }}>
           <Link
-            to={`/projects/${projectId}?file=${encodeURIComponent(node.path)}`}
+            to={href(node.path)}
             className={node.path === current ? "active" : ""}
           >
             <FileText size={14} /> <span>{node.name}</span>

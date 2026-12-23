@@ -370,6 +370,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tree
+         * @description Every file and folder in the library, .git/ left out. 404 when the server has no ai/ folder.
+         */
+        get: operations["tree_api_ai_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read File
+         * @description One file's bytes, with X-Version and Cache-Control: no-store, as a project file. 400 path outside, 404.
+         */
+        get: operations["read_file_api_ai_file_get"];
+        /**
+         * Save File
+         * @description An edited file, saved and committed ("Edit <path>") unless it changed since `base`: 409. 400, 404, 413 over 4 MB.
+         */
+        put: operations["save_file_api_ai_file_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chats
+         * @description The main chats in the PC's last report, AI first, then by number.
+         */
+        get: operations["chats_api_ai_chats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/chats/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask New Chat
+         * @description The phone asks the PC for a new main chat: the PC's next report is answered start_main: true.
+         */
+        post: operations["ask_new_chat_api_ai_chats_new_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Agent
+         * @description agents/<name>.md from the template, committed. 409 taken, 422 bad name (with the reason), 404 no library.
+         */
+        post: operations["new_agent_api_ai_agents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Skill
+         * @description skills/<name>/SKILL.md from the template, committed. 409 taken, 422 bad name (with the reason), 404 no library.
+         */
+        post: operations["new_skill_api_ai_skills_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clients": {
         parameters: {
             query?: never;
@@ -818,6 +942,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AiChatLink */
+        AiChatLink: {
+            /** Session */
+            session: string;
+            /** Remote */
+            remote: string;
+        };
+        /** AiChatLinks */
+        AiChatLinks: {
+            /** Reported At */
+            reported_at: string | null;
+            /** Chats */
+            chats: components["schemas"]["AiChatLink"][];
+        };
         /**
          * Archived
          * @description Also the answer when the phone asks for a new chat: {"status": "asked"}.
@@ -1117,11 +1255,21 @@ export interface components {
             status: string;
             /** Start */
             start: components["schemas"]["ChatToStart"][];
+            /**
+             * Start Main
+             * @default false
+             */
+            start_main: boolean;
         };
         /** ChatReports */
         ChatReports: {
             /** Chats */
             chats: components["schemas"]["ChatReport"][];
+            /**
+             * Main
+             * @default []
+             */
+            main: components["schemas"]["MainChat"][];
         };
         /** ChatToStart */
         ChatToStart: {
@@ -1432,6 +1580,34 @@ export interface components {
             /** Database */
             database: string;
         };
+        /** LibraryItem */
+        LibraryItem: {
+            /** Path */
+            path: string;
+            /** Version */
+            version: string;
+        };
+        /**
+         * MainChat
+         * @description One main chat running on the PC, in its ai/ clone, with its Remote Control session.
+         */
+        MainChat: {
+            /** Session */
+            session: string;
+            /** Remote */
+            remote: string;
+        };
+        /**
+         * MainChatAsked
+         * @description The answer when the phone asks the PC for a new main chat: {"status": "asked"}.
+         */
+        MainChatAsked: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "asked";
+        };
         /** NewCard */
         NewCard: {
             /** Title */
@@ -1486,6 +1662,14 @@ export interface components {
             name: string;
             /** Spec Path */
             spec_path?: string | null;
+        };
+        /**
+         * NewLibraryItem
+         * @description A new agent or skill. The name rule is checked in the route, so the refusal can say why.
+         */
+        NewLibraryItem: {
+            /** Name */
+            name: string;
         };
         /** NewProject */
         NewProject: {
@@ -2556,6 +2740,242 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tree_api_ai_tree_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_file_api_ai_file_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                    "application/pdf": string;
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_file_api_ai_file_put: {
+        parameters: {
+            query: {
+                path: string;
+                base: string;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/plain": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chats_api_ai_chats_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiChatLinks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_new_chat_api_ai_chats_new_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainChatAsked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_agent_api_ai_agents_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLibraryItem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_skill_api_ai_skills_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLibraryItem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItem"];
                 };
             };
             /** @description Validation Error */

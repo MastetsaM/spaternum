@@ -124,3 +124,66 @@ def test_a_missing_folder_is_skipped_and_others_still_watched(fast, client, data
         assert files_events(listener, timeout=0.5) is None  # recorded
         commit(repo, "x.md", "x")
         assert files_events(listener) == {"type": "files", "project": project["id"], "paths": ["x.md"]}
+
+
+def make_ai(data_dir):
+    """The AI library (ai-menu/01-server_spec.md, Test setup): a repo that takes pushes, one commit."""
+    root = files.ai_dir(data_dir)
+    root.mkdir()
+    git(root, "init", "-q", "--initial-branch=main")
+    git(root, "config", "receive.denyCurrentBranch", "updateInstead")
+    commit(root, "shared.md", "shared\n", "start")
+    return root
+
+
+def test_the_ai_library_sends_files_events_for_a_save_and_a_push(fast, client, data_dir, tmp_path_factory):
+    root = make_ai(data_dir)
+    with psycopg.connect(TEST_URL, autocommit=True) as listener:
+        listener.execute("LISTEN sync")
+        assert files_events(listener, timeout=0.5) is None  # first sight: only recorded
+
+        base = client.get("/api/ai/file", params={"path": "shared.md"}).headers["x-version"]
+        assert client.put("/api/ai/file", params={"path": "shared.md", "base": base}, content=b"saved\n").status_code == 200
+        assert files_events(listener) == {"type": "files", "project": "ai", "paths": ["shared.md"]}
+
+        pc = tmp_path_factory.mktemp("pc") / "ai"
+        subprocess.run(["git", "clone", "--quiet", str(root), str(pc)], check=True)
+        commit(pc, "agents/new.md", "from the PC\n")
+        git(pc, "push", "--quiet", "origin", "main")
+        assert files_events(listener) == {"type": "files", "project": "ai", "paths": ["agents/new.md"]}
+
+
+def test_the_ai_library_is_kept_while_projects_come_and_go(fast, client, data_dir):
+    root = make_ai(data_dir)
+    project = client.post("/api/projects", json={"name": "Brief"}).json()
+    with psycopg.connect(TEST_URL, autocommit=True) as listener:
+        listener.execute("LISTEN sync")
+        assert files_events(listener, timeout=0.5) is None
+        client.post(f"/api/projects/{project['id']}/archive")  # a prune round must not drop "ai"
+        assert files_events(listener, timeout=0.3) is None
+        commit(root, "late.md", "x")
+        assert files_events(listener) == {"type": "files", "project": "ai", "paths": ["late.md"]}
+
+
+def test_no_ai_folder_doesnt_stop_a_project_s_event(fast, client, data_dir):
+    project = client.post("/api/projects", json={"name": "Alone"}).json()
+    repo = data_dir / "projects" / "alone"
+    with psycopg.connect(TEST_URL, autocommit=True) as listener:
+        listener.execute("LISTEN sync")
+        assert files_events(listener, timeout=0.5) is None
+        commit(repo, "x.md", "x")
+        assert files_events(listener) == {"type": "files", "project": project["id"], "paths": ["x.md"]}
+    # logged once, not every round: test_check_logs_a_missing_ai_once_without_the_database (the app's logging setup
+    # replaces caplog's handler, and its watcher's first round races the fixture)
+
+
+def test_check_logs_a_missing_ai_once_without_the_database(tmp_path, caplog):
+    w = watcher.Watcher(pool=None, data_dir=lambda: tmp_path)
+    w.active_projects = lambda: {}
+    for _ in range(3):
+        w.check()
+    assert sum("the AI library skipped" in r.getMessage() for r in caplog.records) == 1
+    assert watcher.AI in w.errors
+    make_ai(tmp_path)
+    w.check()  # now there: first sight, recorded, error forgotten
+    assert watcher.AI not in w.errors and w.heads[watcher.AI] is not None
