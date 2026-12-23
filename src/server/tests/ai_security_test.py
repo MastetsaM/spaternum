@@ -235,14 +235,18 @@ def test_malformed_main_lists_are_422_never_500(client, main):
     assert got.status_code == 422, (main, got.status_code)
 
 
-def test_a_huge_main_number_sorts_without_crashing(client):
-    """MainSession allows any number of digits; ai.main_order calls int() on them, and Python refuses over 4300 digits
-    (ValueError): one report with such a session makes every GET /api/ai/chats a 500 until the next good report."""
+def test_a_huge_main_number_is_refused_and_the_list_keeps_working(client):
+    """An unbounded session number made ai.main_order call int() on 5000 digits (Python refuses over 4300:
+    ValueError), so one report made every GET /api/ai/chats a 500. The number now has at most 4 digits: such a report
+    is refused with 422, and the list still answers from the last good report."""
+    good = [{"session": "spaternum-_ai", "remote": REMOTE}, {"session": "spaternum-_ai_9999", "remote": REMOTE}]
+    assert client.put("/api/projects/chats", json={"chats": [], "main": good}).status_code == 200
     main = [{"session": "spaternum-_ai_" + "9" * 5000, "remote": REMOTE}, {"session": "spaternum-_ai", "remote": REMOTE}]
-    assert client.put("/api/projects/chats", json={"chats": [], "main": main}).status_code == 200
+    assert client.put("/api/projects/chats", json={"chats": [], "main": main}).status_code == 422
+    assert client.put("/api/projects/chats", json={"chats": [], "main": [{"session": "spaternum-_ai_10000", "remote": REMOTE}]}).status_code == 422
     got = client.get("/api/ai/chats")
     assert got.status_code == 200, got.text
-    assert got.json()["chats"][0]["session"] == "spaternum-_ai"
+    assert [c["session"] for c in got.json()["chats"]] == ["spaternum-_ai", "spaternum-_ai_9999"]
 
 
 def test_start_main_is_answered_once_even_when_asked_twice(client):

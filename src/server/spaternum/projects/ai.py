@@ -30,9 +30,10 @@ OUTSIDE = "path outside the AI library"
 
 
 def library_root(request: Request) -> Path:
-    """DATA_DIR/ai/, or the no-library 404."""
+    """DATA_DIR/ai/, or the no-library 404. It must be its own git repo (ai/.git): without one, git would walk up and
+    commit into whatever repo sits above DATA_DIR."""
     root = files.ai_dir(request.app.state.settings.data_dir)
-    if not root.is_dir():
+    if not root.is_dir() or not (root / ".git").exists():
         raise HTTPException(404, NO_LIBRARY)
     return root
 

@@ -65,7 +65,9 @@ class ChatReport(BaseModel):
 
 # The AI library's main chats (ai-menu_spec.md): tmux sessions spaternum-_ai, spaternum-_ai_2 and on. The folder `_ai`
 # can't be a project's ([a-z0-9-]+), so a main chat never passes as a project chat, nor one the other way.
-MainSession = Annotated[str, StringConstraints(pattern=r"^spaternum-_ai(_[0-9]+)?$")]
+# The number has at most 4 digits: the list is sorted by it, and Python's int() refuses over 4300 digits, so an
+# unbounded one could make every GET /api/ai/chats a 500. A longer one is refused with the report (422).
+MainSession = Annotated[str, StringConstraints(pattern=r"^spaternum-_ai(_[0-9]{1,4})?$")]
 
 
 class MainChat(BaseModel):
