@@ -159,6 +159,7 @@ The suggested fourth track (All boards and Archive apart from the board tab) was
 - On the phone the Board tab sits in the row with Files and the open file tabs, which now always shows; the card detail fills the screen (beside the board on the PC).
 - Board tiles follow the project grid's flat tiles ([[ui-design_spec]] says "no cards"); blocked is shown in red with a red edge.
 - The UI text listed in each sub-spec's "Choices made overnight".
+- **Remote images in board Markdown** (security pass, 2026-12-23): card descriptions and comments load remote images automatically, as the project reader does. Claude can write descriptions over MCP, so a chat tricked by text it read (prompt injection) could put an image URL that carries data out to another server when the card is opened. Not changed: decide whether board Markdown should block remote images (or show them only on a click).
 
 ## Related
 [[PRD]] · [[TECH]] · [[tasks]] · [[2026-10-20-architecture-modular-monolith]] · [[2026-10-20-git-workflow]] · [[2026-12-22-tasks-on-board-via-mcp]] · [[projects_spec]] · [[archive_spec]] · [[00-contract_spec]] · [[01-server_spec]] · [[02-mcp_spec]] · [[03-client_spec]]
