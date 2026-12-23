@@ -4,7 +4,7 @@
 // 404 (archived on another device) → the board closes it and says so.
 
 import { Check, Pencil, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { loadSettings } from "../../api/settings";
 import {
@@ -54,6 +54,7 @@ export function CardDetail({ id, allBoards, features, tick, onClose, onGone, onC
   const [newFeature, setNewFeature] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const files = useProjectFiles(card?.project_id ?? null);
+  const box = useRef<HTMLElement>(null);
 
   // A different card starts clean
   useEffect(() => {
@@ -64,6 +65,7 @@ export function CardDetail({ id, allBoards, features, tick, onClose, onGone, onC
     setErrors({});
     setNewFeature(false);
     setConfirmArchive(false);
+    box.current?.scrollIntoView?.({ block: "nearest" }); // on the phone the page may be scrolled down a long column
   }, [id]);
 
   useEffect(() => {
@@ -151,7 +153,7 @@ export function CardDetail({ id, allBoards, features, tick, onClose, onGone, onC
 
   if (!card)
     return (
-      <aside className="card-detail">
+      <aside className="card-detail" ref={box}>
         <div className="card-detail-head">{close}</div>
         {loadError ? (
           <p className="error">
@@ -168,7 +170,7 @@ export function CardDetail({ id, allBoards, features, tick, onClose, onGone, onC
   const line = (field: string) => errors[field] && <p className="error">{errors[field]}</p>;
 
   return (
-    <aside className="card-detail">
+    <aside className="card-detail" ref={box}>
       <div className="card-detail-head">
         {title === null ? (
           <>
