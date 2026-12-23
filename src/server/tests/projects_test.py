@@ -325,7 +325,7 @@ def test_chat_links(client):
         {"folder": "site", "session": "spaternum-site_2", "remote": "session_01B"},
         {"folder": "other", "session": "spaternum-other", "remote": "session_01D"},
     ]
-    assert client.put("/api/projects/chats", json={"chats": reports}).json() == {"status": "reported", "start": []}
+    assert client.put("/api/projects/chats", json={"chats": reports}).json() == {"status": "reported", "start": [], "start_main": False}
     got = client.get(f"/api/projects/{site['id']}/chats").json()
     assert got["reported_at"] is not None
     assert [c["remote"] for c in got["chats"]] == ["session_01A", "session_01B", "session_01C"]

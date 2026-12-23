@@ -14,10 +14,12 @@ import {
   Menu,
   PanelRight,
   Star,
+  Wallet,
   Wrench,
   X,
 } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { Bot } from "lucide-react"; // its own line: the AI section (ai-menu_spec.md)
 import { Link, NavLink, useLocation } from "react-router";
 import { syncWarnings, useStatus } from "../sync/status";
 import { useFavorites } from "./favorites";
@@ -31,7 +33,9 @@ const SECTIONS = [
   { to: "/home", label: "Home", icon: House },
   { to: "/tools", label: "Tools", icon: Wrench },
   { to: "/clients", label: "Clients", icon: Briefcase },
+  { to: "/money", label: "Money", icon: Wallet },
   { to: "/projects", label: "Projects", icon: FolderKanban },
+  { to: "/ai", label: "AI", icon: Bot },
 ];
 
 // key = the name saved in the favorites list (favorites_spec.md)

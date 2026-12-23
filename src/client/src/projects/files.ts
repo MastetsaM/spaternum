@@ -82,12 +82,23 @@ export function parentFolders(path: string): string[] {
   return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
 }
 
+/**
+ * The AI library's id in the client and in live events (ai-menu_spec.md): it has its own routes, /api/ai, and isn't a
+ * project row. Project ids are UUIDs, so "ai" never names one.
+ */
+export const AI_ID = "ai";
+
+/** Where a repo's files are asked: the AI library's own routes, or a project's. */
+export function repoApi(projectId: string): string {
+  return projectId === AI_ID ? "/api/ai" : `/api/projects/${projectId}`;
+}
+
 /** A file's raw bytes. Not through call(): the answer isn't JSON. */
 export async function readFile(settings: Settings, projectId: string, path: string): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(
-      `${settings.server}/api/projects/${projectId}/file?path=${encodeURIComponent(path)}`,
+      `${settings.server}${repoApi(projectId)}/file?path=${encodeURIComponent(path)}`,
       // no-store: always ask the server, never a cached copy (projects_spec.md, Live updates)
       { headers: { Authorization: `Bearer ${settings.token}` }, cache: "no-store" },
     );
@@ -116,7 +127,7 @@ export async function readVersion(settings: Settings, projectId: string, path: s
  */
 export async function saveFile(settings: Settings, projectId: string, path: string, text: string, base: string): Promise<string> {
   const query = new URLSearchParams({ path, base });
-  const saved = await call<{ version: string }>(settings, `/api/projects/${projectId}/file?${query}`, {
+  const saved = await call<{ version: string }>(settings, `${repoApi(projectId)}/file?${query}`, {
     method: "PUT",
     body: text,
     headers: { "Content-Type": "text/plain; charset=utf-8" },

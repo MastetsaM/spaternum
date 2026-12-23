@@ -370,6 +370,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tree
+         * @description Every file and folder in the library, .git/ left out. 404 when the server has no ai/ folder.
+         */
+        get: operations["tree_api_ai_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read File
+         * @description One file's bytes, with X-Version and Cache-Control: no-store, as a project file. 400 path outside, 404.
+         */
+        get: operations["read_file_api_ai_file_get"];
+        /**
+         * Save File
+         * @description An edited file, saved and committed ("Edit <path>") unless it changed since `base`: 409. 400, 404, 413 over 4 MB.
+         */
+        put: operations["save_file_api_ai_file_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chats
+         * @description The main chats in the PC's last report, AI first, then by number.
+         */
+        get: operations["chats_api_ai_chats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/chats/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask New Chat
+         * @description The phone asks the PC for a new main chat: the PC's next report is answered start_main: true.
+         */
+        post: operations["ask_new_chat_api_ai_chats_new_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Agent
+         * @description agents/<name>.md from the template, committed. 409 taken, 422 bad name (with the reason), 404 no library.
+         */
+        post: operations["new_agent_api_ai_agents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ai/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Skill
+         * @description skills/<name>/SKILL.md from the template, committed. 409 taken, 422 bad name (with the reason), 404 no library.
+         */
+        post: operations["new_skill_api_ai_skills_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clients": {
         parameters: {
             query?: never;
@@ -432,7 +556,7 @@ export interface paths {
         };
         /**
          * List Archived
-         * @description Everything archived, newest first. type: folder, note, recording, event, series, project, client or card.
+         * @description Everything archived, newest first. type: folder, note, recording, event, series, project, client, card or entry.
          */
         get: operations["list_archived_api_archive_get"];
         put?: never;
@@ -454,6 +578,196 @@ export interface paths {
         put?: never;
         /** Restore */
         post: operations["restore_api_archive__module___id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/money_entries/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pull Route */
+        get: operations["pull_route_api_money_money_entries_pull_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/money_entries/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Push Route */
+        post: operations["push_route_api_money_money_entries_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/money_categories/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pull Route */
+        get: operations["pull_route_api_money_money_categories_pull_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/money_categories/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Push Route */
+        post: operations["push_route_api_money_money_categories_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/budgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Budgets
+         * @description Every category of the book with a limit (hidden ones too), by name, with what's used that month (expenses
+         *     only, in EUR) and how many of that month's expenses still wait for a rate.
+         */
+        get: operations["list_budgets_api_money_budgets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/budgets/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Budget
+         * @description Sets (EUR cents, > 0) or clears (null) a category's monthly limit; answers it for `month` (default: the
+         *     current month), so the screen can show the answer without reading the list again.
+         */
+        put: operations["set_budget_api_money_budgets__category_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Totals
+         * @description Totals per book, category, client and project for the dates given (both optional, inclusive).
+         */
+        get: operations["totals_api_money_totals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/totals/clients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Client Totals
+         * @description One client's income and costs per book. An id with no entries answers zeros, not 404.
+         */
+        get: operations["client_totals_api_money_totals_clients__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/totals/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Project Totals
+         * @description One project's income and costs per book, as for a client.
+         */
+        get: operations["project_totals_api_money_totals_projects__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/money/rates/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rate Status
+         * @description How the ECB rates stand: the newest day cached, the last fetch attempt and its error, entries waiting.
+         */
+        get: operations["rate_status_api_money_rates_status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -629,6 +943,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AiChatLink */
+        AiChatLink: {
+            /** Session */
+            session: string;
+            /** Remote */
+            remote: string;
+        };
+        /** AiChatLinks */
+        AiChatLinks: {
+            /** Reported At */
+            reported_at: string | null;
+            /** Chats */
+            chats: components["schemas"]["AiChatLink"][];
+        };
         /**
          * Archived
          * @description Also the answer when the phone asks for a new chat: {"status": "asked"}.
@@ -667,6 +995,60 @@ export interface components {
              * @constant
              */
             status: "archived";
+        };
+        /** BookTotals */
+        BookTotals: {
+            /**
+             * Book
+             * @enum {string}
+             */
+            book: "business" | "personal";
+            /** Income Cents */
+            income_cents: number;
+            /** Expense Cents */
+            expense_cents: number;
+            /** Transfer In Cents */
+            transfer_in_cents: number;
+            /** Transfer Out Cents */
+            transfer_out_cents: number;
+            /** Waiting */
+            waiting: number;
+            /** By Category */
+            by_category: components["schemas"]["CategorySums"][];
+            /** By Client */
+            by_client: components["schemas"]["ClientSums"][];
+            /** By Project */
+            by_project: components["schemas"]["ProjectSums"][];
+        };
+        /** Budget */
+        Budget: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Book
+             * @enum {string}
+             */
+            book: "business" | "personal";
+            /** Name */
+            name: string;
+            /** Hidden */
+            hidden: boolean;
+            /** Month */
+            month: string;
+            /** Limit Cents */
+            limit_cents: number | null;
+            /** Used Cents */
+            used_cents: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** BudgetChange */
+        BudgetChange: {
+            /** Limit Cents */
+            limit_cents: number | null;
         };
         /** Card */
         Card: {
@@ -792,6 +1174,56 @@ export interface components {
              */
             column: "backlog" | "analysis" | "ready" | "in_progress" | "review" | "done";
         };
+        /** Category */
+        Category: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Deleted
+             * @default false
+             */
+            _deleted: boolean;
+            /**
+             * Book
+             * @enum {string}
+             */
+            book: "business" | "personal";
+            /** Name */
+            name: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+        };
+        /** CategoryPull */
+        CategoryPull: {
+            /** Documents */
+            documents: components["schemas"]["Category"][];
+            checkpoint: components["schemas"]["Checkpoint"];
+        };
+        /** CategorySums */
+        CategorySums: {
+            /** Income Cents */
+            income_cents: number;
+            /** Expense Cents */
+            expense_cents: number;
+            /** Category Id */
+            category_id: string | null;
+        };
         /** ChatLink */
         ChatLink: {
             /** Session */
@@ -824,11 +1256,21 @@ export interface components {
             status: string;
             /** Start */
             start: components["schemas"]["ChatToStart"][];
+            /**
+             * Start Main
+             * @default false
+             */
+            start_main: boolean;
         };
         /** ChatReports */
         ChatReports: {
             /** Chats */
             chats: components["schemas"]["ChatReport"][];
+            /**
+             * Main
+             * @default []
+             */
+            main: components["schemas"]["MainChat"][];
         };
         /** ChatToStart */
         ChatToStart: {
@@ -881,6 +1323,18 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** ClientSums */
+        ClientSums: {
+            /** Income Cents */
+            income_cents: number;
+            /** Expense Cents */
+            expense_cents: number;
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+        };
         /** Comment */
         Comment: {
             /**
@@ -907,6 +1361,73 @@ export interface components {
             updated_at: string;
             /** Edited At */
             edited_at: string | null;
+        };
+        /** Entry */
+        Entry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Deleted
+             * @default false
+             */
+            _deleted: boolean;
+            /**
+             * Book
+             * @enum {string}
+             */
+            book: "business" | "personal";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "income" | "expense" | "transfer";
+            /** To Book */
+            to_book?: ("business" | "personal") | null;
+            /**
+             * Occurred On
+             * Format: date
+             */
+            occurred_on: string;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Currency */
+            currency: string;
+            /** Category Id */
+            category_id?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Client Id */
+            client_id?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Eur Rate */
+            eur_rate?: string | null;
+            /** Rate On */
+            rate_on?: string | null;
+            /** Eur Cents */
+            eur_cents?: number | null;
+        };
+        /** EntryPull */
+        EntryPull: {
+            /** Documents */
+            documents: components["schemas"]["Entry"][];
+            checkpoint: components["schemas"]["Checkpoint"];
         };
         /** Event */
         Event: {
@@ -1060,6 +1581,34 @@ export interface components {
             /** Database */
             database: string;
         };
+        /** LibraryItem */
+        LibraryItem: {
+            /** Path */
+            path: string;
+            /** Version */
+            version: string;
+        };
+        /**
+         * MainChat
+         * @description One main chat running on the PC, in its ai/ clone, with its Remote Control session.
+         */
+        MainChat: {
+            /** Session */
+            session: string;
+            /** Remote */
+            remote: string;
+        };
+        /**
+         * MainChatAsked
+         * @description The answer when the phone asks the PC for a new main chat: {"status": "asked"}.
+         */
+        MainChatAsked: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "asked";
+        };
         /** NewCard */
         NewCard: {
             /** Title */
@@ -1114,6 +1663,14 @@ export interface components {
             name: string;
             /** Spec Path */
             spec_path?: string | null;
+        };
+        /**
+         * NewLibraryItem
+         * @description A new agent or skill. The name rule is checked in the route, so the refusal can say why.
+         */
+        NewLibraryItem: {
+            /** Name */
+            name: string;
         };
         /** NewProject */
         NewProject: {
@@ -1181,6 +1738,34 @@ export interface components {
             documents: components["schemas"]["Note"][];
             checkpoint: components["schemas"]["Checkpoint"];
         };
+        /** PartyBook */
+        PartyBook: {
+            /**
+             * Book
+             * @enum {string}
+             */
+            book: "business" | "personal";
+            /** Income Cents */
+            income_cents: number;
+            /** Expense Cents */
+            expense_cents: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /** PartyTotals */
+        PartyTotals: {
+            /** From */
+            from: string | null;
+            /** To */
+            to: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Books */
+            books: components["schemas"]["PartyBook"][];
+        };
         /** Project */
         Project: {
             /**
@@ -1225,6 +1810,29 @@ export interface components {
             status?: ("active" | "paused" | "live" | "done") | null;
             /** Client Id */
             client_id?: string | null;
+        };
+        /** ProjectSums */
+        ProjectSums: {
+            /** Income Cents */
+            income_cents: number;
+            /** Expense Cents */
+            expense_cents: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+        };
+        /** RateStatus */
+        RateStatus: {
+            /** Latest Day */
+            latest_day: string | null;
+            /** Last Attempt At */
+            last_attempt_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Waiting */
+            waiting: number;
         };
         /** Recording */
         Recording: {
@@ -1282,6 +1890,15 @@ export interface components {
         Saved: {
             /** Version */
             version: string;
+        };
+        /** Totals */
+        Totals: {
+            /** From */
+            from: string | null;
+            /** To */
+            to: string | null;
+            /** Books */
+            books: components["schemas"]["BookTotals"][];
         };
         /** TreeEntry */
         TreeEntry: {
@@ -2137,6 +2754,242 @@ export interface operations {
             };
         };
     };
+    tree_api_ai_tree_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreeEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_file_api_ai_file_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                    "application/pdf": string;
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_file_api_ai_file_put: {
+        parameters: {
+            query: {
+                path: string;
+                base: string;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/plain": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chats_api_ai_chats_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiChatLinks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_new_chat_api_ai_chats_new_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MainChatAsked"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_agent_api_ai_agents_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLibraryItem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_skill_api_ai_skills_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewLibraryItem"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_clients_api_clients_get: {
         parameters: {
             query?: never;
@@ -2360,6 +3213,356 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Restored"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pull_route_api_money_money_entries_pull_get: {
+        parameters: {
+            query?: {
+                seq?: number;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryPull"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_route_api_money_money_entries_push_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Entry"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pull_route_api_money_money_categories_pull_get: {
+        parameters: {
+            query?: {
+                seq?: number;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryPull"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_route_api_money_money_categories_push_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Category"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Category"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_budgets_api_money_budgets_get: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM, years 0001 to 9998 */
+                month: string;
+                book: "business" | "personal";
+            };
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Budget"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_budget_api_money_budgets__category_id__put: {
+        parameters: {
+            query?: {
+                month?: string | null;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Budget"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    totals_api_money_totals_get: {
+        parameters: {
+            query?: {
+                book?: ("business" | "personal") | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Totals"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    client_totals_api_money_totals_clients__id__get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyTotals"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_totals_api_money_totals_projects__id__get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartyTotals"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_status_api_money_rates_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RateStatus"];
                 };
             };
             /** @description Validation Error */

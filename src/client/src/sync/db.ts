@@ -22,12 +22,16 @@ type Schemas = components["schemas"];
 export type Folder = Omit<Schemas["Folder"], "_deleted">;
 export type Note = Omit<Schemas["Note"], "_deleted">;
 export type Recording = Omit<Schemas["Recording"], "_deleted">;
+export type MoneyEntry = Omit<Schemas["Entry"], "_deleted">;
+export type MoneyCategory = Omit<Schemas["Category"], "_deleted">;
 
 type Collections = {
   note_folders: RxCollection<Folder>;
   notes: RxCollection<Note>;
   note_recordings: RxCollection<Recording>;
   calendar_events: RxCollection<CalendarEvent>;
+  money_entries: RxCollection<MoneyEntry>;
+  money_categories: RxCollection<MoneyCategory>;
 };
 export type Db = RxDatabase<Collections>;
 
@@ -110,12 +114,49 @@ const calendarEventSchema: RxJsonSchema<CalendarEvent> = {
 };
 const calendarEventMigrations = { 1: (doc: CalendarEvent) => ({ ...doc, show_as: "busy" }) };
 
+// Money (money/00-contract_spec.md): amounts are integer cents > 0, the direction is the kind. The euro value
+// (eur_rate as a string, rate_on, eur_cents) is the server's: pulled, pushed back unchanged, ignored by the server.
+const book = { type: "string", enum: ["business", "personal"] } as const;
+const moneyEntrySchema: RxJsonSchema<MoneyEntry> = {
+  version: 0,
+  primaryKey: "id",
+  type: "object",
+  properties: {
+    ...synced,
+    book,
+    kind: { type: "string", enum: ["income", "expense", "transfer"] },
+    to_book: nullableText, // transfers only
+    occurred_on: text, // "YYYY-MM-DD", no time
+    amount_cents: { type: "integer", minimum: 1 },
+    currency: text,
+    category_id: nullableText,
+    note: text,
+    client_id: nullableText,
+    project_id: nullableText,
+    eur_rate: nullableText,
+    rate_on: nullableText,
+    eur_cents: { type: ["integer", "null"] },
+  },
+  required: ["id", "book", "kind", "occurred_on", "amount_cents", "currency", "note", "created_at", "updated_at"],
+};
+
+// Archived categories stay with hidden: true; they are never removed with _deleted
+const moneyCategorySchema: RxJsonSchema<MoneyCategory> = {
+  version: 0,
+  primaryKey: "id",
+  type: "object",
+  properties: { ...synced, book, name: text, hidden: bool },
+  required: ["id", "book", "name", "hidden", "created_at", "updated_at"],
+};
+
 // Collection name = server table name; path = where its pull/push endpoints live
 const TABLES = {
   note_folders: { schema: folderSchema, path: "/api/notes/note_folders" },
   notes: { schema: noteSchema, path: "/api/notes/notes" },
   note_recordings: { schema: recordingSchema, path: "/api/notes/note_recordings" },
   calendar_events: { schema: calendarEventSchema, path: "/api/calendar/calendar_events" },
+  money_entries: { schema: moneyEntrySchema, path: "/api/money/money_entries" },
+  money_categories: { schema: moneyCategorySchema, path: "/api/money/money_categories" },
 } as const;
 type Table = keyof typeof TABLES;
 
@@ -163,6 +204,8 @@ async function open(settings: Settings): Promise<Db> {
     notes: { schema: noteSchema, migrationStrategies: noteMigrations },
     note_recordings: { schema: recordingSchema },
     calendar_events: { schema: calendarEventSchema, migrationStrategies: calendarEventMigrations },
+    money_entries: { schema: moneyEntrySchema },
+    money_categories: { schema: moneyCategorySchema },
   });
 
   const resync: Record<string, Subject<"RESYNC">> = {};
