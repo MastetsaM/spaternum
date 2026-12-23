@@ -75,7 +75,13 @@ The project page's box (later, see above); charts; yearly summary and export ([[
 - Client page box shows this year by default.
 
 ## Results
-(Filled by the track.)
+(2026-12-23, `feature/money-reports`)
+- Built as listed: `money/reports.ts` and `money/categories.ts` with tests (`pnpm test`: 427 passing, 30 files), the four views, and one line plus one import in `ClientsScreen.tsx`. The money box sits at the end of the projects list, so it shows on both the active and the archived client page. `pnpm exec tsc --noEmit`, `pnpm build` and the whole server suite on `spaternum_test_money_reports` (353) pass.
+- Checked in offscreen WebKit at 1100 px and 400 px against stubbed answers in the contract's shapes: budgets (set, edit, Remove limit, over/near, waiting, archived category), totals (three ranges, both books, an empty month, an archived client, an unknown project, rate error, offline, `500`), categories (duplicate refused, rename, archive notice, restore, offline add), the client box (this year / all time, no money, offline + Retry), and Back from a client link to Totals. No console errors or unhandled rejections.
+- Extra helpers beyond the rule list: `parseEuros` (local, until 02's `parseAmount`), `centsInput`, `categoriesWithoutBudget`, `partyBooks`, `partyIds`, `categoryNames`, `rateStatusText`, `moneyError`.
+- **Near the limit:** there's no warning token in [[ui-design_spec]], so "near" keeps the accent with light stripes (as the calendar does for tentative events) and adds "N % used". Over uses `--error`. A real `--warn` token is still to be proposed.
+- More UI text: "Set a budget", "€ per month", "Type an amount in euros, like 300 or 12,50.", "Every category in Business has a budget." / "No categories in Business yet.", "€180 left", "N % used", "Budgets need the server — nothing was saved.", "No entries in this range.", "Every entry", "Transfers in … · out …", "No category / No client / No project / Unknown category", "Hide archived", "Nothing archived in Business.", "A category needs a name.", "Rename that one first.", "No money yet." / "No money this year.", "Money totals couldn't be shown."
+- The Totals range is remembered for the app session (`sessionStorage`), because the address belongs to the contract. Rows in a list are sorted by name, with fallback rows last. A negative net shows a minus sign but no red (red is only for errors).
 
 ## Related
 [[money_spec]] · [[money/00-contract_spec]] · [[money/01-server_spec]] · [[money/02-entries_spec]] · [[clients_spec]] · [[projects_spec]] · [[ui-design_spec]] · [[2026-10-21-sync-rxdb]]
