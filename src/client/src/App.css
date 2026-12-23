@@ -699,5 +699,64 @@ audio.reader-media { width: 100%; }
 .money-month { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 
 /* ---- Money: entries and form (money/02-entries_spec.md) ---- */
+/* Entries list: rows split by a thin line, the amount right-aligned; + Entry in the bar (PC) or round button (phone) */
+.money-entries { display: flex; flex-direction: column; min-height: 100%; }
+.money-entries-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.money-entries-bar h2 { font-size: 15px; margin: 0; }
+.money-entries-bar button { display: inline-flex; align-items: center; gap: 4px; }
+.money-list { list-style: none; margin: 0; padding: 0; }
+.money-list li { border-bottom: 1px solid var(--line); }
+.money-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 4px; border: none; border-radius: 0; text-align: left; }
+.money-row:hover { background: var(--panel); }
+.money-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.money-row-title, .money-row-meta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.money-row-meta { font-size: 13px; color: var(--muted); }
+.money-row-amount { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.money-in > span:first-child { color: var(--ok); }
+.money-row-eur { font-size: 13px; color: var(--muted); }
+.money-row-eur.pending { font-style: italic; }
+.money-sums { margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+.money-fab { display: none; }
+
+/* The quick form: the event form's look, one column */
+.money-form-frame { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
+.money-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: none; padding: 4px 0; color: var(--muted); }
+.money-form { display: flex; flex-direction: column; gap: 12px; }
+.money-form h2 { font-size: 15px; margin: 0; }
+.money-form p { margin: 0; }
+.money-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; color: var(--muted); }
+.money-field > input, .money-field select, .money-field textarea { color: var(--text); }
+.money-field textarea { resize: vertical; }
+.money-hint { font-size: 13px; }
+.money-kinds { display: flex; gap: 6px; }
+.money-kinds button { flex: 1; }
+.money-currency { display: flex; gap: 8px; }
+.money-currency input { width: 90px; flex-shrink: 0; color: var(--text); text-transform: uppercase; }
+.money-books-row { display: flex; gap: 8px; }
+.money-form-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.money-archive { margin-left: auto; }
+.money-confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.money-leave p { font-weight: 600; }
+
+@media (max-width: 700px) {
+  .pc-only-money { display: none; }
+  /* Sticks to the bottom right of the scrolling content, above the bottom bar */
+  .money-fab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: sticky;
+    bottom: 16px;
+    align-self: flex-end;
+    width: 52px;
+    height: 52px;
+    margin-top: auto;
+    border-radius: 50%;
+  }
+  .money-entries .money-sums { margin-bottom: 8px; }
+  .money-form-frame { max-width: none; }
+  .money-form-buttons button { flex: 1; }
+  .money-archive { margin-left: 0; }
+}
 
 /* ---- Money: budgets, totals, categories (money/03-reports_spec.md) ---- */
