@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { latestOnly, pcQuiet, remoteUrl, startedChat } from "./remote";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// startChatReports talks to Tauri and the server: both faked here (the pure functions don't use them)
+const invoke = vi.fn();
+const call = vi.fn();
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
+vi.mock("../api/client", () => ({ call: (...a: unknown[]) => call(...a) }));
+vi.mock("../api/settings", () => ({ loadSettings: () => ({ server: "https://pi", token: "t" }) }));
+
+const { latestOnly, pcQuiet, remoteUrl, splitReport, startChatReports, startedChat } = await import("./remote");
 
 describe("phone chat links", () => {
   it("opens the Remote Control session", () => {
@@ -28,5 +36,67 @@ describe("phone chat links", () => {
     const second = reads.start();
     expect(reads.isLatest(first)).toBe(false);
     expect(reads.isLatest(second)).toBe(true);
+  });
+});
+
+describe("main chats in the PC's report", () => {
+  const site = { folder: "site", session: "spaternum-site", remote: "session_01A" };
+  const ai = { folder: "_ai", session: "spaternum-_ai", remote: "session_01B" };
+  const ai2 = { folder: "_ai", session: "spaternum-_ai_2", remote: "session_01C" };
+
+  it("puts main chats in main only and project chats in chats only", () => {
+    expect(splitReport([site, ai, ai2])).toEqual({
+      chats: [site],
+      main: [
+        { session: "spaternum-_ai", remote: "session_01B" },
+        { session: "spaternum-_ai_2", remote: "session_01C" },
+      ],
+    });
+    expect(splitReport([])).toEqual({ chats: [], main: [] });
+    // a project folder that merely looks like the library is still a project
+    const project = { folder: "ai", session: "spaternum-ai", remote: "session_01D" };
+    expect(splitReport([project])).toEqual({ chats: [project], main: [] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    invoke.mockReset();
+    call.mockReset();
+  });
+
+  it("sends both lists and starts a main chat and the projects' even when one start fails", async () => {
+    vi.useFakeTimers();
+    const started: unknown[] = [];
+    invoke.mockImplementation(async (cmd: string, args: Record<string, unknown>) => {
+      if (cmd === "chat_links") return [site, ai];
+      if (cmd === "chat_list") return args.folder === "_ai" ? ["spaternum-_ai"] : [];
+      if (cmd === "chat_start") {
+        started.push(args);
+        if (args.folder === "broken") throw new Error("no clone");
+        return null;
+      }
+    });
+    call.mockResolvedValueOnce({
+      status: "ok",
+      start: [
+        { folder: "broken", name: "Broken" },
+        { folder: "site", name: "site" },
+      ],
+      start_main: true,
+    });
+    call.mockResolvedValue({ status: "ok", start: [], start_main: false });
+
+    startChatReports();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(JSON.parse(call.mock.calls[0][2].body)).toEqual({ chats: [site], main: [{ session: ai.session, remote: ai.remote }] });
+    expect(started).toEqual([
+      expect.objectContaining({ folder: "broken", session: "spaternum-broken" }),
+      expect.objectContaining({ folder: "site", session: "spaternum-site", title: "Site" }),
+      expect.objectContaining({ folder: "_ai", session: "spaternum-_ai_2", title: "AI 2" }),
+    ]);
+    // reports again 5 s later, not in 10
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(call).toHaveBeenCalledTimes(2);
   });
 });

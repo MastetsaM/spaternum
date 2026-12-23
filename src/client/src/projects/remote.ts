@@ -9,7 +9,7 @@ import { call } from "../api/client";
 import type { components } from "../api/schema";
 import { loadSettings, type Settings } from "../api/settings";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
-import { listChats, nextChat, remoteTitle } from "./chats";
+import { AI_FOLDER, AI_NAME, listChats, nextChat, remoteTitle } from "./chats";
 import { repoApi } from "./files";
 import { gitHost } from "./pc";
 
@@ -20,6 +20,23 @@ type ChatReport = components["schemas"]["ChatReport"];
 const EVERY = 10 * 1000;
 let started = false;
 
+type MainChat = components["schemas"]["MainChat"];
+type ChatReported = components["schemas"]["ChatReported"];
+
+/**
+ * The PC's running chats, split for the report (ai-menu_spec.md): main chats (in the ai/ clone, folder AI_FOLDER) go in
+ * `main`, the projects' stay in `chats`. The server refuses a main chat in `chats`, so they never mix.
+ */
+export function splitReport(links: ChatReport[]): { chats: ChatReport[]; main: MainChat[] } {
+  const chats: ChatReport[] = [];
+  const main: MainChat[] = [];
+  for (const link of links) {
+    if (link.folder === AI_FOLDER) main.push({ session: link.session, remote: link.remote });
+    else chats.push(link);
+  }
+  return { chats, main };
+}
+
 /** PC: report the running chats now and every 10 seconds while the app runs, and start the ones the phone asked for. */
 export function startChatReports() {
   if (RECORDS_HERE || started) return;
@@ -27,21 +44,40 @@ export function startChatReports() {
   const report = async () => {
     const settings = loadSettings();
     if (!settings) return;
+    let answer: Partial<ChatReported>;
     try {
-      const chats = await invoke<ChatReport[]>("chat_links");
-      const answer = await call<{ start?: { folder: string; name: string }[] }>(settings, "/api/projects/chats", {
+      const links = await invoke<ChatReport[]>("chat_links");
+      answer = await call<Partial<ChatReported>>(settings, "/api/projects/chats", {
         method: "PUT",
-        body: JSON.stringify({ chats }),
+        body: JSON.stringify(splitReport(links)),
       });
-      for (const { folder, name } of answer.start ?? []) {
+    } catch {
+      return; // offline, or an older server without the route: the next round tries again
+    }
+    // Each start in its own try: one that fails (no tmux, no clone) doesn't stop the others
+    for (const { folder, name } of answer.start ?? []) {
+      try {
         const session = nextChat(folder, await listChats(folder));
         await invoke("chat_start", { host: gitHost(settings), folder, session, title: remoteTitle(name, folder, session) });
+      } catch {
+        // the phone's wait runs out and says so; the next ask tries again
       }
-      // Remote Control connects a few seconds after the start: report again then, not in 10 s
-      if (answer.start?.length) setTimeout(report, 5000);
-    } catch {
-      // offline, or an older server without the route: the next round tries again
     }
+    if (answer.start_main) {
+      try {
+        const session = nextChat(AI_FOLDER, await listChats(AI_FOLDER));
+        await invoke("chat_start", {
+          host: gitHost(settings),
+          folder: AI_FOLDER,
+          session,
+          title: remoteTitle(AI_NAME, AI_FOLDER, session),
+        });
+      } catch {
+        // as above
+      }
+    }
+    // Remote Control connects a few seconds after the start: report again then, not in 10 s
+    if (answer.start?.length || answer.start_main) setTimeout(report, 5000);
   };
   report();
   setInterval(report, EVERY);
