@@ -48,6 +48,10 @@ describe("sync warning", () => {
       "Calendar isn't syncing (server: 404)",
     ]);
     expect(syncWarnings({ "notes push": 500, "note_folders pull": 404 })).toEqual(["Notes isn't syncing (server: 404, 500)"]);
+    expect(syncWarnings({ "money_entries push": 500, "money_categories pull": 404 })).toEqual([
+      "Money entries isn't syncing (server: 500)",
+      "Money categories isn't syncing (server: 404)",
+    ]);
   });
 
   it("clears a module after a success", () => {

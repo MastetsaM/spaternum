@@ -14,6 +14,7 @@ import {
   Menu,
   PanelRight,
   Star,
+  Wallet,
   Wrench,
   X,
 } from "lucide-react";
@@ -32,6 +33,7 @@ const SECTIONS = [
   { to: "/home", label: "Home", icon: House },
   { to: "/tools", label: "Tools", icon: Wrench },
   { to: "/clients", label: "Clients", icon: Briefcase },
+  { to: "/money", label: "Money", icon: Wallet },
   { to: "/projects", label: "Projects", icon: FolderKanban },
   { to: "/ai", label: "AI", icon: Bot },
 ];

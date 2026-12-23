@@ -1,6 +1,6 @@
 # Spec — Money workspace (draft)
 
-Status: **design decided** (2026-12-22, see "Decided 2026-12-22"). Before the CSV import is built, Mihail provides one sample export from each bank. The Enable Banking spike comes later and doesn't block the first build.
+Status: **part 1 is being built** (2026-12-23, overnight, see "Build plan"): books, categories, entries with the quick form (offline on the phone), currencies with the ECB rate, transfers, budgets, totals per client and project, archiving entries. The rest waits ("Not built in this run"). Design decided 2026-12-22 (see "Decided 2026-12-22"). Before the CSV import is built, Mihail provides one sample export from each bank. The Enable Banking spike comes later and doesn't block the first build.
 
 ## What and why
 A top-level workspace for Mihail's money, **business and personal**, kept apart (Mihail, 2026-12-22). It shows where money comes from and goes, what each client and project earns and costs, and what's coming up (subscriptions, unpaid invoices).
@@ -17,7 +17,7 @@ Two **books**, Business and Personal. Every entry belongs to one, and totals, bu
 
 ## Currency (Mihail, 2026-12-22: euros mostly, maybe US dollars)
 - Every entry keeps the **currency it really happened in** (EUR, USD, and any other ISO code, so a later one needs no change).
-- Totals and reports are in **euros**. Other currencies are converted at the **ECB's daily reference rate** for the entry's date. That rate is free, published every working day, and covers USD. The rate used is stored with the entry, so old totals don't move when rates change.
+- Totals and reports are in **euros**. Other currencies are converted at the **ECB's daily reference rate** for the entry's date; on a weekend or holiday, the last rate published before it (2026-12-23). An entry is never blocked by a missing rate: it is saved without one and the server fills it in once the ECB has published it ([[money/01-server_spec]]). That rate is free, published every working day, and covers USD. The rate used is stored with the entry, so old totals don't move when rates change.
 - Entries imported from a bank already come in the account's currency.
 
 ## Getting data in — options
@@ -39,14 +39,59 @@ Open: which kinds of investment, where prices come from, and whether broker expo
 ## Decided 2026-12-22 (Mihail followed the recommendations)
 - **Bank data:** the quick form and **bank CSV import** first. A small Enable Banking spike with one account comes later; the live connection is added only if it's really free for this use.
 - **Banks:** **CGD, Revolut and N26**. Each one's CSV columns get mapped once, from a sample export Mihail provides.
-- **Categories:** a short **starting list per book** that Mihail can rename, add to or remove from (e.g. Business: software, hardware, travel, taxes; Personal: food, home, transport, health).
+- **Categories:** a short **starting list per book** that Mihail can rename, add to or remove from (e.g. Business: software, hardware, travel, taxes; Personal: food, home, transport, health). "Remove" means **archive** (2026-12-23): the app deletes nothing, and an entry keeps its category, shown as archived ([[money/00-contract_spec]]).
 - **Subscriptions:** renewals are a switchable layer in the calendar, the same kind of layer as social media posts ([[social-media_spec]]).
 - **Investments:** a later part of this workspace, after entries, budgets and invoices work. Which kinds, where prices come from and broker imports are decided when that part gets its spec.
 - **Taxes:** a **yearly summary** per book and category (income, costs, invoices) and **CSV/PDF export** for Mihail or the accountant. The app doesn't calculate tax rules.
-- **Offline:** **entries work offline** on the phone and sync later, like notes ([[notes_spec]]). Budgets, invoices, imports and reports are online only, like Projects.
+- **Offline:** **entries work offline** on the phone and sync later, like notes ([[notes_spec]]). Budgets, invoices, imports and reports are online only, like Projects. **Categories sync too** (2026-12-23), because the quick form needs them offline.
 
 ## Open questions
 None for the design. Still needed before the import is built: a sample CSV export from CGD, Revolut and N26.
+
+## Spec against code (2026-12-23)
+Checked before part 1 was split. Fixed in this spec where the code is clearly right:
+- **"Remove" a category:** the app deletes nothing, and an archived synced row leaves every device, so entries would lose their category's name. → Archive = a `hidden` flag that stays on devices, restored on Money's Categories view, not the Archive page.
+- **Categories offline:** the spec said only entries work offline, but the quick form needs categories on the phone. → Categories sync too.
+- **ECB rate on weekends and holidays:** the ECB publishes only on working days. → The last rate before the date (at most 7 days old); a missing rate never blocks saving.
+- **Clients and projects are online only** (no sync), so the offline form can't ask the server for them. → The form keeps the last lists on the device.
+- **Archived entries:** the spec was silent; notes come back when edited, calendar events are locked. → Entries follow the calendar (locked until restored from the Archive page).
+- **Totals on the project page:** `ProjectScreen.tsx` is being changed tonight by agile-dashboard and ai-menu. → Built later; the server route is ready.
+- [[archive_spec]] gains the type `entry` (01 updates it).
+
+## Part 1 — what goes where
+| Item | Sub-spec |
+|---|---|
+| Tables, sync models, routes' shapes, RxDB collections, rail entry, route, screen frame, address rules, local store | [[money/00-contract_spec]] |
+| Books (Business, Personal) | [[money/00-contract_spec]] (fixed values); shown by 02 and 03 |
+| Categories: starting list | [[money/00-contract_spec]] (migration) |
+| Categories: rename, add, archive, restore | [[money/03-reports_spec]] (client), [[money/01-server_spec]] (sync rules) |
+| Entries and the quick form, offline on the phone | [[money/02-entries_spec]] |
+| Currency per entry; ECB rate stored on the entry | [[money/01-server_spec]] (fetch, cache, trigger, filler); [[money/02-entries_spec]] ("rate pending") |
+| Money representation (cents, rounding, no floats) | [[money/00-contract_spec]] |
+| Transfers between books | [[money/00-contract_spec]] (model rule), [[money/01-server_spec]] (totals), [[money/02-entries_spec]] (both books) |
+| Budgets: monthly limit per category and book, used amount | [[money/01-server_spec]], [[money/03-reports_spec]] |
+| Totals per client and per project in Money | [[money/01-server_spec]], [[money/03-reports_spec]] |
+| Totals on the client's page | [[money/03-reports_spec]] (`ClientMoney`) |
+| Archiving entries through the Archive page | [[money/01-server_spec]] (list, restore, lock), [[money/02-entries_spec]] (Archive button), [[money/00-contract_spec]] (filter) |
+
+## Not built in this run
+- **Bank CSV import (CGD, Revolut, N26):** needs Mihail's sample exports to map the columns.
+- **Enable Banking spike:** needs Mihail's bank login and a check that it's free; not overnight work.
+- **Invoices with PDFs:** needs file storage on the server and its own spec pass; not in part 1.
+- **Subscriptions and the calendar layer:** the layer is designed with social media's ([[calendar_spec]], Planned layers); touching the calendar tonight adds risk.
+- **Yearly summary and CSV/PDF export:** after entries have real data; PDF needs a package choice.
+- **Investments:** a later part by decision (above).
+- **Totals on the project page:** `ProjectScreen.tsx` is changed tonight by agile-dashboard and ai-menu; one component and one line after they merge.
+- **A manual rate** for a currency the ECB doesn't quote: such entries wait and are left out of totals (see Open for Mihail).
+
+## Open for Mihail
+- The starting categories and all new UI text: listed under "Choices made overnight" in each sub-spec.
+- **Refunds:** an amount is always positive; a refund is entered as income in the same category for now. Should a refund reduce the category's spending (and the budget's used amount) instead?
+- **Currencies the ECB doesn't quote** (e.g. crypto, AOA): allow typing a rate by hand?
+- **3-decimal currencies** (KWD, BHD) are rounded to 2 decimals: fine?
+- **Budgets:** one limit that applies to every month. Is a per-month limit (e.g. December higher) needed?
+- **Transfers** are kept out of income and expenses (own line). Should paying himself count as a Business cost?
+- Six sections in the phone's bottom bar (Home, Tools, Clients, Money, Projects, AI): check it still reads well.
 
 ## Out of scope (for now)
 - Issuing legal invoices.
@@ -54,5 +99,19 @@ None for the design. Still needed before the import is built: a sample CSV expor
 - Several users or shared budgets.
 - Accounting (double-entry books, VAT returns). That's the accountant's or certified software's job.
 
+## Build plan (2026-12-23, part 1)
+1. **Contract** — `feature/money-contract`, alone ([[money/00-contract_spec]]). Starts after `feature/money` is rebased on `main` if agile-dashboard has merged; otherwise it rebases after. Merged into `feature/money`.
+2. **Three tracks at the same time**, each branched from `feature/money` after the contract merge, each in its own worktree, folders and test database:
+   - `feature/money-server` — [[money/01-server_spec]] (server only).
+   - `feature/money-entries` — [[money/02-entries_spec]] (client: entries, form).
+   - `feature/money-reports` — [[money/03-reports_spec]] (client: budgets, totals, categories, client page).
+   They share no file except their own marked sections of `App.css`.
+3. **Merge order into `feature/money`:** server, then entries, then reports (reports may use `parseAmount` from entries once it's there). After each merge: whole server suite, `pnpm test`, `pnpm build`.
+4. **Integration check** on `feature/money`: real numbers end to end (an EUR, a USD with a fixture-filled rate, a transfer, a budget, a client total), offline entry on the phone build or offscreen WebKit, Archive page restore. Compare code against this spec and the sub-specs; report any mismatch.
+5. **Review and security pass** (code vs spec; bad input never `500`; no network in tests; nothing reaches the ECB with personal data).
+6. Merged into `main` only after Mihail's check (git workflow, [[2026-10-20-git-workflow]]); ai-menu may merge before, in which case `feature/money` rebases (`Layout.tsx` SECTIONS, `App.tsx`, `main.py`: keep both sides).
+
+**Shared files** (all changed by the contract only, a line or two each): server `main.py`, `migrate.py`, `archive/__init__.py`, `sync.py` (`Decimal` → string), `tests/conftest.py` (no ECB in tests), `.env.example`; client `App.tsx` (one route), `layout/Layout.tsx` (one section), `sync/db.ts` (two collections), `archive/archive.ts` (one filter), `App.css` (two empty sections), `api/schema.ts` (generated), `src/CONTEXT.md`. The one exception: 03 adds one line to `ClientsScreen.tsx`, which neither agile-dashboard nor ai-menu changes.
+
 ## Related
-[[tasks]] · [[PRD]] · [[clients_spec]] · [[projects_spec]] · [[calendar_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[social-media_spec]] · [[notes_spec]]
+[[tasks]] · [[PRD]] · [[clients_spec]] · [[projects_spec]] · [[calendar_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[social-media_spec]] · [[notes_spec]] · [[archive_spec]] · [[money/00-contract_spec]] · [[money/01-server_spec]] · [[money/02-entries_spec]] · [[money/03-reports_spec]] · [[2026-10-20-git-workflow]]

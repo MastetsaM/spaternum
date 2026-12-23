@@ -5,7 +5,7 @@ Parallel runs (e.g. in git worktrees) each set TEST_DATABASE to a name of their 
 """
 
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import psycopg
@@ -18,6 +18,7 @@ BASE_URL = os.environ["DATABASE_URL"]
 TEST_DATABASE = os.environ.get("TEST_DATABASE", "spaternum_test")
 TEST_URL = BASE_URL.rsplit("/", 1)[0] + "/" + TEST_DATABASE
 os.environ["DATABASE_URL"] = TEST_URL
+os.environ["ECB_RATES_BASE"] = ""  # no test anywhere reaches the ECB (money/rates.py)
 
 
 class Item(sync.SyncDoc):
@@ -26,6 +27,12 @@ class Item(sync.SyncDoc):
 
 
 archived_ids: list[UUID] = []
+
+
+def later() -> str:
+    """An updated_at that beats anything the server stamped so far and that a push may still carry (an hour ahead;
+    the server takes up to a day ahead, sync.FUTURE_SLACK)."""
+    return sync.iso(datetime.now(timezone.utc) + timedelta(hours=1))
 
 
 def remember_archive(conn, id, archived_at):
