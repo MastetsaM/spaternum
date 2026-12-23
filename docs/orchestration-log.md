@@ -81,5 +81,10 @@ Tracks: A live files (server watcher + reader), B editor-style tabs, C client pi
 - Wall time 23:34–~08:10 including ~4.5 h blocked by the weekly limit.
 - The read-after-write race showed up for real in Money's budgets (a saved budget didn't appear): fixed inside Money; the general fix waits on `fix/commit-before-response`.
 
+### The day after (2026-12-23)
+- Mihail's follow-ups were small and done directly, without agents: each a branch, tests, a WebKit check, merge, push when asked. Orchestration pays off for whole specs, not for one-screen changes.
+- A setup step that asks Mihail to edit shell and desktop files (the Claude token) was a design smell: he asked for it in Settings, and the app now hands the token to chats itself. Lesson for analysts: when a feature needs manual setup, first ask whether the app can do it.
+- Open items now go on the project's board (via the board's MCP) instead of `tasks.md` and run files: [[open-items-2026-12-23]].
+
 ## Related
 [[tasks]] · [[projects_spec]] · [[clients_spec]] · [[2026-10-20-git-workflow]]
