@@ -44,8 +44,12 @@ describe("archive display", () => {
   });
 
   it("offers All plus one filter per server type", () => {
-    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project", "client", "card"]);
-    expect(FILTERS[FILTERS.length - 1].label).toBe("Cards");
+    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project", "client", "card", "entry"]);
+    expect(FILTERS[FILTERS.length - 1].label).toBe("Money");
+  });
+
+  it("labels money's archived entries", () => {
+    expect(itemKind(item({ module: "money", type: "entry", title: "12.50 USD · Food · 2026-12-22" }))).toBe("Money entry");
   });
 
   it("labels the board's archived cards", () => {

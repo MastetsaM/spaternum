@@ -691,3 +691,13 @@ audio.reader-media { width: 100%; }
   .board.with-detail .board-main { display: none; }
   .card-detail { flex: 1; max-height: none; overflow: visible; position: static; padding-left: 0; border-left: none; }
 }
+
+/* ---- Money: frame, the tool panel (money/00-contract_spec.md) ---- */
+.money-tools { display: flex; flex-direction: column; gap: 12px; }
+.money-books { display: flex; gap: 6px; }
+.money-books button { flex: 1; }
+.money-month { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+/* ---- Money: entries and form (money/02-entries_spec.md) ---- */
+
+/* ---- Money: budgets, totals, categories (money/03-reports_spec.md) ---- */

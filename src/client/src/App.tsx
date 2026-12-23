@@ -10,6 +10,7 @@ import {
   ToolsScreen,
 } from "./screens/Placeholders";
 import { ClientScreen, ClientsScreen } from "./screens/ClientsScreen";
+import { MoneyScreen } from "./screens/MoneyScreen";
 import { ProjectsScreen } from "./screens/ProjectsScreen";
 import { ProjectScreen } from "./screens/ProjectScreen";
 import { AllBoardsScreen } from "./screens/AllBoardsScreen";
@@ -41,6 +42,7 @@ const router = createHashRouter([
   { path: "/tools/archive", element: connected(<ArchiveScreen />) },
   { path: "/clients", element: connected(<ClientsScreen />) },
   { path: "/clients/:clientId", element: connected(<ClientScreen />) },
+  { path: "/money/:view?/:id?", element: connected(<MoneyScreen />) },
   { path: "/projects", element: connected(<ProjectsScreen />) },
   // Before /projects/:projectId, so "boards" isn't read as a project id
   { path: "/projects/boards", element: connected(<AllBoardsScreen />) },
