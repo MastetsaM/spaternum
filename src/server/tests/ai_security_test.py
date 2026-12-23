@@ -271,3 +271,14 @@ def test_two_saves_at_once_with_the_same_base_one_wins(client, lib):
     assert sorted(codes) == [200, 409, 409, 409]
     assert git(lib, "status", "--porcelain") == ""
     assert subprocess.run(["git", "fsck", "--no-progress"], cwd=lib).returncode == 0
+
+
+def test_an_empty_path_is_400_and_paths_the_os_cannot_find_are_404(client, lib):
+    """01 Results (R4): an empty path answers 400 "the path is empty"; a symlink loop or an over-long path is resolved
+    without error and the OS finds no file there, so 404 (the "unusable path" 400 is only for a path resolving refuses)."""
+    got = client.get("/api/ai/file", params={"path": ""})
+    assert (got.status_code, got.json()["detail"]) == (400, "the path is empty")
+    os.symlink("loop-b", lib / "loop-a")
+    os.symlink("loop-a", lib / "loop-b")
+    for path in ["loop-a", "x" * 5000]:
+        assert client.get("/api/ai/file", params={"path": path}).status_code == 404, path

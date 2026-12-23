@@ -98,7 +98,14 @@ Deleting or renaming agents and skills; checking frontmatter; the full form ([[a
 Built 2026-12-23 on `feature/ai-menu-server`. Server suite: 397 passed (296 before; 97 new in `ai_test.py`, 4 in `project_watcher_test.py`).
 - Real: every `/api/ai` route body; `library.py` (name rule, templates, `create_item` under one lock that also covers the file route's saves); `start_main` asked once and answered once; one `chats` event for `ai` when `main` changes, in the same try as the projects' events; the watcher checks `ai/` under `"ai"` after the projects, never prunes it, logs a missing `ai/` once.
 - Security tested: `..`, absolute paths, `.git/`, NUL bytes, over-long paths, symlinks out of the library or into `.git/` (read and save), names with `/`, `\`, `.`, NUL, a lone surrogate; `agents` or `skills` that is a link or a file is refused (`409` "… is not a folder.") so a create can't write outside the library.
-- Choices the spec didn't settle: a failed commit on a save answers `500` "Couldn't commit the edit: <git's message>" (projects answer a bare 500); names are trimmed of all whitespace, not only spaces; over-long paths answer `404` (the OS says no such file), not `400`; a NUL in a saved file's *content* is saved as-is (it's file bytes, not a path); an agent and a skill may share a name.
+- Choices the spec didn't settle: a failed commit on a save answers `500` "Couldn't commit the edit: <git's message>" (projects answer a bare 500); names are trimmed of all whitespace, not only spaces (since the fix round: JavaScript's whitespace, see below); over-long paths answer `404` (the OS says no such file), not `400`; a NUL in a saved file's *content* is saved as-is (it's file bytes, not a path); an agent and a skill may share a name.
+- **Fix round (2026-12-23, `feature/ai-menu-sectest`):**
+  - Paths: an empty path answers `400` "the path is empty"; a path the OS refuses while it's resolved answers `400` "unusable path: <reason>". Over-long paths and symlink loops resolve without error and the file isn't there, so they stay `404` (test `test_an_empty_path_is_400_and_paths_the_os_cannot_find_are_404`).
+  - A save commits only the saved path (`git commit --only -- <path>`), and nothing when the file didn't change: anything else already staged (by hand on the Pi, or left by a failed save) stays staged. Shared with projects' saves.
+  - `ai/` without its own `.git` is "not set up" (`404`): git would otherwise commit into a repo above `DATA_DIR`.
+  - Main chat numbers have at most 4 digits (`MainSession`): a longer one gets the report refused (`422`) instead of making every `GET /api/ai/chats` a 500.
+  - Names are trimmed exactly as the page's `trim()` trims (JavaScript's whitespace, `library.JS_WHITESPACE`), no longer with Python's `strip()`, which also removed control characters `\x1c`–`\x1f` and `\x85`: those are now refused, as on the page.
+  - `POST /api/ai/chats/new` answers its own `MainChatAsked` (`{"status": "asked"}`), not `Archived`.
 
 
 ## Related
