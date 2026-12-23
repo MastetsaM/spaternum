@@ -34,7 +34,7 @@ A top-level workspace for posting automatically to several platforms. Mihail has
 - **Keys and tokens** are kept on the server in `ops/.env` or the database, never in the public repo.
 
 ## Before the design: a spike
-Like the sync spike ([[sync-spike_spec]]): a throwaway that, for each of the three platforms, connects Mihail's account, publishes one test post (with a picture, or a short video for YouTube), and reads that post's stats. It writes down what really works, mainly the points the docs leave open: Instagram app review for your own account and the public media URL, Google token lifetime and verification, and LinkedIn stats for a self-serve app. The design is fixed after that.
+Spec: [[social-spike_spec]]. Like the sync spike ([[sync-spike_spec]]): a throwaway that, for each of the three platforms, connects Mihail's account, publishes one test post (with a picture, or a short video for YouTube), and reads that post's stats. It writes down what really works, mainly the points the docs leave open: Instagram app review for your own account and the public media URL, Google token lifetime and verification, and LinkedIn stats for a self-serve app. The design is fixed after that.
 
 ## Decided 2026-12-22 (Mihail followed the recommendations)
 - **Clients and Projects:** a post can optionally link to a client and a project, by ID ([[2026-10-20-architecture-modular-monolith]]). The project page lists its posts. Both empty when not used.
@@ -53,4 +53,4 @@ Like the sync spike ([[sync-spike_spec]]): a throwaway that, for each of the thr
 - Managing other people's accounts with permissions (one user only).
 
 ## Related
-[[tasks]] · [[PRD]] · [[calendar_spec]] · [[clients_spec]] · [[projects_spec]] · [[sync-spike_spec]] · [[2026-10-20-auth-tailscale-api-token]] · [[money_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[2026-12-22-tasks-on-board-via-mcp]]
+[[tasks]] · [[PRD]] · [[calendar_spec]] · [[social-spike_spec]] · [[clients_spec]] · [[projects_spec]] · [[sync-spike_spec]] · [[2026-10-20-auth-tailscale-api-token]] · [[money_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[2026-12-22-tasks-on-board-via-mcp]]
