@@ -90,7 +90,13 @@ Project clones, their pull, archive removal and pruning; project chats, their tm
 - **Top-level items only**; files in `skills/` that aren't folders, and hidden names, are skipped.
 
 ## Results
-(Filled in by the track.)
+Built 2026-12-23 on `feature/ai-menu-pc`. `cargo test`: 23 passed (13 new); `cargo check` and `cargo clippy --all-targets`: no warnings.
+- **Built:** `ai.rs` — `sync_at(source, ai, claude)` (clone → state → `pull --ff-only` → link, under one lock), `sync(host)` (the only place that reads `HOME` for `.claude`), `link_library(ai, claude)`, the `ai_sync` command. `projects.rs` — `AI = "_ai"`, `chat_dir`, `check_session` through `chat_dir`, `prepare(host, "_ai")` = `ai::sync` (missing clone → its error; failed pull → the clone still opens), `project_remove_clone("_ai")` refused, `project_prune_clones` skips `_ai`. `chats.rs` — `link_from` cuts only a final `_<digits>`.
+- **Criteria:** 1–7 and 9 by tests; 8 by `a_main_chat_starts_in_the_library` (the command line only — starting real tmux is the device check).
+- **Choices:** `check_host`, `git` and `state` in `projects.rs` made `pub(crate)` (visibility only) so `ai.rs` reuses them. A link whose target has `..` after `ai/agents/` is not ours. Items aren't followed through symlinks in the repo (a symlinked skill folder is skipped). An `ai/` folder without its own `.git`, or whose state can't be read → `state: "missing"` with the reason, nothing linked. A folder of items that can't be read skips that kind (no cleanup from an empty list). A link that can't be removed → "Couldn't remove the link <name>: <reason>" (the spec's "Couldn't link" is kept for making). A failed pull is the first line of `error`, link errors follow.
+- **Unsure:** `git clone`/`pull` over SSH with no key loaded may wait on a prompt (as project clones do today); not changed here.
+- **Device check:** the six steps above, unchanged.
+
 
 ## Related
 [[ai-menu_spec]] · [[ai-menu/00-contract_spec]] · [[ai-menu/01-server_spec]] · [[ai-menu/03-client_spec]] · [[projects_spec]] · [[2026-12-03-project-git-over-ssh]] · [[2026-11-26-server-file-layout]]
