@@ -152,9 +152,17 @@ def import_bundle(data_dir: Path, folder: str, upload: Path) -> None:
         raise
 
 
+def ai_dir(data_dir: Path) -> Path:
+    """The AI library (ai-menu_spec.md): a git repo like a project's, next to projects/, not a project row."""
+    return data_dir / "ai"
+
+
 def tree(data_dir: Path, folder: str) -> list[dict]:
-    """Every file and folder, .git/ left out, sorted by path: [{path, kind}]."""
-    root = projects_dir(data_dir) / folder
+    return tree_at(projects_dir(data_dir) / folder)
+
+
+def tree_at(root: Path) -> list[dict]:
+    """Every file and folder under a repo, .git/ left out, sorted by path: [{path, kind}]."""
     if not root.is_dir():
         return []
     entries = []
@@ -167,8 +175,12 @@ def tree(data_dir: Path, folder: str) -> list[dict]:
 
 
 def read(data_dir: Path, folder: str, path: str) -> Path | None:
+    return read_at(projects_dir(data_dir) / folder, path)
+
+
+def read_at(root: Path, path: str) -> Path | None:
     """The file to send, or None if there's no such file. Raises OutsideProject."""
-    root = (projects_dir(data_dir) / folder).resolve()
+    root = root.resolve()
     file = (root / path).resolve()
     if not file.is_relative_to(root) or file == root or ".git" in file.relative_to(root).parts:
         raise OutsideProject(path)
@@ -185,16 +197,19 @@ def version(file: Path) -> str:
 
 
 def write(data_dir: Path, folder: str, path: str, text: bytes, base: str) -> str:
+    return write_at(projects_dir(data_dir) / folder, path, text, base)
+
+
+def write_at(root: Path, path: str, text: bytes, base: str) -> str:
     """Save an edited file and commit it ("Edit <path>"), unless it changed since `base`. Answers the new version.
     Only files that exist: the editor changes files, it doesn't make them. A file git ignores is saved, not committed."""
-    file = read(data_dir, folder, path)
+    file = read_at(root, path)
     if file is None:
         raise FileNotFoundError(path)
     current = version(file)
     if current != base:
         raise Changed(f"{path}: sent {base[:12] or '(empty)'}, on disk {current[:12]}")
     file.write_bytes(text)
-    root = projects_dir(data_dir) / folder
     rel = str(file.relative_to(root.resolve()))
     ignored = subprocess.run(["git", "check-ignore", "-q", "--", rel], cwd=root).returncode == 0
     if not ignored:

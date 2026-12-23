@@ -63,8 +63,21 @@ class ChatReport(BaseModel):
     remote: Remote  # opens as https://claude.ai/code/<remote>
 
 
+# The AI library's main chats (ai-menu_spec.md): tmux sessions spaternum-_ai, spaternum-_ai_2 and on. The folder `_ai`
+# can't be a project's ([a-z0-9-]+), so a main chat never passes as a project chat, nor one the other way.
+MainSession = Annotated[str, StringConstraints(pattern=r"^spaternum-_ai(_[0-9]+)?$")]
+
+
+class MainChat(BaseModel):
+    """One main chat running on the PC, in its ai/ clone, with its Remote Control session."""
+
+    session: MainSession
+    remote: Remote
+
+
 class ChatReports(BaseModel):
     chats: list[ChatReport]
+    main: list[MainChat] = []  # left out by an older PC app
 
 
 class ChatToStart(BaseModel):
@@ -75,6 +88,7 @@ class ChatToStart(BaseModel):
 class ChatReported(BaseModel):
     status: str
     start: list[ChatToStart]  # the projects the phone asked a new chat for
+    start_main: bool = False  # the phone asked for a main chat since the last report; an older PC app ignores it
 
 
 class ChatLink(BaseModel):
@@ -85,3 +99,24 @@ class ChatLink(BaseModel):
 class ChatLinks(BaseModel):
     reported_at: datetime | None  # when the PC last reported; None since the server started
     chats: list[ChatLink]
+
+
+class AiChatLink(BaseModel):
+    session: MainSession
+    remote: Remote
+
+
+class AiChatLinks(BaseModel):
+    reported_at: datetime | None  # when the PC last reported; None since the server started
+    chats: list[AiChatLink]  # AI first, then by number
+
+
+class NewLibraryItem(BaseModel):
+    """A new agent or skill. The name rule is checked in the route, so the refusal can say why."""
+
+    name: str
+
+
+class LibraryItem(BaseModel):
+    path: str  # agents/<name>.md or skills/<name>/SKILL.md
+    version: str  # the new file's X-Version

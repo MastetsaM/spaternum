@@ -116,7 +116,8 @@ def make_imported(pool, data_dir: Path, upload: Path, kind: str, name: str, desc
 # The PC's running chats, as it last reported them, and the projects the phone asked a new chat for (projects_spec.md,
 # Phone). Kept in memory: the PC reports every 10 seconds while its app runs, so after a restart the list is back
 # within that time. One worker, one copy.
-chat_reports: dict = {"at": None, "chats": [], "start": {}}  # start: folder → project name
+# main / start_main: the AI library's main chats and the phone's ask for one (ai-menu_spec.md; projects/ai.py).
+chat_reports: dict = {"at": None, "chats": [], "start": {}, "main": [], "start_main": False}  # start: folder → name
 
 
 def changed_folders(old: list[ChatReport], new: list[ChatReport]) -> set[str]:
@@ -137,6 +138,7 @@ def report_chats(reports: ChatReports, request: Request):
     changed = changed_folders(chat_reports["chats"], reports.chats)
     chat_reports["at"] = datetime.now(UTC)
     chat_reports["chats"] = reports.chats
+    chat_reports["main"] = reports.main
     if changed:
         # Only the events need the database: with Postgres down the report still counts, the phone just isn't told
         try:
@@ -146,7 +148,11 @@ def report_chats(reports: ChatReports, request: Request):
         except (PoolTimeout, OperationalError) as e:
             log.warning("chats changed, but no event sent: %s", e)
     start, chat_reports["start"] = chat_reports["start"], {}
-    return {"status": "reported", "start": [{"folder": f, "name": n} for f, n in sorted(start.items())]}
+    return {
+        "status": "reported",
+        "start": [{"folder": f, "name": n} for f, n in sorted(start.items())],
+        "start_main": False,  # the phone's ask for a main chat: ai-menu/01-server_spec.md
+    }
 
 
 @router.post("/{id}/chats/new", response_model=Archived)
