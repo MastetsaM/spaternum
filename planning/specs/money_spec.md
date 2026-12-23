@@ -1,6 +1,6 @@
 # Spec — Money workspace (draft)
 
-Status: **design decided** (2026-12-22, see "Decided 2026-12-22"). Before the CSV import is built, Mihail provides one sample export from each bank. The Enable Banking spike comes later and doesn't block the first build.
+Status: **part 1 is being built** (2026-12-23, overnight, see "Build plan"): books, categories, entries with the quick form (offline on the phone), currencies with the ECB rate, transfers, budgets, totals per client and project, archiving entries. The rest waits ("Not built in this run"). Design decided 2026-12-22 (see "Decided 2026-12-22"). Before the CSV import is built, Mihail provides one sample export from each bank. The Enable Banking spike comes later and doesn't block the first build.
 
 ## What and why
 A top-level workspace for Mihail's money, **business and personal**, kept apart (Mihail, 2026-12-22). It shows where money comes from and goes, what each client and project earns and costs, and what's coming up (subscriptions, unpaid invoices).
@@ -17,7 +17,7 @@ Two **books**, Business and Personal. Every entry belongs to one, and totals, bu
 
 ## Currency (Mihail, 2026-12-22: euros mostly, maybe US dollars)
 - Every entry keeps the **currency it really happened in** (EUR, USD, and any other ISO code, so a later one needs no change).
-- Totals and reports are in **euros**. Other currencies are converted at the **ECB's daily reference rate** for the entry's date. That rate is free, published every working day, and covers USD. The rate used is stored with the entry, so old totals don't move when rates change.
+- Totals and reports are in **euros**. Other currencies are converted at the **ECB's daily reference rate** for the entry's date; on a weekend or holiday, the last rate published before it (2026-12-23). An entry is never blocked by a missing rate: it is saved without one and the server fills it in once the ECB has published it ([[money/01-server_spec]]). That rate is free, published every working day, and covers USD. The rate used is stored with the entry, so old totals don't move when rates change.
 - Entries imported from a bank already come in the account's currency.
 
 ## Getting data in — options
@@ -39,11 +39,11 @@ Open: which kinds of investment, where prices come from, and whether broker expo
 ## Decided 2026-12-22 (Mihail followed the recommendations)
 - **Bank data:** the quick form and **bank CSV import** first. A small Enable Banking spike with one account comes later; the live connection is added only if it's really free for this use.
 - **Banks:** **CGD, Revolut and N26**. Each one's CSV columns get mapped once, from a sample export Mihail provides.
-- **Categories:** a short **starting list per book** that Mihail can rename, add to or remove from (e.g. Business: software, hardware, travel, taxes; Personal: food, home, transport, health).
+- **Categories:** a short **starting list per book** that Mihail can rename, add to or remove from (e.g. Business: software, hardware, travel, taxes; Personal: food, home, transport, health). "Remove" means **archive** (2026-12-23): the app deletes nothing, and an entry keeps its category, shown as archived ([[money/00-contract_spec]]).
 - **Subscriptions:** renewals are a switchable layer in the calendar, the same kind of layer as social media posts ([[social-media_spec]]).
 - **Investments:** a later part of this workspace, after entries, budgets and invoices work. Which kinds, where prices come from and broker imports are decided when that part gets its spec.
 - **Taxes:** a **yearly summary** per book and category (income, costs, invoices) and **CSV/PDF export** for Mihail or the accountant. The app doesn't calculate tax rules.
-- **Offline:** **entries work offline** on the phone and sync later, like notes ([[notes_spec]]). Budgets, invoices, imports and reports are online only, like Projects.
+- **Offline:** **entries work offline** on the phone and sync later, like notes ([[notes_spec]]). Budgets, invoices, imports and reports are online only, like Projects. **Categories sync too** (2026-12-23), because the quick form needs them offline.
 
 ## Open questions
 None for the design. Still needed before the import is built: a sample CSV export from CGD, Revolut and N26.
