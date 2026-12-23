@@ -52,6 +52,7 @@ class Entry(sync.SyncDoc):
     rate_on: date | None = None   # server-owned
     eur_cents: int | None = None  # server-owned
 ```
+- Strict inputs (added while building the contract): `amount_cents` is `strict` (a JSON whole number only: `1.0`, `"5"` and `true` are refused), and `occurred_on` accepts only `"YYYY-MM-DD"` (the board's `Day` rule: a datetime string or a number → `422`, not cut to a date). The same `Day` is used for the `from`/`to` query parameters.
 - `Entry` has a model validator (contract writes it, 01 tests it): `transfer` ⇒ `to_book` set and ≠ `book`, `category_id`, `client_id`, `project_id` all `None`; `income`/`expense` ⇒ `to_book` is `None`. A broken document → `422` for the push.
 - `CATEGORIES = sync.SyncTable("money_categories", Category)` and `ENTRIES = sync.SyncTable("money_entries", Entry, server_owned=["eur_rate", "rate_on", "eur_cents"])`. 01 adds the `reject` / `on_archive` hooks; the contract leaves them `None`.
 - **`spaternum/sync.py`**: `to_doc` turns a `Decimal` into `str` (two lines, next to the `UUID` case), so `eur_rate` reaches devices as `"1.0823"`. No other change in `sync.py`.
@@ -99,11 +100,11 @@ Shapes (`models.py`), all money in **EUR cents** (`int`):
 - `screens/MoneyScreen.tsx` (new): `<Layout title="Money" tools={…}>`; reads the address with `parseView`; the tool panel holds the book switch (Business / Personal), the month (‹ Dec 2026 ›) and the view links (Entries, Budgets, Totals, Categories); main shows the view component. This frame is final; the views are stubs:
   - `screens/money/EntriesView.tsx`, `screens/money/EntryForm.tsx` (02) — render "Loading…".
   - `screens/money/BudgetsView.tsx`, `screens/money/TotalsView.tsx`, `screens/money/CategoriesView.tsx`, `screens/money/ClientMoney.tsx` (03) — render nothing but their title.
-  - Props are fixed here: every view gets `{book, month}` plus `navigate(state)`; `EntryForm` gets `{id: "new" | string, book, month, onDone()}`; `ClientMoney` gets `{clientId}`.
+  - Props are fixed here (`screens/money/props.ts`): every view gets `{book, month}` plus `navigate(state, replace?)` (`replace` = a selection change, no new Back step); the book switch and the month arrows replace, the view links push; `EntryForm` gets `{id: "new" | string, book, month, onDone()}`; `ClientMoney` gets `{clientId}`.
 - `App.tsx`: one import and one route, `{ path: "/money/:view?/:id?", element: connected(<MoneyScreen />) }`, after the clients routes.
 - `layout/Layout.tsx`: `Wallet` added to the lucide import and one entry in `SECTIONS` **after Clients** (`{ to: "/money", label: "Money", icon: Wallet }`). After Clients, not after Projects, so it doesn't touch the line ai-menu adds after Projects.
 - `archive/archive.ts`: `{ type: "entry", label: "Money" }` at the end of `FILTERS` and `entry: "Money entry"` at the end of `TYPE_LABELS` (agile-dashboard adds `card` at the same places: keep both).
-- `App.css`: at the end, two empty sections with a comment each, separated by a blank line: `/* ---- Money: entries and form (money/02-entries_spec.md) ---- */` and `/* ---- Money: budgets, totals, categories (money/03-reports_spec.md) ---- */`. Each track writes only inside its own.
+- `App.css`: at the end, the frame's own short section `/* ---- Money: frame, the tool panel (money/00-contract_spec.md) ---- */` (book switch, month row), then two empty sections with a comment each, separated by a blank line: `/* ---- Money: entries and form (money/02-entries_spec.md) ---- */` and `/* ---- Money: budgets, totals, categories (money/03-reports_spec.md) ---- */`. Each track writes only inside its own.
 - `api/schema.ts`: regenerated (`API_SCHEMA_URL=http://127.0.0.1:8800/openapi.json pnpm gen:api` with this branch's server running on 8800).
 - `src/CONTEXT.md`: rows for `money/` (server), `money/` (client), `MoneyScreen` and `screens/money/`; the sync list gains `money_entries`, `money_categories`.
 
@@ -111,8 +112,8 @@ Shapes (`models.py`), all money in **EUR cents** (`int`):
 If this branch was made before agile-dashboard reached `main`: rebase on `main`; in `main.py`, `migrate.py`, `archive/__init__.py`, `App.tsx`, `archive/archive.ts`, `App.css` keep both sides (only adjacent lines); regenerate `schema.ts`; run both suites again.
 
 ## Owned files
-New: `src/server/spaternum/money/{__init__.py, tables.py, models.py, routes.py, rates.py, archive.py}`, `src/server/spaternum/money/migrations/001_money.sql`, `src/server/tests/money_contract_test.py`, `src/client/src/money/{types.ts, view.ts, view_test.ts, store.ts, api.ts}`, `src/client/src/screens/MoneyScreen.tsx`, `src/client/src/screens/money/*.tsx` (the stubs).
-Changed (only as listed): `sync.py`, `migrate.py`, `main.py`, `archive/__init__.py`, `tests/conftest.py`, `.env.example`, `sync/db.ts`, `App.tsx`, `layout/Layout.tsx`, `archive/archive.ts`, `App.css`, `api/schema.ts`, `src/CONTEXT.md`.
+New: `src/server/spaternum/money/{__init__.py, tables.py, models.py, routes.py, rates.py, archive.py}`, `src/server/spaternum/money/migrations/001_money.sql`, `src/server/tests/money_contract_test.py`, `src/client/src/money/{types.ts, view.ts, view_test.ts, store.ts, api.ts}`, `src/client/src/screens/MoneyScreen.tsx`, `src/client/src/screens/money/*.tsx` (the stubs), `src/client/src/screens/money/props.ts` (the views' props).
+Changed (only as listed): `sync.py`, `migrate.py`, `main.py`, `archive/__init__.py`, `tests/conftest.py`, `.env.example`, `sync/db.ts`, `App.tsx`, `layout/Layout.tsx`, `archive/archive.ts`, `App.css`, `api/schema.ts`, `src/CONTEXT.md`, `archive/archive_test.ts` (its filter list gains `entry`).
 
 ## Forbidden files
 `notes/**`, `calendar/**`, `projects/**`, `clients/**` (server and client), `screens/ProjectScreen.tsx`, `ProjectTabs.tsx`, `ProjectsScreen.tsx`, `ClientsScreen.tsx`, `board/**`, `sync/events.ts`, `sync/live.ts`, `package.json`, `pnpm-lock.yaml`, `pyproject.toml`, `uv.lock`. **No new packages.** If one must change, stop and report.
@@ -153,6 +154,12 @@ Everything the stubs stand for (01, 02, 03); see [[money_spec]] "Not built in th
 - **Starting categories** (names for Mihail to confirm): Business — Client work, Software, Hardware, Travel, Taxes, Other; Personal — Salary, Food, Home, Transport, Health, Other.
 - **Rail:** lucide `Wallet`, label "Money", after Clients. Archive filter label "Money", row type "Money entry".
 - **`ECB_RATES_BASE` read in `money/rates.py`**, not `config.py` (agile-dashboard changes `config.py` tonight; the setting is optional and only Money's).
+
+## Results (2026-12-23)
+- Built as listed, on `feature/money` directly (no separate contract branch). Real: migration, models and push rules, sync of both tables, `Decimal → str` in `sync.py`, the router lifespan hook (FastAPI 0.150 merges it inside the app's lifespan, tested: once per start, pool open), RxDB collections, address, store, API calls, frame. Stubs: budgets, totals, rate status, archive hooks, the six view components.
+- Changes to this sub-spec while building: strict `amount_cents` and `occurred_on`; `screens/money/props.ts`; `navigate(state, replace?)`; a short frame section in `App.css`; `archive_test.ts` updated.
+- An app can start only once (the board's MCP session manager), so the lifespan test starts two apps.
+- Checked in offscreen WebKit: rail and bottom bar show Money after Clients; six sections fit at 360 px (a sixth simulated); the frame, month and book switch (replace), view links; RxDB keeps `eur_rate` as a string; the Archive page has a Money filter.
 
 ## Related
 [[money_spec]] · [[money/01-server_spec]] · [[money/02-entries_spec]] · [[money/03-reports_spec]] · [[archive_spec]] · [[notes_spec]] · [[2026-10-21-sync-rxdb]] · [[2026-10-20-offline-latest-write-wins]] · [[2026-10-21-database-access-plain-sql]] · [[2026-10-20-architecture-modular-monolith]] · [[CONTEXT]] · [[TECH]]
