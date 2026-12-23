@@ -21,7 +21,7 @@ import {
   type Comment,
   type Feature,
 } from "../../board/board";
-import { failure, fieldError } from "../../board/display";
+import { blockedChange, failure, fieldError } from "../../board/display";
 import { Comments } from "./Comments";
 import { FeatureForm, SpecLink, useProjectFiles } from "./Features";
 import { Md } from "./Md";
@@ -224,7 +224,9 @@ export function CardDetail({ id, allBoards, features, tick, onClose, onGone, onC
             type="checkbox"
             checked={card.blocked}
             disabled={busy === "blocked"}
-            onChange={(e) => void save("blocked", reason !== null ? { blocked: e.target.checked, blocked_reason: reason } : { blocked: e.target.checked })}
+            onChange={async (e) => {
+              if (await save("blocked", blockedChange(e.target.checked, reason))) setReason(null);
+            }}
           />
           Blocked
         </label>

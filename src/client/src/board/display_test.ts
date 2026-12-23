@@ -14,6 +14,7 @@ import {
   isOverdue,
   localToday,
   newCardFeature,
+  blockedChange,
   NO_FILTER,
   pickFeature,
   pickProject,
@@ -127,6 +128,23 @@ describe("filters", () => {
     expect(newCardFeature(NO_FILTER)).toBeNull();
     expect(newCardFeature(pickFeature(NO_FILTER, "f1"))).toBe("f1");
   });
+  it("gives an All boards card the filtered feature only in the filtered project", () => {
+    const f = { project: "p1", feature: "f1" };
+    expect(newCardFeature(f, "p1")).toBe("f1");
+    expect(newCardFeature(f, "p2")).toBeNull();
+    expect(newCardFeature(f, "")).toBeNull();
+  });
+});
+
+describe("blocked", () => {
+  it("unticking sends only blocked: false, even with a reason being typed", () => {
+    expect(blockedChange(false, "waiting on API")).toEqual({ blocked: false });
+    expect(blockedChange(false, null)).toEqual({ blocked: false });
+  });
+  it("ticking saves the reason being typed", () => {
+    expect(blockedChange(true, " waiting ")).toEqual({ blocked: true, blocked_reason: "waiting" });
+    expect(blockedChange(true, null)).toEqual({ blocked: true });
+  });
 });
 
 describe("spec links", () => {
@@ -136,8 +154,8 @@ describe("spec links", () => {
     expect(specState("planning/specs/notes_spec.md", files)).toBe("ok");
     expect(specState("./planning/specs/notes_spec.md", files)).toBe("ok");
   });
-  it("shows normally when the tree couldn't be read", () => {
-    expect(specState("planning/specs/gone_spec.md", null)).toBe("ok");
+  it("isn't a working link when the tree couldn't be read", () => {
+    expect(specState("planning/specs/gone_spec.md", null)).toBe("unchecked");
   });
   it("is absent without a spec path", () => {
     expect(specState(null, files)).toBe("none");

@@ -29,7 +29,7 @@ export function useProjectFiles(projectId: string | null): Set<string> | null | 
   return files;
 }
 
-/** "Spec: <path>", a link to the reader, or greyed when the file is gone. */
+/** "Spec: <path>", a link to the reader, or greyed when the file is gone or the tree couldn't be read. */
 export function SpecLink({ projectId, path, files }: { projectId: string; path: string | null; files: Set<string> | null | undefined }) {
   const state = specState(path, files ?? null);
   if (state === "none" || !path) return null;
@@ -39,6 +39,7 @@ export function SpecLink({ projectId, path, files }: { projectId: string; path: 
         Spec: {path} (file not found)
       </span>
     );
+  if (state === "unchecked") return <span className="spec-link missing">Spec: {path} (not checked)</span>;
   return (
     <Link className="spec-link" to={specHref(projectId, path)}>
       Spec: {path}

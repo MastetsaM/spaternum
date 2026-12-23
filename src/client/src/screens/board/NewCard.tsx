@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { loadSettings } from "../../api/settings";
 import { createCard, type Card } from "../../board/board";
-import { failure, fieldError, GONE_PROJECT } from "../../board/display";
+import { failure, fieldError, GONE_PROJECT, newCardFeature } from "../../board/display";
 import type { Project } from "../../projects/projects";
 
 type Props = {
@@ -23,8 +23,7 @@ export function NewCard({ projectId, projects, preset, onCreated, onClose }: Pro
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const project = projectId ?? picked;
-  // The filtered feature belongs to the filtered project: a card for another project gets none
-  const feature = projectId || picked === preset.project ? preset.feature : null;
+  const feature = newCardFeature(preset, projectId ? null : picked);
 
   async function add() {
     setBusy(true);

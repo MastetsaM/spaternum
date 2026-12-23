@@ -3,7 +3,7 @@
 // wire these up. Order comes from the server: nothing here reorders cards inside a column.
 
 import { ApiError } from "../api/client";
-import { COLUMNS, errorMessage, type Card, type Column, type Feature } from "./board";
+import { COLUMNS, errorMessage, type Card, type CardChange, type Column, type Feature } from "./board";
 
 /** The cards by column, every column present (empty ones too), each keeping the server's order. */
 export function groupByColumn(cards: Card[]): Record<Column, Card[]> {
@@ -30,6 +30,14 @@ export function isOverdue(due: string | null | undefined, today: string): boolea
 
 export function dueLabel(due: string): string {
   return `Due ${due}`;
+}
+
+/**
+ * What ticking or unticking Blocked saves. Ticking with a reason being typed saves the reason too; unticking sends
+ * only `blocked: false`, which clears the reason on the server (a reason with `false` would be refused, 422).
+ */
+export function blockedChange(blocked: boolean, draft: string | null): CardChange {
+  return blocked && draft !== null ? { blocked, blocked_reason: draft.trim() } : { blocked };
 }
 
 /** "Blocked: <reason>", or "Blocked" without one. */
@@ -84,9 +92,13 @@ export function cleanFilter(filter: BoardFilter, projectIds: string[] | null, fe
   return next;
 }
 
-/** The feature a new card gets: the one the filter shows, if any. */
-export function newCardFeature(filter: BoardFilter): string | null {
-  return filter.feature;
+/**
+ * The feature a new card gets: the one the filter shows, if any. On All boards (`picked` = the project chosen in the
+ * form) only when the card goes to the filtered project: a feature belongs to one project. `picked` null = a
+ * project's board.
+ */
+export function newCardFeature(filter: BoardFilter, picked: string | null = null): string | null {
+  return picked === null || picked === filter.project ? filter.feature : null;
 }
 
 /** The feature's name for a card's tag, or null (no feature, or not loaded). */
@@ -98,13 +110,16 @@ export function featureName(card: Pick<Card, "feature_id">, features: Feature[])
 // ---- Spec links ----
 
 /**
- * How a feature's spec link shows: none (no spec path), ok, or missing (greyed, "(file not found)").
- * `files` is the set of file paths in the project's tree, or null when the tree couldn't be read: then the link
- * shows normally — better a link that may fail than hiding a working one.
+ * How a feature's spec link shows: none (no spec path), ok, missing (greyed, "(file not found)") or unchecked
+ * (greyed, "(not checked)"). `files` is the set of file paths in the project's tree, or null when the tree couldn't
+ * be read: a path that can't be checked isn't shown as a working link.
  */
-export function specState(specPath: string | null | undefined, files: Set<string> | null): "none" | "ok" | "missing" {
+export function specState(
+  specPath: string | null | undefined,
+  files: Set<string> | null,
+): "none" | "ok" | "missing" | "unchecked" {
   if (!specPath) return "none";
-  if (files === null) return "ok";
+  if (files === null) return "unchecked";
   return files.has(specPath.replace(/^\.?\//, "")) ? "ok" : "missing";
 }
 
