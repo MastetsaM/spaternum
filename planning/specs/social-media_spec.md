@@ -3,11 +3,16 @@
 Status: **draft**. The design questions were answered on 2026-12-22 (see "Decided 2026-12-22"). The spike comes before building, and its results settle the last question.
 
 ## What and why
-A top-level workspace for posting automatically to several platforms. Mihail has almost no social presence today, so this is mainly **a place to try things**: automated posts across platforms, and what the platforms' APIs can and can't do (Mihail, 2026-12-22). His professional LinkedIn presence belongs to the **ME** workspace ([[tasks]], Ideas), which uses this workspace's posting and stats rather than building its own.
+A top-level workspace for posting automatically to several platforms. Mihail has almost no social presence today, so this is mainly **a place to try things**: automated posts across platforms, and what the platforms' APIs can and can't do (Mihail, 2026-12-22). His professional LinkedIn presence belongs to the **ME** workspace ([[me_spec]]), which uses this workspace's posting and stats rather than building its own.
 
 ## Platforms
 - **First:** Instagram, LinkedIn, YouTube.
 - **Later:** others as they become important. Each platform plugs in behind one interface (connect an account, publish, read stats), so adding one doesn't touch the rest.
+
+## Menus (Mihail, 2026-12-23)
+- **Social media** is a rail section. Its side panel has **one entry per platform**: Instagram and YouTube (work and content creation). Each platform's page holds that platform's ideas, drafts, planned posts and stats.
+- **LinkedIn is personal**, so its page is in the **ME** section ([[me_spec]]), not here. It's the same kind of page, built on the same posting and stats code.
+- A new platform adds one entry to whichever section it belongs to.
 
 ## What it does (all wanted, Mihail 2026-12-22)
 - **Ideas:** quick entries to turn into posts later.
@@ -53,4 +58,4 @@ Spec: [[social-spike_spec]]. Like the sync spike ([[sync-spike_spec]]): a throwa
 - Managing other people's accounts with permissions (one user only).
 
 ## Related
-[[tasks]] · [[PRD]] · [[calendar_spec]] · [[social-spike_spec]] · [[clients_spec]] · [[projects_spec]] · [[sync-spike_spec]] · [[2026-10-20-auth-tailscale-api-token]] · [[money_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[2026-12-22-tasks-on-board-via-mcp]]
+[[tasks]] · [[PRD]] · [[me_spec]] · [[calendar_spec]] · [[social-spike_spec]] · [[clients_spec]] · [[projects_spec]] · [[sync-spike_spec]] · [[2026-10-20-auth-tailscale-api-token]] · [[money_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[2026-12-22-tasks-on-board-via-mcp]]
