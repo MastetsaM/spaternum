@@ -6,17 +6,20 @@ pass None = any project). They return dicts in the API shapes (models.py), or No
 archived, its project archived or unknown, or another project's when scoped). They raise Invalid (→ 422) and
 Taken (→ 409).
 
-Contract version: plain SQL. Still to come from 01-server_spec (stubs below keep their final names): durations,
-order within a column, live events, the blocked rules.
+Rules (01-server_spec): durations (board/durations.py), order within a column, the feature check, hiding archived
+projects' cards, a board event on every write that changed something, the blocked rules, latest write wins per field
+(each PATCH writes the fields it carries; no version check).
 """
 
 import logging
 import uuid
+from datetime import date
 from uuid import UUID
 
 from psycopg import Connection, errors
 
-from spaternum import projects
+from spaternum import live, projects
+from spaternum.board.durations import Move, durations, whole_days
 from spaternum.board.models import COLUMNS
 
 log = logging.getLogger("spaternum.board")
@@ -30,6 +33,7 @@ COMMENT_COLUMNS = "id, card_id, body, created_at, updated_at, edited_at"
 FEATURE_COLUMNS = "id, project_id, name, spec_path, created_at, updated_at"
 CARD_FIELDS = ("title", "description", "due_date", "feature_id", "blocked", "blocked_reason")
 FEATURE_FIELDS = ("name", "spec_path")
+TOTAL_KEY = "_total_seconds"  # with_durations → board_order only; never in an answer
 
 
 class Invalid(Exception):
@@ -40,27 +44,70 @@ class Taken(Exception):
     """A name already used (→ 409, the message as the detail)."""
 
 
-# ---- Stubs for 01-server_spec -------------------------------------------------------------------------------
+# ---- Rules: durations, order, live events -------------------------------------------------------------------
 
 
 def with_durations(conn: Connection, cards: list[dict]) -> list[dict]:
-    """Adds step_days and total_days to each card. Stub: 0 and 0. 01-server_spec works them out from board_moves
-    (board/durations.py), with one query for the moves of all the cards."""
+    """Adds step_days and total_days to each card (board/durations.py), with one query for the moves of all the
+    cards, timed by the database's clock. Also keeps the total in seconds under TOTAL_KEY for board_order, which
+    removes it. A card with no history row (shouldn't exist) counts from created_at in its current column, with one
+    warning per call."""
+    if not cards:
+        return cards
+    rows = conn.execute(
+        "SELECT card_id, from_column, to_column, moved_at FROM board_moves WHERE card_id = ANY(%s) ORDER BY id",
+        ([c["id"] for c in cards],),
+    ).fetchall()
+    now = conn.execute("SELECT now() AS now").fetchone()["now"]
+    history: dict[UUID, list[Move]] = {}
+    for r in rows:
+        history.setdefault(r["card_id"], []).append(Move(r["from_column"], r["to_column"], r["moved_at"]))
+    missing = []
     for card in cards:
-        card["step_days"] = 0
-        card["total_days"] = 0
+        moves = history.get(card["id"])
+        if not moves:
+            missing.append(card["id"])
+            moves = [Move(None, card["column"], card["created_at"])]
+        step, total = durations(moves, now)
+        card["step_days"] = whole_days(step)
+        card["total_days"] = whole_days(total)
+        card[TOTAL_KEY] = total
+    if missing:
+        log.warning("board cards with no history row, counted from created_at: %s", ", ".join(map(str, missing)))
     return cards
+
+
+def _order_key(card: dict):
+    due = card["due_date"]
+    return (
+        COLUMNS.index(card["column"]),
+        due is None,  # no due date last
+        due or date.min,  # closest (an overdue date is the closest) first
+        -card.get(TOTAL_KEY, 0),  # old work surfaces
+        card["created_at"],
+        card["id"],
+    )
 
 
 def board_order(cards: list[dict]) -> list[dict]:
-    """The cards in board order. Stub: by created_at (the query's order). 01-server_spec groups them by column in
-    COLUMNS order and sorts within a column by due date (none last), then longest total, then created_at, id."""
-    return cards
+    """The cards in board order: by column in COLUMNS order; within a column by due date (none last), then the
+    longest total, then created_at, then id (a stable order). Needs with_durations first; drops its TOTAL_KEY."""
+    ordered = sorted(cards, key=_order_key)
+    for card in ordered:
+        card.pop(TOTAL_KEY, None)
+    return ordered
 
 
 def changed(conn: Connection, project_id: UUID) -> None:
-    """Called after every write that changed something. Stub: nothing. 01-server_spec sends
-    live.notify(conn, live.board_event(project_id)) here, in the write's transaction."""
+    """Called after every write that changed something: the board event goes out in the write's transaction, so
+    only if the write commits. A NOTIFY error rolls the write back, as any SQL error (01-server_spec, Error paths)."""
+    live.notify(conn, live.board_event(project_id))
+
+
+def _check_blocked(blocked: bool, reason: str | None) -> None:
+    """A reason needs the card to be blocked (a blank reason is no reason)."""
+    if reason and reason.strip() and not blocked:
+        raise Invalid("a reason needs the card to be blocked")
 
 
 # ---- Helpers ------------------------------------------------------------------------------------------------
@@ -82,7 +129,7 @@ def _card_row(conn: Connection, id: UUID, project_id: UUID | None) -> tuple[dict
     card = conn.execute(
         f"SELECT {CARD_COLUMNS} FROM board_cards c WHERE c.id = %s AND c.archived_at IS NULL", (id,)
     ).fetchone()
-    if card is None or (project_id is not None and card["project_id"] != project_id):
+    if card is None or (project_id is not None and str(card["project_id"]) != str(project_id)):
         return None
     project = _project(conn, card["project_id"])
     if project is None:
@@ -161,6 +208,7 @@ def create_card(conn: Connection, project_id: UUID, new: dict) -> dict | None:
     if new.get("column", "backlog") not in COLUMNS:
         raise Invalid(f"unknown column '{new['column']}'")
     _check_feature(conn, project_id, new.get("feature_id"))
+    _check_blocked(new.get("blocked", False), new.get("blocked_reason", ""))
     id = uuid.uuid4()
     row = {
         "id": id,
@@ -187,17 +235,24 @@ def create_card(conn: Connection, project_id: UUID, new: dict) -> dict | None:
 
 
 def change_card(conn: Connection, id: UUID, fields: dict, project_id: UUID | None = None) -> dict | None:
-    """Changes only the fields given (CardChange); due_date / feature_id None clear them. No fields: unchanged,
-    updated_at too."""
+    """Changes only the fields given (CardChange); due_date / feature_id None clear them. Latest write wins per
+    field: no version check. `blocked: false` clears the reason too; a reason while the card isn't (and doesn't
+    become) blocked is Invalid. Fields equal to what is stored don't count: if nothing differs, the card is
+    unchanged (updated_at too) and no event is sent."""
     found = _card_row(conn, id, project_id)
     if found is None:
         return None
     card, _ = found
     fields = {k: v for k, v in fields.items() if k in CARD_FIELDS}
-    if not fields:
-        return _card(conn, id)
     if "feature_id" in fields:
         _check_feature(conn, card["project_id"], fields["feature_id"])
+    blocked = fields.get("blocked", card["blocked"])
+    _check_blocked(blocked, fields.get("blocked_reason"))
+    if "blocked" in fields and not blocked:
+        fields["blocked_reason"] = ""
+    fields = {k: v for k, v in fields.items() if card[k] != v}
+    if not fields:
+        return _card(conn, id)
     sets = ", ".join(f"{k} = %({k})s" for k in fields)
     conn.execute(f"UPDATE board_cards SET {sets}, updated_at = now() WHERE id = %(id)s", {**fields, "id": id})
     changed(conn, card["project_id"])
@@ -306,12 +361,12 @@ def change_feature(conn: Connection, id: UUID, fields: dict, project_id: UUID | 
     """Renames it or changes its spec (spec_path None clears it). None if unknown, another project's when scoped,
     or its project archived; Taken if the new name is used in its project."""
     feature = conn.execute(f"SELECT {FEATURE_COLUMNS} FROM board_features WHERE id = %s", (id,)).fetchone()
-    if feature is None or (project_id is not None and feature["project_id"] != project_id):
+    if feature is None or (project_id is not None and str(feature["project_id"]) != str(project_id)):
         return None
     if _project(conn, feature["project_id"]) is None:
         return None
-    fields = {k: v for k, v in fields.items() if k in FEATURE_FIELDS}
-    if not fields:
+    fields = {k: v for k, v in fields.items() if k in FEATURE_FIELDS and feature[k] != v}
+    if not fields:  # nothing differs: unchanged, no event
         return feature
     sets = ", ".join(f"{k} = %({k})s" for k in fields)
     try:
