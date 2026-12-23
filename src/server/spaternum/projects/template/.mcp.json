@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "spaternum": {
+      "type": "http",
+      "url": "${SPATERNUM_URL}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SPATERNUM_CLAUDE_TOKEN}",
+        "X-Spaternum-Project": "{{FOLDER}}"
+      }
+    }
+  }
+}

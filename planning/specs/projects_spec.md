@@ -104,17 +104,19 @@ Based on `ClaudeNow/templates/project/`. Kept in this repo at `src/server/spater
 ```
 <project>/
   CLAUDE.md
-  planning/   specs/ decisions/ risks/ tasks/  + CONTEXT.md
+  .mcp.json   the board's MCP server for Claude Code
+  planning/   specs/ decisions/ risks/  + CONTEXT.md
   docs/       portfolio.md + CONTEXT.md
   src/        + CONTEXT.md
   ops/        + CONTEXT.md
 ```
 Changes from the vault template:
-- `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}` filled in on creation.
+- `{{PROJECT_NAME}}`, `{{DESCRIPTION}}`, `{{DATE}}` filled in on creation, and `{{FOLDER}}` (the project's folder) in `.mcp.json`.
+- **Tasks live on the project's board**, not in a file (2026-12-23, [[02-mcp_spec]]): `.mcp.json` points Claude Code at the server's `/mcp` with the folder as `X-Spaternum-Project`; the address and Claude's token come from the PC's environment (`${SPATERNUM_URL}`, `${SPATERNUM_CLAUDE_TOKEN}`), never the file. `CLAUDE.md`'s `create tasks` and `planning/CONTEXT.md` say to use the `spaternum` MCP tools; the template no longer has `planning/tasks/tasks.md` (existing projects keep theirs).
 - Vault paths replaced: the install log becomes `ai/installed.md`, the daily observations `ai/about-me/YYYY-MM-DD.md` (both next to `shared.md`, private); the knowledge wiki import is dropped (the wiki isn't on the server).
 - Mihail's identity and goals, and the shared rules, move to **one shared file**, `ai/shared.md`, that every chat reads, instead of a copy in each project's `CONTEXT.md` and `CLAUDE.md`. Each `CLAUDE.md` keeps only the project's own rules, the workspaces and the planning commands, and imports the shared file with `@../../ai/shared.md` — so on the PC the `ai/` clone sits two folders above each project clone (e.g. `Spaternum/ai/` and `Spaternum/projects/<name>/`) ([[2026-11-26-server-file-layout]]). Planned (2026-12-22): the import is replaced by a user-level link, see Chat → "Claude Code's questions answered ahead".
 - `shared.md` holds personal details, so it's **never in this public repo**: it lives only in the data folder (`files/ai/`).
-- Empty `specs/` and `decisions/` keep a `.gitkeep`; `tasks/tasks.md` and `risks/risks.md` start with a stub.
+- Empty `specs/` and `decisions/` keep a `.gitkeep`; `risks/risks.md` starts with a stub.
 - `skills/` left out until the AI menu is specced.
 
 ## Archive
