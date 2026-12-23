@@ -7,7 +7,7 @@
 //! A link is "ours" when its target, as written, is inside the clone's `agents/` or `skills/`: no
 //! list of what was linked to keep in sync, and nothing Mihail made himself can match.
 
-use crate::projects::{git, state};
+use crate::projects::state;
 use serde::Serialize;
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
@@ -57,7 +57,7 @@ pub(crate) fn sync_at(source: &str, ai: &Path, claude: &Path) -> AiSync {
     }
     // 3. Pull; a failed pull still links what's here (it's clean: what the server had last time).
     let mut errors = vec![];
-    let pulled = match git(ai, &["pull", "--quiet", "--ff-only"]) {
+    let pulled = match git_network(ai, &["pull", "--quiet", "--ff-only"]) {
         Ok(_) => true,
         Err(e) => {
             errors.push(format!("Couldn't pull the AI library: {e}"));
@@ -79,7 +79,25 @@ fn clone(source: &str, ai: &Path) -> Result<(), String> {
     let parent = ai.parent().ok_or_else(|| format!("no folder above {}", ai.display()))?;
     std::fs::create_dir_all(parent).map_err(|e| format!("couldn't make {}: {e}", parent.display()))?;
     let target = ai.to_str().ok_or_else(|| format!("not a UTF-8 path: {}", ai.display()))?;
-    git(parent, &["clone", "--quiet", source, target]).map(|_| ())
+    git_network(parent, &["clone", "--quiet", source, target]).map(|_| ())
+}
+
+/// git for the library's clone and pull, which run on every AI page open: never waits for a
+/// password or a host-key question nobody sees (a missing key fails at once, with ssh's message).
+/// Project clones keep using projects::git as before.
+fn git_network(dir: &Path, args: &[&str]) -> Result<String, String> {
+    let out = std::process::Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .map_err(|e| format!("git: {e}"))?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).to_string())
 }
 
 /// The real folders: the clone from projects.rs (`chat_dir("_ai")`), links in `$HOME/.claude`.
@@ -262,10 +280,14 @@ fn link_kind(kind: Kind, root: &Path, roots: &[PathBuf], claude: &Path, report: 
     }
 }
 
+/// Off the main thread: a clone or pull over SSH would otherwise freeze the window while it runs.
+/// The SYNC lock still keeps it to one at a time.
 #[cfg(desktop)]
 #[tauri::command]
-pub fn ai_sync(host: String) -> Result<AiSync, String> {
-    sync(&host).map(|(report, _)| report)
+pub async fn ai_sync(host: String) -> Result<AiSync, String> {
+    tauri::async_runtime::spawn_blocking(move || sync(&host).map(|(report, _)| report))
+        .await
+        .map_err(|e| format!("the AI library's link step stopped: {e}"))?
 }
 
 /// The phone has no clone and no `~/.claude/`: it edits the library through the server only.
@@ -278,6 +300,7 @@ pub fn ai_sync(_host: String) -> Result<AiSync, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::projects::git;
     use std::os::unix::fs::symlink;
 
     /// A temporary folder of its own per test, removed when the test ends (even when it fails).
