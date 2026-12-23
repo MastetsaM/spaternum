@@ -54,5 +54,32 @@ Tracks: A live files (server watcher + reader), B editor-style tabs, C client pi
 - **Found with two log greps from Mihail:** no watcher lines (nothing had moved) and every save 409 with no success in between. The server's version is a hash of the bytes, so a device was sending a stale version; the PC's cache holds no file responses, which points at the phone's webview cache (unverified; Android can't be inspected from here). Fixed whatever the source: never cached, ✎ reads fresh, and a refused save whose file still equals the edit's starting text goes through. Tested by forcing a stale version in WebKit. **Lesson:** asking the user for one targeted log line at a time, each chosen to split the possible causes in two, beat theorising; and **logs should carry the values that decide an outcome** (now both versions on a refused save).
 - **Second log line named the stale version:** `sent 696135…` is `.gitignore` before Mihail's 13:53 edit. The PC app had run since 12:58, and its Update only hot-swaps code (Vite/React Fast Refresh keeps screen state), so a reader opened before 13:53 could keep its old version through every update. Fix: Update reloads the whole page. **Lesson:** "deployed" means the running process restarted, not that the code was pulled; the device check starts with a full restart of every client, and the standard loop says so.
 
+## 2026-12-22/23 — Overnight run: four specs, unattended
+
+**Ask (Mihail, 23:30):** split each prepared spec into sub-specs, build them with agents, review code against spec, test for security and bugs, handle errors, keep going after the 2am session reset, document what went wrong and update the prompts. He was asleep: nobody could answer questions. Full timeline: `docs/orchestration/run-2026-12-22.md`. Process and brief templates written for this run: `docs/orchestration/process.md`, `docs/orchestration/prompts/`.
+
+**Shape per feature:** analyst (sub-specs in `planning/specs/<feature>/`) → contract alone → tracks in parallel → merge → spec reviewer + security/bug tester in parallel → one fixer with both lists → live check (real local server, offscreen WebKit, a real MCP client for the board) → merge into **local** `main`. Nothing pushed or deployed.
+
+### What changed from the warm-up run, and why it worked
+- **The orchestrator makes every worktree itself** from the integration branch (`git worktree add -b … <base>`), and every brief starts with "`git log -1` must be <hash>". Last time `isolation: worktree` started tracks from `main`. Wrong-base problems tonight: zero.
+- **Contract owns all wiring** (routes, nav entries, tab slots, empty components), so tracks only fill their own files. Merge conflicts across 13 track merges: zero inside a feature; `App.css` always auto-merged.
+- **Review and attack as separate agents** after integration found real bugs that tests and tracks had missed, in every feature: a folder loop that made Archive silently do nothing; NUL bytes → 500; `spec_path` not confined; an edit racing an archive; a save committing other staged files; one odd tmux name sinking the whole chat report; a far-out timestamp that blocks every device's sync forever (shared `sync.py`, so notes and calendar too).
+- **Live checks after the fix round** caught two server-wide issues outside every spec (read-after-write race in `get_conn`; a 9–22 s late second SSE event in WebKit). Both were left for Mihail: one as a ready `fix/` branch, one as a note.
+
+### What went wrong
+1. **My briefs contradicted the sub-specs** three times ("4 restores at a time" vs "one at a time"; "a live-event failure must not fail the write" vs NOTIFY inside the transaction; "never edit specs" vs a sub-spec owning its Results section). The tracks followed the sub-spec and flagged it, as asked. **Fix:** track template says the sub-spec wins; owned/forbidden lists are copied from the sub-spec, never rewritten in the brief.
+2. **Owned files differed between brief and sub-spec** (`store.ts` allowed in one, forbidden in the other) → the batch loop landed in the screen. Same fix.
+3. **`docs/orchestration/` was untracked**, so worktrees didn't have it. Briefs now give its absolute path in the main checkout.
+4. **The shared scratchpad** wasn't mentioned; agents might have collided. Each brief now names its own scratch subfolder.
+5. **Vite pins port 1420**; briefs must say `--port N --strictPort`.
+6. **Cross-feature file overlap** (agile, ai-menu and money all touch `App.tsx`, `main.py`, `ProjectScreen.tsx`, `src/CONTEXT.md`): the ai-menu and money contracts waited for agile's integration, then were started on top of the integrated agile commit instead of waiting for `main` (saved ~15 min). The only real conflict was `src/CONTEXT.md`, where two features rewrote the same table row. **Lesson:** CONTEXT rows are shared across features; add a row, don't rewrite one.
+7. **Usage limits stopped the run twice**: the 5-hour limit at ~01:50 (three money tracks) and the weekly limit at ~02:30 (both fixers, until 06:00). Uncommitted work survived in the worktrees, and `SendMessage` resumed each agent with its context; none restarted from zero. The watchdog fired repeatedly while blocked (harmless). **Fix for next time:** the watchdog prompt should check whether the last failure was a usage limit and wait for its reset time; and running six agents at once burns the 5-hour budget fast. The run should plan for the budget, not only the clock.
+8. **Report counts are still claims**: every merge was re-run by the orchestrator; no count was wrong tonight, but the rule stays.
+
+### Numbers
+- 4 specs, 15 sub-specs, ~40 agents (4 analysts, 4 contracts, 12 tracks, 4 reviewers, 4 testers, 4 fixers, 3 live checks, 1 fix branch, resumes).
+- Wall time 23:34–~08:10 including ~4.5 h blocked by the weekly limit.
+- The read-after-write race showed up for real in Money's budgets (a saved budget didn't appear): fixed inside Money; the general fix waits on `fix/commit-before-response`.
+
 ## Related
 [[tasks]] · [[projects_spec]] · [[clients_spec]] · [[2026-10-20-git-workflow]]
