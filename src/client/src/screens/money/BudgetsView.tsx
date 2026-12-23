@@ -174,7 +174,11 @@ export function BudgetsView({ book, month }: ViewProps) {
         <form className="money-set" onSubmit={addBudget}>
           <h3 className="panel-label">Set a budget</h3>
           {choices.length === 0 ? (
-            <p className="muted">Every category in {BOOK_LABELS[book]} has a budget.</p>
+            <p className="muted">
+              {categories?.some((c) => c.book === book && !c.hidden)
+                ? `Every category in ${BOOK_LABELS[book]} has a budget.`
+                : `No categories in ${BOOK_LABELS[book]} yet.`}
+            </p>
           ) : (
             <>
               <div className="money-inline">

@@ -78,7 +78,10 @@ export function TotalsView({ book, month }: ViewProps) {
       (answer) => {
         if (!current) return;
         setTotals(answer);
-        loadNames(settings, answer).then((n) => current && setNames(n));
+        loadNames(settings, answer).then(
+          (n) => current && setNames(n),
+          () => undefined, // names are a nicety: "Unknown …" stays
+        );
       },
       (e) => current && setError(moneyError(e, OFFLINE)),
     );
