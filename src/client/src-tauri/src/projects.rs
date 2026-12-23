@@ -104,12 +104,20 @@ pub(crate) fn prepare(host: &str, folder: &str) -> Result<PathBuf, String> {
 /// Main chats are `spaternum-_ai` and `spaternum-_ai_<n>`.
 pub(crate) fn check_session(folder: &str, session: &str) -> Result<(), String> {
     chat_dir(folder)?;
+    if session_ok(folder, session) { Ok(()) } else { Err(format!("not a chat of {folder}: {session}")) }
+}
+
+/// The same rule as check_session, without needing HOME: a folder chat_dir takes (`_ai` or a
+/// project folder name) and a session of that folder.
+pub(crate) fn session_ok(folder: &str, session: &str) -> bool {
+    let folder_ok =
+        folder == AI || (!folder.is_empty() && folder.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
     let first = format!("spaternum-{folder}");
-    let ok = session == first
-        || session
-            .strip_prefix(&format!("{first}_"))
-            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
-    if ok { Ok(()) } else { Err(format!("not a chat of {folder}: {session}")) }
+    folder_ok
+        && (session == first
+            || session
+                .strip_prefix(&format!("{first}_"))
+                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())))
 }
 
 /// The tmux command that attaches to a chat, starting Claude Code in it if it isn't running.

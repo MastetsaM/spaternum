@@ -58,6 +58,17 @@ describe("main chats in the PC's report", () => {
     expect(splitReport([project])).toEqual({ chats: [project], main: [] });
   });
 
+  it("leaves out only the chats the server would refuse, so the rest still reach the phone", () => {
+    const odd = [
+      { folder: "_ai", session: "spaternum-_ai_12345", remote: "session_01E" }, // over the server's 4 digits
+      { folder: "_ai", session: "spaternum-_ai_x", remote: "session_01F" },
+      { folder: "Foo", session: "spaternum-Foo", remote: "session_01G" },
+      { folder: "", session: "spaternum-", remote: "session_01H" },
+      { folder: "site", session: "spaternum-site", remote: "session_01-bad" },
+    ];
+    expect(splitReport([site, ...odd, ai])).toEqual({ chats: [site], main: [{ session: "spaternum-_ai", remote: "session_01B" }] });
+  });
+
   afterEach(() => {
     vi.useRealTimers();
     invoke.mockReset();

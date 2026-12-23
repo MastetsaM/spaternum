@@ -204,6 +204,11 @@ mod links {
             _ => folder,
         }
         .to_string();
+        // A hand-made tmux session (spaternum-_ai_x, spaternum-Foo) gives a folder no chat can have:
+        // the server would refuse the whole report for it, and the phone would lose every link.
+        if !crate::projects::session_ok(&folder, &session) {
+            return None;
+        }
         let pid = v["pid"].as_u64()?;
         Some((pid, ChatLink { folder, session, remote }))
     }

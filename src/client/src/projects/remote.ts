@@ -23,6 +23,12 @@ let started = false;
 type MainChat = components["schemas"]["MainChat"];
 type ChatReported = components["schemas"]["ChatReported"];
 
+// The server's patterns for the report (src/server/spaternum/projects/models.py).
+const FOLDER = /^[a-z0-9-]+$/;
+const SESSION = /^spaternum-[a-z0-9-]+(_[0-9]+)?$/;
+const MAIN_SESSION = /^spaternum-_ai(_[0-9]{1,4})?$/;
+const REMOTE = /^session_[A-Za-z0-9]+$/;
+
 /**
  * The PC's running chats, split for the report (ai-menu_spec.md): main chats (in the ai/ clone, folder AI_FOLDER) go in
  * `main`, the projects' stay in `chats`. The server refuses a main chat in `chats`, so they never mix.
@@ -31,8 +37,12 @@ export function splitReport(links: ChatReport[]): { chats: ChatReport[]; main: M
   const chats: ChatReport[] = [];
   const main: MainChat[] = [];
   for (const link of links) {
-    if (link.folder === AI_FOLDER) main.push({ session: link.session, remote: link.remote });
-    else chats.push(link);
+    // A chat the server's rules (models.py: Folder, Session, MainSession, Remote) would refuse is left out: one odd
+    // hand-made tmux session would otherwise get the whole report refused (422) and the phone would lose every link.
+    if (!REMOTE.test(link.remote)) continue;
+    if (link.folder === AI_FOLDER) {
+      if (MAIN_SESSION.test(link.session)) main.push({ session: link.session, remote: link.remote });
+    } else if (FOLDER.test(link.folder) && SESSION.test(link.session)) chats.push(link);
   }
   return { chats, main };
 }
