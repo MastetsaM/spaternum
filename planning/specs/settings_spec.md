@@ -56,7 +56,7 @@ Sections, in order:
 - Built on `feature/settings`: `spaternum/claude.py` (10 tests in `tests/claude_test.py`), `board/mcp.py` asks `claude.current()` per request, `/api/claude`; Rust `claude_env` + `tmux_attach` passing `-e` (test `a_chat_gets_claudes_token_only_when_access_is_on`); `settings/claude.ts`, `settings/server.ts` (tested), the page's sections, the rail gear and the drawer entry.
 - Checked against a real local server in offscreen WebKit: the switch turns access on, `claude_env` gets the token, `/mcp` takes it (and refuses it after New token or with access off), the file is mode 600, no token in the log; the phone drawer starts with Settings; tmux 3.8 applies `-e` to a new session (checked on a separate tmux server).
 - Choices: PUT with the token from the environment answers 409 too (the switch is disabled there anyway). The token passes through tmux's argument list for a moment, visible to `ps` on the PC: acceptable on Mihail's own machine.
-- Not checked here: a real chat started by the Tauri app reaching the board (device check: turn access on, start a new chat, `claude mcp list`).
+- **Device check passed (Mihail, 2026-12-23):** access turned on in Settings, a new chat started from the PC app showed `spaternum` connected in `claude mcp list`.
 
 ## Related
 [[02-mcp_spec]] · [[agile-dashboard_spec]] · [[ui-design_spec]] · [[favorites_spec]] · [[client-foundation_spec]] · [[projects_spec]] · [[ai-menu_spec]] · [[money_spec]]
