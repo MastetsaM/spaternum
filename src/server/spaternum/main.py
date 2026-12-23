@@ -1,11 +1,14 @@
 """The FastAPI app. Run: uv run --env-file .env uvicorn spaternum.main:app"""
 
+import json
 import logging
 from contextlib import asynccontextmanager, nullcontext
 
 from fastapi import APIRouter, Depends, FastAPI
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
@@ -91,6 +94,13 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
     async def database_down(request, exc):
         log.warning("database unavailable: %s", exc)
         return JSONResponse({"detail": "database unavailable"}, status_code=503)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request, exc):
+        """FastAPI's own 422, written with ASCII escapes: the error echoes the input, and a lone surrogate in it
+        (valid JSON, not valid Unicode) would otherwise fail to encode and turn the 422 into a 500."""
+        body = json.dumps({"detail": jsonable_encoder(exc.errors())}, ensure_ascii=True)
+        return Response(body, status_code=422, media_type="application/json")
 
     @app.get("/health", response_model=Health)
     def health():
