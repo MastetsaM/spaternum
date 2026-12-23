@@ -67,6 +67,16 @@ describe("restoreSeveral", () => {
     expect(run.results.get("notes:b")).toEqual({ kind: "restored" });
   });
 
+  it("a 2xx whose body isn't JSON counts as restored, not failed", async () => {
+    const restoreOne = async (item: Item) => {
+      if (item.id === "a") throw new SyntaxError("Unexpected end of JSON input"); // what call() throws then
+      return true;
+    };
+    const run = await restoreSeveral(items("a", "b"), restoreOne);
+    expect(kinds(run)).toEqual({ "notes:a": "restored", "notes:b": "restored" });
+    expect(toRemove(run)).toEqual(["notes:a", "notes:b"]);
+  });
+
   it("status 0 mid-way marks this and the rest offline and stops", async () => {
     const { calls, restoreOne } = fake({ b: 0 });
     const run = await restoreSeveral(items("a", "b", "c", "d"), restoreOne);

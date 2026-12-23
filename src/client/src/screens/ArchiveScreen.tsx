@@ -18,7 +18,7 @@ import {
   restore,
   type ArchivedItem,
 } from "../archive/archive";
-import { itemKey } from "../archive/several";
+import { answeredOkWithoutJson, itemKey } from "../archive/several";
 import { Layout } from "../layout/Layout";
 import { SelectBar } from "../select/SelectBar";
 import { useSelection } from "../select/useSelection";
@@ -32,7 +32,7 @@ export function ArchiveScreen() {
   const [items, setItems] = useState<ArchivedItem[] | null>(null); // null = loading or failed
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
-  const [busy, setBusy] = useState<string | null>(null); // id being restored
+  const [busy, setBusy] = useState<string | null>(null); // itemKey of the row being restored
   const [attempt, setAttempt] = useState(0); // Retry bumps it to load again
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null); // from restoring several
   const selection = useSelection(items?.map(itemKey) ?? []);
@@ -56,13 +56,16 @@ export function ArchiveScreen() {
   }, [type, attempt]);
 
   async function onRestore(item: ArchivedItem) {
-    setBusy(item.id);
+    setBusy(itemKey(item));
     setNote("");
     setNotice(null);
     setError("");
     try {
-      const restored = await restore(settings, item);
-      setItems((list) => list?.filter((i) => i.id !== item.id) ?? null);
+      const restored = await restore(settings, item).catch((e) => {
+        if (answeredOkWithoutJson(e)) return true; // a 2xx is a restore, whatever the body
+        throw e;
+      });
+      removeRows([itemKey(item)]); // by module and id: the same id in two modules stays
       setNote(restored ? `Restored "${itemTitle(item)}".` : `"${itemTitle(item)}" was already restored.`);
     } catch (e) {
       setError(errorMessage(e));
@@ -120,7 +123,7 @@ export function ArchiveScreen() {
               {/* Hidden while selecting, so a single restore and a run of several can't overlap */}
               {!selection.selecting && (
                 <button disabled={busy !== null} onClick={() => onRestore(item)}>
-                  {busy === item.id ? "Restoring…" : "Restore"}
+                  {busy === itemKey(item) ? "Restoring…" : "Restore"}
                 </button>
               )}
             </li>

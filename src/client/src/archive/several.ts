@@ -11,7 +11,7 @@ export const itemKey = (item: Pick<ArchivedItem, "module" | "id">) => `${item.mo
 
 /** What happened to one item. */
 export type Outcome =
-  | { kind: "restored" } // 200
+  | { kind: "restored" } // any 2xx, even with a body that isn't JSON
   | { kind: "already" } // 404: no longer archived (restored elsewhere, or with its parent)
   | { kind: "offline" } // the server wasn't reachable (this item, or not tried after one that wasn't)
   | { kind: "token" } // 401: the app opens Settings
@@ -31,6 +31,12 @@ export type Run = {
 type Item = Pick<ArchivedItem, "module" | "id">;
 
 /**
+ * True for the error `call()` throws when the server answered 2xx but the body isn't JSON: it reads
+ * the body only after a 2xx, so the item was restored. Any 2xx counts as restored.
+ */
+export const answeredOkWithoutJson = (e: unknown): boolean => e instanceof SyntaxError;
+
+/**
  * Restores `items` one at a time, in list order, with `restoreOne` (the real one is `restore` from
  * archive.ts: true = restored, false = 404). One call at a time on purpose, not in parallel: hundreds
  * selected must not flood the Pi, the running count stays exact, and a stop or an offline answer
@@ -38,6 +44,7 @@ type Item = Pick<ArchivedItem, "module" | "id">;
  * - status 0: this item and every one not tried yet are `offline`, and the run stops (the next calls
  *   would only wait for their own timeouts);
  * - 401: this item is `token`, the run stops, the rest stay untried;
+ * - a 2xx whose body isn't JSON: `restored` (see answeredOkWithoutJson);
  * - any other error: `failed` with its reason, and the run goes on;
  * - `stopped()` true (selecting ended, page left): stop before the next call.
  * `onProgress(n, total)` is called before the n-th call (1-based).
@@ -59,6 +66,10 @@ export async function restoreSeveral<T extends Item>(
     try {
       results.set(key, (await restoreOne(items[i])) ? { kind: "restored" } : { kind: "already" });
     } catch (e) {
+      if (answeredOkWithoutJson(e)) {
+        results.set(key, { kind: "restored" });
+        continue;
+      }
       if (e instanceof ApiError && e.status === 0) {
         for (const k of rest(i)) results.set(k, { kind: "offline" });
         return { results, untried: [], ended: "offline" };
