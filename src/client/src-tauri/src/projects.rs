@@ -25,12 +25,22 @@ fn clone_dir(folder: &str) -> Result<PathBuf, String> {
     Ok(base()?.join("projects").join(folder))
 }
 
-fn check_host(host: &str) -> Result<(), String> {
+/// The folder key of the main chats (ai-menu_spec.md, Main chats): the AI library's clone.
+pub(crate) const AI: &str = "_ai";
+
+/// Where a chat of `folder` runs: `_ai` → the AI library's clone (`~/Documents/Spaternum/ai/`),
+/// anything else → the project's clone. `clone_dir` stays strict, so removing and pruning clones
+/// can never reach the library.
+pub(crate) fn chat_dir(folder: &str) -> Result<PathBuf, String> {
+    if folder == AI { Ok(base()?.join("ai")) } else { clone_dir(folder) }
+}
+
+pub(crate) fn check_host(host: &str) -> Result<(), String> {
     let ok = !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
     if ok { Ok(()) } else { Err(format!("not a host name: {host}")) }
 }
 
-fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let out = Command::new("git").args(args).current_dir(dir).output().map_err(|e| format!("git: {e}"))?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
@@ -39,7 +49,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// "missing", "clean", or "unpushed" (changes not committed, commits not pushed, or no upstream).
-fn state(dir: &Path) -> Result<&'static str, String> {
+pub(crate) fn state(dir: &Path) -> Result<&'static str, String> {
     if !dir.exists() {
         return Ok("missing");
     }
@@ -69,8 +79,17 @@ pub fn project_clone_state(folder: String) -> Result<String, String> {
 }
 
 /// Clone the project (and the AI library) if needed, and pull when it's clean. Answers the clone.
+/// For `_ai` (main chats): the AI library's sync (ai.rs), so the chat starts with its agents and
+/// skills linked; a failed pull still opens the clone, a clone that can't be made is the error.
 pub(crate) fn prepare(host: &str, folder: &str) -> Result<PathBuf, String> {
     check_host(host)?;
+    if folder == AI {
+        let (report, dir) = crate::ai::sync(host)?;
+        return match report.state {
+            "missing" => Err(report.error.unwrap_or_else(|| "Couldn't get the AI library on this PC".into())),
+            _ => Ok(dir),
+        };
+    }
     let dir = clone_dir(folder)?;
     clone_if_missing(host, &format!("projects/{folder}"), &dir)?;
     clone_if_missing(host, "ai", &base()?.join("ai"))?;
@@ -82,8 +101,9 @@ pub(crate) fn prepare(host: &str, folder: &str) -> Result<PathBuf, String> {
 
 /// A project's chats are tmux sessions: `spaternum-<folder>` is the first, `spaternum-<folder>_2`
 /// and on are the ones New chat adds ('_' never appears in a folder name, so names can't clash).
+/// Main chats are `spaternum-_ai` and `spaternum-_ai_<n>`.
 pub(crate) fn check_session(folder: &str, session: &str) -> Result<(), String> {
-    clone_dir(folder)?;
+    chat_dir(folder)?;
     let first = format!("spaternum-{folder}");
     let ok = session == first
         || session
@@ -193,6 +213,9 @@ pub async fn project_show_folder(host: String, folder: String, path: String) -> 
 /// Delete a clone unless it has unpushed changes. Answers "removed", "missing" or "unpushed".
 #[tauri::command]
 pub fn project_remove_clone(folder: String) -> Result<String, String> {
+    if folder == AI {
+        return Err("the AI library's clone is never removed".into());
+    }
     let dir = clone_dir(&folder)?;
     let now = state(&dir)?;
     if now == "clean" {
@@ -211,7 +234,7 @@ pub fn project_prune_clones(keep: Vec<String>) -> Result<Vec<String>, String> {
     let mut kept = vec![];
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
-        if keep.contains(&name) || clone_dir(&name).is_err() || !entry.path().join(".git").exists() {
+        if name == AI || keep.contains(&name) || clone_dir(&name).is_err() || !entry.path().join(".git").exists() {
             continue; // a current project, or something that isn't one of our clones
         }
         if project_remove_clone(name.clone())? == "unpushed" {
@@ -372,5 +395,39 @@ mod chat_tests {
         assert!(inside(&dir, "/etc/passwd").is_err());
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(file_uri(Path::new("/a b/é#.md")), "file:///a%20b/%C3%A9%23.md");
+    }
+}
+
+#[cfg(test)]
+mod ai_tests {
+    use super::*;
+
+    #[test]
+    fn main_chats_are_named_after_ai() {
+        for ok in ["spaternum-_ai", "spaternum-_ai_2", "spaternum-_ai_10"] {
+            assert!(check_session("_ai", ok).is_ok(), "{ok}");
+        }
+        for bad in ["spaternum-_ai_", "spaternum-_ai-2", "spaternum-ai", "spaternum-_ai_x", "spaternum-site"] {
+            assert!(check_session("_ai", bad).is_err(), "{bad}");
+        }
+        assert!(check_session("site", "spaternum-_ai").is_err());
+        assert!(check_session("ai", "spaternum-ai").is_ok()); // a project called "ai" stays a project
+    }
+
+    #[test]
+    fn the_library_is_never_a_project_clone() {
+        assert!(clone_dir("_ai").is_err());
+        assert!(chat_dir("_ai").unwrap().ends_with("Documents/Spaternum/ai"));
+        assert_eq!(chat_dir("site").unwrap(), clone_dir("site").unwrap());
+        assert!(chat_dir("../x").is_err() && chat_dir("_ai_2").is_err());
+        assert!(project_remove_clone("_ai".into()).unwrap_err().contains("never removed"));
+        assert!(prepare("a;b", "_ai").is_err()); // the host is checked before anything runs
+    }
+
+    #[test]
+    fn a_main_chat_starts_in_the_library() {
+        let cmd = tmux_attach("spaternum-_ai", Path::new("/home/m/Documents/Spaternum/ai"), "AI");
+        assert_eq!(&cmd[..7], ["tmux", "new-session", "-A", "-s", "spaternum-_ai", "-c", "/home/m/Documents/Spaternum/ai"]);
+        assert_eq!(cmd[7], "cd '/home/m/Documents/Spaternum/ai' && exec claude --remote-control 'AI' --name 'AI'");
     }
 }

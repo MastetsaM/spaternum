@@ -198,7 +198,12 @@ mod links {
             return None;
         }
         let folder = session.strip_prefix("spaternum-")?;
-        let folder = folder.rsplit_once('_').map_or(folder, |(f, _)| f).to_string();
+        // without a final `_<digits>` (`spaternum-_ai` is the main chat `_ai`, not "")
+        let folder = match folder.rsplit_once('_') {
+            Some((f, n)) if !f.is_empty() && !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => f,
+            _ => folder,
+        }
+        .to_string();
         let pid = v["pid"].as_u64()?;
         Some((pid, ChatLink { folder, session, remote }))
     }
@@ -244,6 +249,19 @@ mod links {
             let (pid, link) = link_from(file, &running).unwrap();
             assert_eq!(pid, 7);
             assert_eq!(link, ChatLink { folder: "site".into(), session: "spaternum-site_2".into(), remote: "session_01ABCdef".into() });
+        }
+
+        #[test]
+        fn main_chats_link_to_ai() {
+            let running: Vec<String> = ["spaternum-_ai", "spaternum-_ai_3", "spaternum-site", "spaternum-site_12"]
+                .map(String::from)
+                .to_vec();
+            for (session, folder) in
+                [("spaternum-_ai", "_ai"), ("spaternum-_ai_3", "_ai"), ("spaternum-site", "site"), ("spaternum-site_12", "site")]
+            {
+                let file = format!(r#"{{"pid":7,"tmux":"{session}:@4.%4","bridgeSessionId":"session_01A"}}"#);
+                assert_eq!(link_from(&file, &running).unwrap().1.folder, folder, "{session}");
+            }
         }
 
         #[test]
