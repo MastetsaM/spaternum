@@ -129,7 +129,7 @@ def _card_row(conn: Connection, id: UUID, project_id: UUID | None) -> tuple[dict
     card = conn.execute(
         f"SELECT {CARD_COLUMNS} FROM board_cards c WHERE c.id = %s AND c.archived_at IS NULL", (id,)
     ).fetchone()
-    if card is None or (project_id is not None and card["project_id"] != project_id):
+    if card is None or (project_id is not None and str(card["project_id"]) != str(project_id)):
         return None
     project = _project(conn, card["project_id"])
     if project is None:
@@ -361,7 +361,7 @@ def change_feature(conn: Connection, id: UUID, fields: dict, project_id: UUID | 
     """Renames it or changes its spec (spec_path None clears it). None if unknown, another project's when scoped,
     or its project archived; Taken if the new name is used in its project."""
     feature = conn.execute(f"SELECT {FEATURE_COLUMNS} FROM board_features WHERE id = %s", (id,)).fetchone()
-    if feature is None or (project_id is not None and feature["project_id"] != project_id):
+    if feature is None or (project_id is not None and str(feature["project_id"]) != str(project_id)):
         return None
     if _project(conn, feature["project_id"]) is None:
         return None
