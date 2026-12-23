@@ -17,6 +17,7 @@ Cost accepted: not one transaction, so going offline mid-way leaves part restore
 - `src/client/src/archive/several.ts`: adds the rules below next to `itemKey` (unchanged).
 - `src/client/src/archive/several_test.ts`: new.
 - `src/client/src/App.css`: only a block `/* Archive: several selected */` at the end of the `---- Archive ----` section.
+- `src/client/src/screens/ArchiveScreen.tsx`: changed after the security pass (2026-12-23) only in the single Restore: keyed by `itemKey`, and a 2xx without JSON counts as restored.
 
 ## Forbidden files
 `archive/archive.ts` (import `restore`, `errorMessage`, `itemTitle` from it; the agile-dashboard work changes its filters and labels), `screens/ArchiveScreen.tsx` (wired by the contract), `select/**`, `screens/Notes*.tsx`, `notes/**`, `src/server/**`, `package.json`, `pnpm-lock.yaml`. No new packages. If a prop or a forbidden file must change, stop and report.
@@ -26,9 +27,9 @@ Cost accepted: not one transaction, so going offline mid-way leaves part restore
 
 ## Rules (`archive/several.ts`, pure, tested)
 - `restoreSeveral(items, restoreOne, onProgress, stopped)`: restores one item at a time, in list order. `restoreOne` is injected (the real one is `restore` from `archive.ts`), so tests need no server. Result per key:
-  - `restored` (200), `already` (404 → `restore` returns false);
+  - `restored` (any 2xx, even when the body isn't JSON), `already` (404 → `restore` returns false);
   - `offline` (`ApiError` status 0): this item and every one not tried yet are marked `offline`, and the run stops;
-  - `401`: the run stops, items not tried stay as they are (the app opens Settings, as everywhere);
+  - `401`: the run stops; that item and the items not tried stay **selected**, so Restore can go on with them once the token is fixed (the app opens Settings, as everywhere);
   - any other error → `failed` with `errorMessage(e)`, and the run goes on.
   - `stopped()` true (selecting ended, page left) → stop after the current call; items not tried keep no result.
 - `summary(results)`: the one line shown after a run (texts below), with failures grouped by reason.
@@ -40,7 +41,7 @@ Cost accepted: not one transaction, so going offline mid-way leaves part restore
 - After the run:
   - `restored` and `already` rows leave the list (`removeRows`).
   - `failed` and `offline` items stay selected (`set`); everything else leaves the selection. If nothing is left, selecting ends.
-  - The summary shows under the bar: `--muted` when all went well, `--error` with **Retry** when something is left. Retry runs Restore again on what's still selected.
+  - The summary shows under the bar: `--muted` when all went well, `--error` when something is left. **Retry** is the Restore button relabelled: it reads "Retry" while the selection is exactly what the last run left, and runs Restore again on it; change the selection and it reads "Restore" again.
   - When selecting has ended (all done, or ✕/Esc/Back stopped the run), the bar is gone, so the summary goes through the contract's `notice` prop, which shows it on the page. After the component unmounts, a run must not call `set` (that would start selecting again).
 
 ## Acceptance criteria
@@ -55,14 +56,16 @@ Cost accepted: not one transaction, so going offline mid-way leaves part restore
 - **Offline at the start:** the first call fails with status 0, so nothing is restored and everything stays selected with the offline line and Retry.
 - **Offline mid-way:** done items leave; the rest stay selected; Retry goes on with them.
 - **Server error on some items:** they stay selected with the reason; the others are restored.
-- **Token rejected (401):** the app's own handling opens Settings; the run stops.
+- **Token rejected (401):** the app's own handling opens Settings; the run stops. Summary: "The server rejected the token — N not restored, still selected. Check Settings."
+- **A bug in the run itself** (not a call's error): nothing is removed, everything stays selected, and the line reads "Restoring stopped: <error>".
 - **Page left mid-run:** stops after the current call; items restored so far are restored on the server and come back through sync.
 - The list isn't reloaded after a run (as today's single restore). An unselected row brought back by another item's restore stays until the page loads again; its own Restore then says "already restored", as today.
 
 ## Edge cases
 - Same id in two modules: keys are `module:id`, so they never mix.
 - Hundreds selected: one call at a time with the running count; no parallel calls, so the Pi isn't flooded.
-- Back or Esc during a run: same as ✕ (stops after the current call, shows the summary of what was done).
+- Back or Esc during a run: same as ✕ (stops after the current call, shows the summary of what was done, ending "Stopped — N not tried.").
+- The single Restore per row drops only its own row and marks only its own button busy, by `module:id` (security pass, 2026-12-23).
 - Phone under 700 px: Select all and Restore wrap to the bar's second line; the summary wraps below.
 
 ## Out of scope
@@ -73,7 +76,11 @@ A batch restore route. Undo. Reloading the list after a run. Deleting for good.
 - **Stop at the first offline answer** instead of trying every remaining item: if the server isn't reachable, the next calls won't work either and each would wait for its timeout.
 - **Other errors don't stop the run**: one bad item shouldn't block the rest.
 - **The per-row Restore button is hidden while selecting** (contract), so only one run goes at a time.
-- **New UI text:** "Select all", "Restore", "Restoring 3 of 40…", "Restored 5.", "Restored 5. 2 were already restored.", "Restored 5. 2 couldn't be restored (Server error 500) — still selected.", "Restored 3. 4 need the server — still selected.", "Retry".
+- **Changed in the security pass (2026-12-23), for Mihail to confirm:** a 2xx whose body isn't JSON counts as restored (for one item and for several); untried items after a 401 stay selected (this spec said "stay as they are").
+- **New UI text:** "The server rejected the token — N not restored, still selected. Check Settings.", "Stopped — N not tried.", "Restoring stopped: <error>", "Select all", "Restore", "Restoring 3 of 40…", "Restored 5.", "Restored 5. 2 were already restored.", "Restored 5. 2 couldn't be restored (Server error 500) — still selected.", "Restored 3. 4 need the server — still selected.", "Retry".
+
+## Later
+- URL-encode `module` and `id` in the restore path (`restore` in `archive/archive.ts`). Left for later because another feature edits `archive.ts` at the same time; ids are UUIDs and modules are fixed names today.
 
 ## Related
 [[select-several_spec]] · [[select-several/00-contract_spec]] · [[select-several/01-notes_spec]] · [[archive_spec]] · [[notes-recordings_spec]] · [[agile-dashboard_spec]] · [[ui-design_spec]] · [[2026-10-20-architecture-modular-monolith]]
