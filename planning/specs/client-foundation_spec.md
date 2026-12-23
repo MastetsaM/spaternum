@@ -21,6 +21,7 @@ The base of the one app that runs on the PC and on Android: the Tauri project, t
   - **Left: side panel (PC) / ☰ drawer (phone)** only switches tools (Notes, Voice notes, Archive). Nothing tool-specific goes there (Mihail, 2026-10-28).
   - **Right: tool panel**, sliding in on the phone from the header button. It holds everything for moving around inside a tool and the tool's details, e.g. the notes folder tree with the folder or note details, or the voice-notes tag filter. On the PC it's open by default and can be closed.
   - Switches by window width, so a narrow PC window behaves like the phone.
+  - The frame always fits the window (added 2026-12-23): a long page scrolls inside main, never the whole window. When the window is too short for every section, the sections scroll on their own; the Settings gear and the connection dot stay at the bottom of the rail.
   - The ☰ drawer closes whenever the screen changes, query string included (e.g. a notes folder picked in it) — added 2026-10-28.
   - Modules fill in the panels in later blocks; here they show placeholders.
   - **Screens are routes** (`react-router`): `/home`, `/tools/notes`, `/tools/voice-notes`, `/tools/archive`, `/clients`, `/projects`, `/settings`. Android's back gesture walks back through screens instead of closing the app; later a route can open one note directly.

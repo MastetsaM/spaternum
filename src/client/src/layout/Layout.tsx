@@ -116,7 +116,8 @@ export function Layout({ title, tools, showTools, actions, back, children }: Pro
       style={{ "--side-w": `${widths.side}px`, "--tools-w": `${widths.tools}px` } as CSSProperties}
     >
       <nav className="rail">
-        {sections}
+        {/* Scrolls on its own when the window is too short; Settings and the dot stay at the bottom */}
+        <div className="rail-sections">{sections}</div>
         <NavLink to="/settings" title="Settings" className="settings-gear">
           <SettingsIcon size={22} />
           <span>Settings</span>
