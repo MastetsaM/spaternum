@@ -10,6 +10,7 @@ import type { components } from "../api/schema";
 import { loadSettings, type Settings } from "../api/settings";
 import { RECORDS_HERE } from "../notes/recordings/uploads";
 import { listChats, nextChat, remoteTitle } from "./chats";
+import { repoApi } from "./files";
 import { gitHost } from "./pc";
 
 export type ChatLinks = components["schemas"]["ChatLinks"];
@@ -47,12 +48,12 @@ export function startChatReports() {
 }
 
 export function getChatLinks(settings: Settings, projectId: string): Promise<ChatLinks> {
-  return call(settings, `/api/projects/${projectId}/chats`);
+  return call(settings, `${repoApi(projectId)}/chats`);
 }
 
-/** Phone: ask the PC for a new chat in this project. */
+/** Phone: ask the PC for a new chat in this project (or a main chat, for AI_ID). */
 export function askNewChat(settings: Settings, projectId: string): Promise<unknown> {
-  return call(settings, `/api/projects/${projectId}/chats/new`, { method: "POST" });
+  return call(settings, `${repoApi(projectId)}/chats/new`, { method: "POST" });
 }
 
 /** Where a Remote Control session opens: the Claude app takes the same link. */

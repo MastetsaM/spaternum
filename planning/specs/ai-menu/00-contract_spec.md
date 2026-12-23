@@ -49,10 +49,10 @@ New models in `projects/models.py` (this branch): `MainSession`, `MainChat`, `Ai
 - `main.py`: one line, `api.include_router(projects.ai_router)`, after `projects.router`.
 - `projects/files.py`: the reusable part. `tree`, `read` and `write` get root-based twins, `tree_at(root)`, `read_at(root, path)`, `write_at(root, path, text, base)`, and the old ones become one-line wrappers over `projects_dir(data_dir) / folder`; plus `ai_dir(data_dir) = data_dir / "ai"`. No change in behaviour for projects. Nothing else in `files.py` is touched (agile-dashboard changes `create`).
 - `projects/routes.py`: only the report: `report_chats` stores `reports.main` next to `chats` and answers `start_main: False`, and `chat_reports` gets the keys `"main": []` and `"start_main": False`. No event for `main` yet (01 adds it).
-- Tests in `tests/ai_contract_test.py`: each stub answers its shape; an old-style report (no `main`) still works; a report with `main` keeps `chats` as before; `ChatReport` still refuses `spaternum-_ai`; the projects suite passes unchanged.
+- Tests in `tests/ai_contract_test.py`: each stub answers its shape; an old-style report (no `main`) still works; a report with `main` keeps `chats` as before; `ChatReport` still refuses `spaternum-_ai`; the projects suite passes. One projects assertion compares the report's whole answer, so it gains `"start_main": False` (found while building: the answer can't grow a field without it).
 
 ## Tauri changes in this branch (stubs; filled by 02)
-- New `src-tauri/src/ai.rs` with one command, `ai_sync(host: String) -> AiSync`, the stub answering `{state: "missing", pulled: false, linked: [], removed: [], clashes: [], error: "not built yet"}`. On mobile it refuses ("the AI library is linked on the PC").
+- New `src-tauri/src/ai.rs` with one command, `ai_sync(host: String) -> Result<AiSync, String>` (a `Result` so the phone can refuse), the stub answering `{state: "missing", pulled: false, linked: [], removed: [], clashes: [], error: "not built yet"}`. On mobile it refuses ("the AI library is linked on the PC").
   - `AiSync` = `{ state: "missing" | "clean" | "unpushed", pulled: bool, linked: [String], removed: [String], clashes: [String], error: Option<String> }`. `linked` = links made or already right, `removed` = links taken away because their target is gone, `clashes` = names left alone because something the app didn't make is there; names as `agents/<name>.md` and `skills/<name>`.
 - `lib.rs`: `mod ai;` and `ai::ai_sync` in the handler list.
 - Nothing else in Rust: `_ai` is refused by every chat command until 02 (it fails `clone_dir`'s check), so a stray call can't do anything.
@@ -66,7 +66,7 @@ New models in `projects/models.py` (this branch): `MainSession`, `MainChat`, `Ai
 - `ai/ai.ts` (new): the names and types only: `AiSync` (the Tauri shape), `aiSync(settings)` calling `ai_sync`, `createAgent(settings, name)` / `createSkill(settings, name)` calling the routes and answering `{path, version}`. 03 adds the rules.
 - `screens/AiScreen.tsx` (new): renders `<Layout title="AI">` with "Loading…" and nothing else; 03 fills it.
 - `App.tsx`: one route, `{ path: "/ai", element: connected(<AiScreen />) }`, after the projects routes.
-- `layout/Layout.tsx`: one entry in `SECTIONS` after Projects: `{ to: "/ai", label: "AI", icon: Bot }` (lucide's `Bot`).
+- `layout/Layout.tsx`: one entry in `SECTIONS` after Projects: `{ to: "/ai", label: "AI", icon: Bot }` (lucide's `Bot`, imported on its own line so it doesn't touch the shared icon list).
 - `api/schema.ts`: regenerated (`API_SCHEMA_URL=http://127.0.0.1:8780/openapi.json pnpm gen:api` with this branch's server running).
 - `src/CONTEXT.md`: rows for `projects/ai.py`, `ai/`, `AiScreen`, `ai.rs`; one line on the `ai` / `_ai` names.
 
@@ -76,8 +76,8 @@ New models in `projects/models.py` (this branch): `MainSession`, `MainChat`, `Ai
 - Run the whole server and client suites again; Projects' tests and agile-dashboard's must pass.
 
 ## Owned files
-New: `src/server/spaternum/projects/ai.py`, `src/server/tests/ai_contract_test.py`, `src/client/src-tauri/src/ai.rs`, `src/client/src/ai/ai.ts`, `src/client/src/screens/AiScreen.tsx`.
-Changed (only as listed above): `projects/models.py`, `projects/__init__.py`, `projects/files.py`, `projects/routes.py` (report only), `main.py`, `src-tauri/src/lib.rs`, `projects/files.ts`, `projects/remote.ts` (two URLs), `projects/chats.ts` (constants), `screens/ProjectTabs.tsx` (prop type; after the rebase, the Board props), `screens/ProjectScreen.tsx` (`FileTree`), `App.tsx`, `layout/Layout.tsx`, `api/schema.ts`, `src/CONTEXT.md`, and `planning/specs/projects_spec.md` (the `PUT /api/projects/chats` row: `main` and `start_main`).
+New: `src/server/spaternum/projects/ai.py`, `src/server/tests/ai_contract_test.py`, `src/client/src-tauri/src/ai.rs`, `src/client/src/ai/ai.ts`, `src/client/src/ai/ai_contract_test.ts` (criterion 4's test), `src/client/src/screens/AiScreen.tsx`.
+Changed (only as listed above): `projects/models.py`, `projects/__init__.py`, `projects/files.py`, `projects/routes.py` (report only), `main.py`, `src-tauri/src/lib.rs`, `projects/files.ts`, `projects/remote.ts` (two URLs), `projects/chats.ts` (constants), `screens/ProjectTabs.tsx` (prop type; after the rebase, the Board props), `screens/ProjectScreen.tsx` (`FileTree`), `App.tsx`, `layout/Layout.tsx`, `api/schema.ts`, `src/CONTEXT.md`, `tests/projects_test.py` (the one report assertion above), and `planning/specs/projects_spec.md` (the `PUT /api/projects/chats` row: `main` and `start_main`).
 
 ## Forbidden files
 `projects/watcher.py`, `projects/data.py`, `live.py`, `src-tauri/src/projects.rs`, `src-tauri/src/chats.rs`, `screens/ProjectReader.tsx`, `screens/PhoneChat.tsx`, `screens/ChatTerminal.tsx`, `projects/openFiles.ts`, `projects/liveFile.ts`, `sync/**`, `App.css`, `package.json`, `pnpm-lock.yaml`, `pyproject.toml`, `Cargo.toml`. No new packages. If one must change, stop and report.
@@ -113,6 +113,12 @@ Everything the stubs stand for: 01, 02 and 03.
 - **Main chats in their own list in the same report**, `main`, and `start_main` in the answer, both optional, so an old PC app and an old server keep working.
 - **`404` when the server has no `ai/`**, with the text above, instead of an empty tree: an empty tree would look like an empty library.
 - **Rail icon:** lucide `Bot`; label "AI".
+
+## Results
+Built 2026-12-23 on `feature/ai-menu` (after the rebase on agile-dashboard, so "After the rebase" is done here too).
+- Real: the models and the report's `main` / `start_main` (stored, `start_main` always `false`), `files.tree_at` / `read_at` / `write_at` / `ai_dir` with the project functions as wrappers, `repoApi` and the constants, `FileTree` with `href`, `ProjectTabs` with an optional Board, the route and the rail/bottom-bar entry.
+- Stubs: every `/api/ai` body (the file routes and creates answer the no-library `404`; chats answer an empty list with the report's time), `ai_sync`, `AiScreen`.
+- Checked: the project page at PC and phone widths in offscreen WebKit (tabs Files, Board, chats, New chat; tree links; reader; Board tab) and `/#/ai` at both widths with AI after Projects; no errors from the app.
 
 ## Related
 [[ai-menu_spec]] · [[ai-menu/01-server_spec]] · [[ai-menu/02-pc_spec]] · [[ai-menu/03-client_spec]] · [[projects_spec]] · [[agile-dashboard_spec]] · [[2026-11-26-server-file-layout]] · [[CONTEXT]]
