@@ -104,7 +104,7 @@ BoardArchived = {status: "archived"}
 `live.py` gains `board_event(project) -> '{"type":"board","project":"<id>"}'`: "this project's board changed" (a card, comment or feature). Sent by [[01-server_spec]]; the contract only adds the function and its test.
 
 ## Archive hooks
-- `board/archive.py`: `list_archived(conn)` — one entry per archived card whose project is **not** archived: `{type: "card", id, title: "<card title> (<project name>)", archived_at, items: 0}`. `restore(conn, id)` — clears `archived_at`, `updated_at` = now; `False` if nothing archived has that id.
+- `board/archive.py`: `list_archived(conn)` — one entry per archived card whose project is **not** archived: `{type: "card", id, title: "<card title> (<project name>)", archived_at, items: 0}`. `restore(conn, id)` — clears `archived_at`, `updated_at` = now; `False` if nothing archived has that id, or its project is archived (security pass, 2026-12-23 — see [[01-server_spec]] Results).
 - `board/__init__.py` exports `router`, `list_archived`, `restore`. Added to `MODULES` in `archive/__init__.py` and to the `type` comment there.
 - `ArchivedItem` keeps its shape: the project's name goes in the title, so the Archive page needs no new field (select-several changes that page tonight too — [[select-several_spec]]).
 

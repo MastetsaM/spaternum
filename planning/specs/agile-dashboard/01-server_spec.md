@@ -116,7 +116,11 @@ Per-column stats from the history (later, parent spec); deleting anything; WIP l
 - **A blank reason** (empty or spaces) counts as no reason, so `{"blocked": true, "blocked_reason": ""}` and a blank reason on an unblocked card are accepted.
 - **Scoped calls** compare project ids as text, so MCP may pass a `UUID` or a string.
 - **Helper added** (internal, not for MCP): `_check_blocked`; `with_durations` leaves `_total_seconds` on each card for `board_order`, which removes it.
-- **Restore of a card whose project is archived** still clears `archived_at` (contract behaviour) and sends the event; the card stays hidden until the project returns.
+- **Restore of a card whose project is archived** → `False` (`404`), nothing changes (security pass, 2026-12-23; was: cleared `archived_at` while the card stayed hidden). Restoring the project brings the card's board back; the card itself is then restored from the Archive page.
+- **Security pass (2026-12-23), `board_security_test.py`:**
+  - **Text Postgres can't store** (a NUL character, a lone surrogate) in any title, description, blocked reason, comment, feature name or spec path → `Invalid` (`422` "the title contains a NUL character"), checked in `data.py` so the API and MCP both get it. A lone surrogate in a JSON body is refused by FastAPI's own `422`, which `main.py` now writes with ASCII escapes (it failed to encode → `500`, on every route).
+  - **`spec_path` must stay inside the project:** an absolute path (`/x`, `\x`, `C:x`) or any `..` part (`/` or `\` separated) → `422`, on create and change.
+  - **Card writes lock the card row** (`SELECT … FOR UPDATE` in `_card_row`, for change, move, archive, add and edit comment): a write waiting behind an archive finds no card (`404`, no event); two moves to the same column at once give one history row.
 - **Tests:** `board_durations_test.py` 17, `board_test.py` 22; whole server suite 215 passed.
 
 ## Related

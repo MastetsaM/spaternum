@@ -33,14 +33,14 @@ def list_archived(conn: Connection) -> list[dict]:
 
 
 def restore(conn: Connection, id: UUID) -> bool:
-    """Back on its board, in the column it was in; counts as just updated. False if nothing archived has this id.
-    Sends its project's board event in the same transaction (01-server_spec, Live events)."""
+    """Back on its board, in the column it was in; counts as just updated. False (→ 404) if nothing archived has
+    this id, or its project is archived or gone (the card isn't listed then either: restoring the project brings it
+    back). Sends its project's board event in the same transaction (01-server_spec, Live events)."""
     row = conn.execute(
-        "UPDATE board_cards SET archived_at = NULL, updated_at = now() WHERE id = %s AND archived_at IS NOT NULL"
-        " RETURNING project_id",
-        (id,),
+        "SELECT project_id FROM board_cards WHERE id = %s AND archived_at IS NOT NULL FOR UPDATE", (id,)
     ).fetchone()
-    if row is None:
+    if row is None or projects.get(conn, row["project_id"]) is None:
         return False
+    conn.execute("UPDATE board_cards SET archived_at = NULL, updated_at = now() WHERE id = %s", (id,))
     live.notify(conn, live.board_event(row["project_id"]))
     return True

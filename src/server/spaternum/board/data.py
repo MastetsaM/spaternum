@@ -12,6 +12,7 @@ projects' cards, a board event on every write that changed something, the blocke
 """
 
 import logging
+import re
 import uuid
 from datetime import date
 from uuid import UUID
@@ -110,6 +111,31 @@ def _check_blocked(blocked: bool, reason: str | None) -> None:
         raise Invalid("a reason needs the card to be blocked")
 
 
+def _check_text(**values: str | None) -> None:
+    """Text Postgres can store: no NUL character, no lone surrogate (01-server_spec, Error paths: bad input is a
+    422 with a message, never a 500). Keyword names are the field names in the message ("blocked_reason" →
+    "blocked reason")."""
+    for name, value in values.items():
+        if not isinstance(value, str):
+            continue
+        what = name.replace("_", " ")
+        if "\x00" in value:
+            raise Invalid(f"the {what} contains a NUL character")
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            raise Invalid(f"the {what} is not valid text")
+
+
+def _check_spec_path(path: str | None) -> None:
+    """A feature's spec is a relative path inside the project: not absolute, no `..` part (00-contract, API)."""
+    if path is None:
+        return
+    _check_text(spec_path=path)
+    if path.startswith(("/", "\\")) or re.match(r"[A-Za-z]:", path) or ".." in re.split(r"[\\/]", path):
+        raise Invalid("the spec path must be a path inside the project, like planning/specs/notes_spec.md")
+
+
 # ---- Helpers ------------------------------------------------------------------------------------------------
 
 
@@ -124,10 +150,16 @@ def _finish(conn: Connection, cards: list[dict], names: dict[UUID, str]) -> list
     return board_order(with_durations(conn, cards))
 
 
-def _card_row(conn: Connection, id: UUID, project_id: UUID | None) -> tuple[dict, dict] | None:
-    """(card row, project) for a card on the board whose project is active; None otherwise."""
+def _card_row(
+    conn: Connection, id: UUID, project_id: UUID | None, lock: bool = False
+) -> tuple[dict, dict] | None:
+    """(card row, project) for a card on the board whose project is active; None otherwise. Writes pass
+    lock=True: the row stays locked until the transaction ends, so a write waiting behind another one (an archive,
+    a move) sees what that one left — an archived card is then not found, a card already moved isn't moved again."""
     card = conn.execute(
-        f"SELECT {CARD_COLUMNS} FROM board_cards c WHERE c.id = %s AND c.archived_at IS NULL", (id,)
+        f"SELECT {CARD_COLUMNS} FROM board_cards c WHERE c.id = %s AND c.archived_at IS NULL"
+        + (" FOR UPDATE OF c" if lock else ""),
+        (id,),
     ).fetchone()
     if card is None or (project_id is not None and str(card["project_id"]) != str(project_id)):
         return None
@@ -203,6 +235,7 @@ def get_card(conn: Connection, id: UUID, project_id: UUID | None = None) -> dict
 def create_card(conn: Connection, project_id: UUID, new: dict) -> dict | None:
     """A new card and its first history row (from_column NULL). `new` has the NewCard fields.
     None if the project is unknown or archived."""
+    _check_text(**{k: new.get(k) for k in ("title", "description", "blocked_reason")})
     if _project(conn, project_id) is None:
         return None
     if new.get("column", "backlog") not in COLUMNS:
@@ -239,7 +272,8 @@ def change_card(conn: Connection, id: UUID, fields: dict, project_id: UUID | Non
     field: no version check. `blocked: false` clears the reason too; a reason while the card isn't (and doesn't
     become) blocked is Invalid. Fields equal to what is stored don't count: if nothing differs, the card is
     unchanged (updated_at too) and no event is sent."""
-    found = _card_row(conn, id, project_id)
+    _check_text(**{k: fields.get(k) for k in ("title", "description", "blocked_reason")})
+    found = _card_row(conn, id, project_id, lock=True)
     if found is None:
         return None
     card, _ = found
@@ -263,7 +297,7 @@ def move_card(conn: Connection, id: UUID, column: str, project_id: UUID | None =
     """Moves it and adds a history row. The same column: nothing happens, no row."""
     if column not in COLUMNS:
         raise Invalid(f"unknown column '{column}'")
-    found = _card_row(conn, id, project_id)
+    found = _card_row(conn, id, project_id, lock=True)
     if found is None:
         return None
     card, _ = found
@@ -280,7 +314,7 @@ def move_card(conn: Connection, id: UUID, column: str, project_id: UUID | None =
 def archive_card(conn: Connection, id: UUID) -> dict | None:
     """Takes it off the board (archived_at = now). None if unknown, already archived, or its project archived.
     Only the app archives: MCP has no archive tool."""
-    found = _card_row(conn, id, None)
+    found = _card_row(conn, id, None, lock=True)
     if found is None:
         return None
     card, _ = found
@@ -293,7 +327,8 @@ def archive_card(conn: Connection, id: UUID) -> dict | None:
 
 
 def add_comment(conn: Connection, card_id: UUID, body: str, project_id: UUID | None = None) -> dict | None:
-    found = _card_row(conn, card_id, project_id)
+    _check_text(comment=body)
+    found = _card_row(conn, card_id, project_id, lock=True)
     if found is None:
         return None
     card, _ = found
@@ -307,13 +342,15 @@ def add_comment(conn: Connection, card_id: UUID, body: str, project_id: UUID | N
 
 def edit_comment(conn: Connection, id: UUID, body: str) -> dict | None:
     """edited_at and updated_at = now only when the body differs. None if the comment is unknown, or its card is
-    off the board (archived, or its project archived)."""
+    off the board (archived, or its project archived). The card is locked first, as in every card write."""
+    _check_text(comment=body)
     comment = conn.execute(f"SELECT {COMMENT_COLUMNS} FROM board_comments WHERE id = %s", (id,)).fetchone()
     if comment is None:
         return None
-    found = _card_row(conn, comment["card_id"], None)
+    found = _card_row(conn, comment["card_id"], None, lock=True)
     if found is None:
         return None
+    comment = conn.execute(f"SELECT {COMMENT_COLUMNS} FROM board_comments WHERE id = %s", (id,)).fetchone()
     if comment["body"] == body:
         return comment
     comment = conn.execute(
@@ -344,6 +381,8 @@ def _taken(name: str) -> Taken:
 
 def create_feature(conn: Connection, project_id: UUID, name: str, spec_path: str | None) -> dict | None:
     """None if the project is unknown or archived; Taken if the name is used in this project (case ignored)."""
+    _check_text(feature_name=name)
+    _check_spec_path(spec_path)
     if _project(conn, project_id) is None:
         return None
     feature = conn.execute(
@@ -360,6 +399,8 @@ def create_feature(conn: Connection, project_id: UUID, name: str, spec_path: str
 def change_feature(conn: Connection, id: UUID, fields: dict, project_id: UUID | None = None) -> dict | None:
     """Renames it or changes its spec (spec_path None clears it). None if unknown, another project's when scoped,
     or its project archived; Taken if the new name is used in its project."""
+    _check_text(feature_name=fields.get("name"))
+    _check_spec_path(fields.get("spec_path"))
     feature = conn.execute(f"SELECT {FEATURE_COLUMNS} FROM board_features WHERE id = %s", (id,)).fetchone()
     if feature is None or (project_id is not None and str(feature["project_id"]) != str(project_id)):
         return None
