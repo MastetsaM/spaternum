@@ -537,7 +537,8 @@ export interface paths {
         };
         /**
          * List Budgets
-         * @description Every category of the book with a limit, with what's used that month (expenses only, in EUR).
+         * @description Every category of the book with a limit (hidden ones too), by name, with what's used that month (expenses
+         *     only, in EUR) and how many of that month's expenses still wait for a rate.
          */
         get: operations["list_budgets_api_money_budgets_get"];
         put?: never;
@@ -2945,7 +2946,7 @@ export interface operations {
     list_budgets_api_money_budgets_get: {
         parameters: {
             query: {
-                /** @description YYYY-MM */
+                /** @description YYYY-MM, years 0001 to 9998 */
                 month: string;
                 book: "business" | "personal";
             };
