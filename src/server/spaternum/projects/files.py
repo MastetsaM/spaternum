@@ -202,7 +202,8 @@ def write(data_dir: Path, folder: str, path: str, text: bytes, base: str) -> str
 
 def write_at(root: Path, path: str, text: bytes, base: str) -> str:
     """Save an edited file and commit it ("Edit <path>"), unless it changed since `base`. Answers the new version.
-    Only files that exist: the editor changes files, it doesn't make them. A file git ignores is saved, not committed."""
+    Only files that exist: the editor changes files, it doesn't make them. A file git ignores is saved, not committed.
+    Commits only this path, and nothing when the file didn't change."""
     file = read_at(root, path)
     if file is None:
         raise FileNotFoundError(path)
@@ -213,7 +214,9 @@ def write_at(root: Path, path: str, text: bytes, base: str) -> str:
     rel = str(file.relative_to(root.resolve()))
     ignored = subprocess.run(["git", "check-ignore", "-q", "--", rel], cwd=root).returncode == 0
     if not ignored:
+        # Only this path: whatever else sits in the index (a `git add` by hand on the Pi, a file left staged by a
+        # failed save) is neither committed under "Edit <path>" nor makes an unchanged save commit.
         git(root, "add", "--", rel)
-        if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode != 0:
-            git(root, *AUTHOR, "commit", "-q", "-m", f"Edit {rel}")
+        if subprocess.run(["git", "diff", "--cached", "--quiet", "--", rel], cwd=root).returncode != 0:
+            git(root, *AUTHOR, "commit", "-q", "-m", f"Edit {rel}", "--only", "--", rel)
     return version(file)
