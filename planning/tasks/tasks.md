@@ -292,7 +292,7 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 - [x] New: three more workspaces beside Home, Clients, Projects and Tools — **Social media**, **Money** and **Personal** (Mihail, 2026-12-22; Personal became **ME** the same day); in Ideas below, each needs a spec
 - [x] Order of the next features, confirmed by Mihail (2026-12-22: workspaces and the AI menu now; transcription and RAG later):
   1. Warm-up fixes (S1b)
-  2. Agile dashboard ([[agile-dashboard_spec]], open questions first)
+  2. Agile dashboard ([[agile-dashboard_spec]]) — built overnight 2026-12-22/23 (contract + server, MCP and client tracks; reviewed, security-tested, fixed, live-checked in WebKit and with a real MCP client; 266 server, 358 client tests); on local `main`, not pushed. Device check and setup steps (Claude token, `.mcp.json`) in [[agile-dashboard_spec]] and its `02-mcp` sub-spec
   3. AI menu — spec: [[ai-menu_spec]] (written 2026-12-22). A Claude-desktop-like section built on what Projects already has: the main chat runs in tmux on the PC in the `ai/` clone, shown in an app tab like a project chat (phone through Remote Control), plus the agent and skill files browsed like a project's files (Mihail, 2026-12-22)
   4. Select several items — spec: [[select-several_spec]] (written 2026-12-22). Built overnight 2026-12-22/23 (contract + Notes and Archive page tracks, reviewed, security-tested, fixed, live-checked in WebKit against a local server; 312 client, 124 server tests); on local `main`, not pushed. Device check with Mihail: long-press and Back on the phone, hover checkbox on the PC, the UI text listed in the sub-specs
   5. Social media workspace — draft spec: [[social-media_spec]] (2026-12-22; design questions answered the same day); a spike on the three platforms' APIs comes first
@@ -304,14 +304,14 @@ Update [[projects_spec]] / [[clients_spec]] in the same commits as the code.
 ### S3. Get the first orchestrated feature ready (agile dashboard unless S2 changes it)
 - [x] Where cards live (2026-12-22): in Postgres, and Claude reaches them through MCP; the board replaces `tasks.md` ([[2026-12-22-tasks-on-board-via-mcp]]). Claude Code's trust, MCP and import questions answered ahead ([[projects_spec]], Chat)
 - [x] Answer the open questions in [[agile-dashboard_spec]] (2026-12-22): feature labels, only Mihail archives, six columns kept, All boards view, live updates, card fields, ordering, durations, comments; `tasks.md` stays as a record with links to it removed when the board goes live
-- [ ] Check the spec against what exists now (Projects module, Archive page, UI) and fix what has changed
-- [ ] Split into tracks like Projects: P0 contract alone (API in the spec, stub routes, client types), then parallel tracks that touch different folders, then integrate; write the tracks here with branch names
+- [x] Check the spec against what exists now (analyst, 2026-12-22)
+- [x] Split into tracks: contract, server, MCP, client — `planning/specs/agile-dashboard/` (2026-12-22)
 - [x] Start the orchestration notes: `docs/orchestration-log.md` (what was handed to whom, what came back, what went wrong, what had to be redone)
 
 ### S4. Build it (Claude orchestrates)
-- [ ] P0 contract, alone
-- [ ] Parallel tracks, each in its own worktree and branch, tests passing before merging into the integration branch
-- [ ] Integrate: all tests, build, live run, comparison against the spec (scope, criteria, out of scope), mismatches reported
+- [x] P0 contract, alone
+- [x] Parallel tracks, each
+- [x] Integrate: all tests, build, live run, comparison against the spec — see `docs/orchestration/run-2026-12-22.md`
 - [ ] Merge into `main`, update the devices, device check with Mihail
 
 ### S5. Make it the standard
