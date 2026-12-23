@@ -67,8 +67,13 @@ def create(data_dir: Path, folder: str, name: str, description: str) -> None:
     """Make projects/<folder>/ from the template, fill the placeholders, and commit it."""
     target = new_folder(data_dir, folder)
     shutil.copytree(template_dir(data_dir), target)
-    values = {"{{PROJECT_NAME}}": name, "{{DESCRIPTION}}": description, "{{DATE}}": date.today().isoformat()}
-    for path in target.rglob("*.md"):
+    values = {
+        "{{PROJECT_NAME}}": name,
+        "{{DESCRIPTION}}": description,
+        "{{DATE}}": date.today().isoformat(),
+        "{{FOLDER}}": folder,
+    }
+    for path in [*target.rglob("*.md"), *target.glob(".mcp.json")]:
         text = path.read_text()
         for key, value in values.items():
             text = text.replace(key, value)

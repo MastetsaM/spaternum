@@ -10,19 +10,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from psycopg import Connection
 from pydantic import BaseModel
 
-from spaternum import calendar, clients, notes, projects
+from spaternum import board, calendar, clients, notes, projects
 from spaternum.db import get_conn
 
 log = logging.getLogger("spaternum.archive")
 
-MODULES = {"notes": notes, "calendar": calendar, "projects": projects, "clients": clients}
+MODULES = {"notes": notes, "calendar": calendar, "projects": projects, "clients": clients, "board": board}
 
 router = APIRouter(prefix="/archive")
 
 
 class ArchivedItem(BaseModel):
     module: str
-    type: str  # folder, note, recording, event, series, project, client
+    type: str  # folder, note, recording, event, series, project, client, card
     id: UUID
     title: str
     archived_at: datetime
@@ -32,7 +32,7 @@ class ArchivedItem(BaseModel):
 
 @router.get("", response_model=list[ArchivedItem])
 def list_archived(type: str | None = None, conn: Connection = Depends(get_conn)):
-    """Everything archived, newest first. type: folder, note, recording, event, series, project or client."""
+    """Everything archived, newest first. type: folder, note, recording, event, series, project, client or card."""
     items = [
         {"module": name, **item}
         for name, module in MODULES.items()

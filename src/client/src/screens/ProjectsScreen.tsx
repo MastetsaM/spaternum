@@ -1,7 +1,7 @@
 // The Projects section: a grid of projects, New project and Import (projects_spec.md, Grid and Import).
 // Online only — it calls the server each time.
 
-import { FileArchive, FolderInput, Plus } from "lucide-react";
+import { FileArchive, FolderInput, Plus, SquareKanban } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { loadSettings } from "../api/settings";
@@ -77,6 +77,9 @@ export function ProjectsScreen() {
               <FolderInput size={16} /> Import folder
             </button>
           )}
+          <button onClick={() => navigate("/projects/boards")}>
+            <SquareKanban size={16} /> All boards
+          </button>
           <input
             ref={zipInput}
             type="file"

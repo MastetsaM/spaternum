@@ -4,8 +4,10 @@
 // End chat ends one. Side by side splits the files in two, as in code editors: each side has its own
 // tab row, and each tab can move to the other side (the rules are in projects/openFiles.ts). Every
 // chat tab stays mounted, so switching tabs doesn't detach it.
+// Board (agile-dashboard_spec.md) sits right after Files; the address says it is shown (?board=1), so All boards
+// and Back can link to it. Choosing a file, Files or a chat leaves it.
 
-import { ArrowLeft, ArrowRight, Columns2, ExternalLink, FileText, MessageSquare, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Columns2, ExternalLink, FileText, MessageSquare, Plus, SquareKanban, X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { loadSettings } from "../api/settings";
@@ -35,12 +37,16 @@ type FileTabs = {
   onShow: (path: string | null) => void; // null: the project's files
   onClose: (path: string) => void;
   noFilesTab?: boolean; // the Files tab sits elsewhere (split: in the top row)
+  afterFiles?: ReactNode; // right after the Files tab: the Board tab
   move?: { side: Side; can: (path: string) => boolean; onMove: (path: string) => void };
 };
 
 type Props = {
   project: Project;
   file: string | null; // the one shown on the focused side, from the address
+  board: boolean; // the Board tab is shown, from the address (?board=1)
+  onBoard: (on: boolean) => void; // sets the address: ?board=1, or back to the files
+  boardView: ReactNode;
   tabs: Tabs;
   onShow: (path: string | null) => void; // sets the address
   onChange: (tabs: Tabs) => void; // a tab closed or moved, a side clicked or split
@@ -49,7 +55,16 @@ type Props = {
 };
 
 /** Files, then one tab per open file; on the PC in the tab row with the chats (or a side's own row), on the phone on its own row. */
-export function FileTabButtons({ files, all, shown, active, onShow, onClose, noFilesTab, move }: FileTabs) {
+/** The Board tab's button, on the PC and the phone. */
+export function BoardTabButton({ on, onClick }: { on: boolean; onClick: () => void }) {
+  return (
+    <button className={on ? "on" : ""} onClick={onClick} title="Board" aria-label="Board">
+      <SquareKanban size={18} />
+    </button>
+  );
+}
+
+export function FileTabButtons({ files, all, shown, active, onShow, onClose, noFilesTab, afterFiles, move }: FileTabs) {
   const moveLabel = move?.side === "right" ? "Move to the left side" : "Move to the right side";
   return (
     <>
@@ -58,6 +73,7 @@ export function FileTabButtons({ files, all, shown, active, onShow, onClose, noF
           <FileText size={18} />
         </button>
       )}
+      {afterFiles}
       {files.map((p) => (
         <span key={p} className={`file-tab${active && shown === p ? " on" : ""}`}>
           <button onClick={() => onShow(p)} title={p}>
@@ -82,7 +98,7 @@ export function FileTabButtons({ files, all, shown, active, onShow, onClose, noF
   );
 }
 
-export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, readerFor }: Props) {
+export function ProjectTabs({ project, file, board, onBoard, boardView, tabs, onShow, onChange, explorer, readerFor }: Props) {
   const { key: visit } = useLocation(); // new on every click, also on the file already open
   const folder = project.folder;
   const [chats, setChats] = useState<string[]>([]);
@@ -99,7 +115,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
       (running) => {
         if (!current) return;
         setChats(byNumber(running));
-        if (running.length && !file) setTab(byNumber(running)[0]);
+        if (running.length && !file && !board) setTab(byNumber(running)[0]);
       },
       () => {},
     );
@@ -119,7 +135,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
           running.forEach((s) => pending.current.delete(s));
           const next = byNumber([...new Set([...running, ...pending.current])]);
           setChats((old) => (old.join("\n") === next.join("\n") ? old : next));
-          setTab((t) => (t !== "files" && !next.includes(t) ? (next[0] ?? "files") : t));
+          setTab((t) => (isChat(t) && !next.includes(t) ? (next[0] ?? "files") : t));
         },
         () => {},
       );
@@ -131,6 +147,18 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
     if (file) setTab("files");
   }, [file, visit]);
 
+  // The address decides the Board tab: ?board=1 shows it; Back to an address without it leaves it
+  useEffect(() => {
+    if (board) setTab("board");
+    else setTab((t) => (t === "board" ? "files" : t));
+  }, [board, visit]);
+
+  // Leaving the Board tab for a chat takes ?board=1 out of the address
+  const showChat = (session: string) => {
+    setTab(session);
+    if (board) onBoard(false);
+  };
+
   useEffect(() => {
     setConfirmEnd(false);
     setState("");
@@ -140,7 +168,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
     const session = nextChat(folder, chats);
     pending.current.add(session);
     setChats(byNumber([...chats, session]));
-    setTab(session);
+    showChat(session);
   }
 
   // A chat's attachment ended: see which chats still run, and leave a tab whose chat is gone
@@ -177,7 +205,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
     }
   }
 
-  const chat = tab === "files" ? null : tab;
+  const chat = isChat(tab) ? tab : null;
   const split = isSplit(tabs);
   const all = allFiles(tabs);
 
@@ -189,6 +217,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
       shown={tabs.shown[side]}
       active={tab === "files"}
       noFilesTab={noFilesTab}
+      afterFiles={noFilesTab ? undefined : boardButton}
       onShow={(p) => {
         setTab("files");
         onShow(p);
@@ -197,6 +226,8 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
       move={{ side, can: (p) => canMove(tabs, p), onMove: (p) => onChange(moveTab(tabs, p)) }}
     />
   );
+
+  const boardButton = <BoardTabButton on={tab === "board"} onClick={() => onBoard(true)} />;
 
   // A click on a side focuses it; clicks on its tabs set the address themselves
   const focusOn = (side: Side) => (e: MouseEvent) => {
@@ -210,7 +241,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
           <button
             className={tab === "files" && !tabs.shown.left ? "on" : ""}
             // from a chat, back to the two sides; on them, the project's files on the left
-            onClick={() => (tab === "files" ? onShow(null) : setTab("files"))}
+            onClick={() => (tab === "files" ? onShow(null) : board ? onBoard(false) : setTab("files"))}
             title="Files"
             aria-label="Files"
           >
@@ -219,11 +250,12 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
         ) : (
           sideTabs("left", false)
         )}
+        {split && boardButton}
         {chats.map((s) => (
           <button
             key={s}
             className={tab === s ? "on" : ""}
-            onClick={() => setTab(s)}
+            onClick={() => showChat(s)}
             title={chatLabel(folder, s)}
             aria-label={chatLabel(folder, s)}
           >
@@ -244,7 +276,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
                 <X size={18} />
               </button>
             </>
-          ) : (
+          ) : tab === "board" ? null : (
             <>
               <button onClick={showInFolder} title="Open the folder" aria-label="Open the folder">
                 <ExternalLink size={18} />
@@ -275,6 +307,7 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
       )}
       {!confirmEnd && state && <p className="chat-actions muted">{state}</p>}
 
+      {tab === "board" && boardView}
       {tab === "files" && !split && (file ? readerFor(file) : explorer)}
       {tab === "files" && split && (
         <div className="split-files">
@@ -302,4 +335,9 @@ export function ProjectTabs({ project, file, tabs, onShow, onChange, explorer, r
       ))}
     </div>
   );
+}
+
+/** A chat's tab, not Files or Board. */
+function isChat(tab: string): boolean {
+  return tab !== "files" && tab !== "board";
 }
