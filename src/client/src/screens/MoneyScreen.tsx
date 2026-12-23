@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Layout } from "../layout/Layout";
 import { BOOK_LABELS, BOOKS } from "../money/types";
+import { useOpenError } from "../money/store";
 import { addMonths, monthLabel, parseView, viewPath, type MoneyState, type View } from "../money/view";
 import { BudgetsView } from "./money/BudgetsView";
 import { CategoriesView } from "./money/CategoriesView";
@@ -25,6 +26,7 @@ export function MoneyScreen() {
   const params = useParams();
   const { search, key } = useLocation();
   const routerNavigate = useNavigate();
+  const openError = useOpenError(); // the local database failed to open: shown above the view
   const state = parseView(params, search, new Date());
   const navigate: MoneyNavigate = (next, replace = false) => routerNavigate(viewPath(next), { replace });
   // Book and month are selection changes: replace, so Back leaves Money instead of stepping through months
@@ -69,6 +71,11 @@ export function MoneyScreen() {
   const props = { book, month, navigate };
   return (
     <Layout title="Money" tools={tools}>
+      {openError && (
+        <p className="error" role="alert">
+          Money couldn't open its data on this device: {openError}. Reload the app to try again.
+        </p>
+      )}
       {state.view === "entries" && <EntriesView {...props} />}
       {state.view === "entry" && <EntryForm id={state.id ?? "new"} book={book} month={month} onDone={leaveForm} />}
       {state.view === "budgets" && <BudgetsView {...props} />}
