@@ -231,6 +231,7 @@ main h1 { font-size: 17px; margin: 0; flex: 1; min-width: 0; overflow: hidden; w
   .resize { display: none; }
   .phone-only { display: inline-flex; }
   .status.phone-only { display: inline-block; }
+  .tool-list .phone-only-block { display: block; }
 
   .tabs {
     grid-area: tabs;
@@ -265,6 +266,16 @@ main h1 { font-size: 17px; margin: 0; flex: 1; min-width: 0; overflow: hidden; w
 .settings { display: flex; flex-direction: column; gap: 14px; max-width: 420px; }
 .settings label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
 .settings .buttons { display: flex; gap: 8px; }
+.settings-section { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.settings-section h2 { font-size: 15px; margin: 0; }
+.settings-section p { margin: 0; }
+.settings .settings-switch { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+.settings .settings-switch input { width: auto; flex: none; margin: 0; }
+.settings .buttons { flex-wrap: wrap; }
+.settings-confirm { display: flex; flex-direction: column; gap: 8px; }
+.rail .settings-gear { margin-top: auto; }
+.rail .settings-gear + .status { margin-top: 8px; }
+.phone-only-block { display: none; }
 
 /* ---- Notes ---- */
 

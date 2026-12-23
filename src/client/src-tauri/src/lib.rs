@@ -20,6 +20,7 @@ pub fn run() {
             ai::ai_sync,
             projects::project_clone_state,
             projects::project_open_chat,
+            projects::claude_env,
             projects::project_show_folder,
             projects::project_remove_clone,
             projects::project_prune_clones,

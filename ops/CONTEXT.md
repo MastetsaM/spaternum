@@ -51,17 +51,12 @@ Check from the PC, **before the first Open chat**: `ssh git@raspberrypi.<tailnet
 - If the Pi's `/etc/ssh/sshd_config` has an `AllowUsers` line, add `git` to it and `sudo systemctl restart ssh`.
 - The app clones from the server address's host name, e.g. `git@raspberrypi.<tailnet>.ts.net:projects/<folder>`.
 
-## Claude's board access (not set up yet)
-A project's Claude chat reads and changes its board through the server's `/mcp`, with **Claude's own token** (`CLAUDE_TOKEN`, never the API token; the API token is refused on `/mcp` and Claude's on `/api`). Empty token → Claude access off (`403`). Spec: [[02-mcp_spec]]. Steps, once the feature is on `main`:
-1. **Make the token** (on the PC): `openssl rand -hex 32`.
-2. **Pi:** add `CLAUDE_TOKEN=<token>` to `~/spaternum/ops/.env`, then `./update.sh` (or `docker compose up -d api` to restart with the new `.env`). Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://raspberrypi.<tailnet>.ts.net/mcp` answers `401` (on, token missing), not `403` (off). The server's log says `Claude access (/mcp): on` at start.
-3. **Dev server on the PC** (testing before the Pi): the same line in `src/server/.env`.
-4. **PC environment** for Claude Code, so each project's `.mcp.json` can expand it in every chat the app starts in tmux. In `~/.bashrc` (with `export` in front) **and** `~/.config/environment.d/spaternum.conf` (the desktop session, so the Tauri app and its tmux get it):
-   ```
-   SPATERNUM_URL=https://raspberrypi.<tailnet>.ts.net
-   SPATERNUM_CLAUDE_TOKEN=<token>
-   ```
-   Log out and in, then `tmux kill-server` once no chat is open, so new chats see them.
+## Claude's board access
+A project's Claude chat reads and changes its board through the server's `/mcp`, with **Claude's own token** (never the API token; the API token is refused on `/mcp` and Claude's on `/api`). Spec: [[02-mcp_spec]]; the switch and token: [[settings_spec]]. Steps:
+1. **Turn it on in the app:** Settings → Claude access → "Let Claude chats use the boards". The server makes the token and keeps it in `DATA_DIR/claude-access.json` (mode 600); nothing goes in `ops/.env`. New token there replaces it (open chats lose access until restarted).
+2. **PC chats get it by themselves:** the PC app passes `SPATERNUM_URL` and `SPATERNUM_CLAUDE_TOKEN` to every chat it starts (tmux `-e`). Nothing in `~/.bashrc` or `environment.d`. Chats already running when access was turned on need a restart. A `claude` started by hand in a terminal doesn't have the token (Settings → Copy token, if ever needed).
+3. *(Optional, instead of 1)* `CLAUDE_TOKEN=<token>` in `~/spaternum/ops/.env` still works and wins: Settings then shows it as set on the server, without switch or New token.
+4. Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://raspberrypi.<tailnet>.ts.net/mcp` answers `401` (on, token missing), `403` while off.
 5. **Approve once** (no prompt per project): in `~/.claude/settings.json` add `"enabledMcpjsonServers": ["spaternum"]`.
 6. **Shared rules:** in `files/ai/shared.md` (data folder only, never in the repo) add under the rules "Tasks live on each project's board in Spaternum, reached with the `spaternum` MCP tools; don't write `planning/tasks/tasks.md`." Then push `ai/`.
 7. **Check:** the token and a project work, from the PC:
@@ -97,4 +92,4 @@ Restoring into an empty database was tested on the PC (2026-10-23); the full seq
 - The server is only reachable over Tailscale — ports are bound to `127.0.0.1`, other devices come in through `tailscale serve`.
 
 ## Related
-[[CLAUDE]] · [[TECH]] · [[risks]] · [[deploy_spec]] · [[02-mcp_spec]]
+[[CLAUDE]] · [[TECH]] · [[risks]] · [[deploy_spec]] · [[02-mcp_spec]] · [[settings_spec]]

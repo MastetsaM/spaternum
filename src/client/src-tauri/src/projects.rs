@@ -6,6 +6,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
 
 /// The terminal the chat opens in.
 const TERMINAL: &str = "alacritty"; // Mihail's terminal (2026-12-11)
@@ -124,7 +125,24 @@ pub(crate) fn session_ok(folder: &str, session: &str) -> bool {
 /// The command changes into the clone itself: tmux can start a new pane in its server's own folder
 /// instead of the one asked for (seen with a server started in a project folder since deleted,
 /// 2026-12-18), and Claude Code refuses to start in a folder that no longer exists.
+/// What every chat the app starts gets in its environment so `.mcp.json` reaches the board
+/// (settings_spec.md, Claude access): the server address and Claude's token. None = access off.
+static CLAUDE_ENV: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+/// The page tells us the server address and Claude's token at start and when they change; an empty
+/// token (access off) clears them. Only new chats get them: tmux sets `-e` when it creates a session.
+#[tauri::command]
+pub fn claude_env(server: String, token: String) {
+    let clean = |s: &str| !s.is_empty() && !s.chars().any(|c| c.is_control() || c.is_whitespace());
+    *CLAUDE_ENV.lock().unwrap() = (clean(&server) && clean(&token)).then_some((server, token));
+}
+
 pub(crate) fn tmux_attach(session: &str, dir: &Path, title: &str) -> Vec<String> {
+    let env = CLAUDE_ENV.lock().unwrap().clone();
+    tmux_attach_with(session, dir, title, env.as_ref())
+}
+
+fn tmux_attach_with(session: &str, dir: &Path, title: &str, env: Option<&(String, String)>) -> Vec<String> {
     let dir = dir.to_string_lossy();
     let quoted = format!("'{}'", dir.replace('\'', "'\\''"));
     // Remote Control on, named after the project (chats.ts, remoteTitle) so the Claude app's list
@@ -133,7 +151,13 @@ pub(crate) fn tmux_attach(session: &str, dir: &Path, title: &str) -> Vec<String>
     // made up ("spaternum-56"), seen 2026-12-22 with Claude Code 2.1.354; --name stayed after the first message.
     let title = shell_quote(&clean_title(title));
     let start = format!("cd {quoted} && exec claude --remote-control {title} --name {title}");
-    ["tmux", "new-session", "-A", "-s", session, "-c", &dir, &start].map(String::from).to_vec()
+    let mut cmd: Vec<String> = ["tmux", "new-session", "-A", "-s", session, "-c", &dir].map(String::from).to_vec();
+    if let Some((server, token)) = env {
+        cmd.extend(["-e".into(), format!("SPATERNUM_URL={server}")]);
+        cmd.extend(["-e".into(), format!("SPATERNUM_CLAUDE_TOKEN={token}")]);
+    }
+    cmd.push(start);
+    cmd
 }
 
 /// The title comes from the project's name, which anyone with the token can set: no control
@@ -379,6 +403,17 @@ mod chat_tests {
         assert_eq!(cmd[7], r"cd '/home/a b/it'\''s' && exec claude --remote-control 'Bob'\''s Site 2' --name 'Bob'\''s Site 2'");
         assert_eq!(clean_title("A\nB\x07"), "AB");
         assert_eq!(clean_title("  "), "Spaternum");
+    }
+
+    #[test]
+    fn a_chat_gets_claudes_token_only_when_access_is_on() {
+        let env = ("https://pi.ts.net".to_string(), "abc123".to_string());
+        let cmd = tmux_attach_with("spaternum-x", Path::new("/p"), "X", Some(&env));
+        assert_eq!(&cmd[7..11], ["-e", "SPATERNUM_URL=https://pi.ts.net", "-e", "SPATERNUM_CLAUDE_TOKEN=abc123"]);
+        assert!(cmd[11].starts_with("cd '/p' && exec claude"));
+        assert_eq!(cmd[2], "-A"); // chat_start swaps index 2 for -d
+        let off = tmux_attach_with("spaternum-x", Path::new("/p"), "X", None);
+        assert!(!off.iter().any(|a| a.contains("SPATERNUM")));
     }
 
     #[test]

@@ -13,6 +13,7 @@ import {
   House,
   Menu,
   PanelRight,
+  Settings as SettingsIcon,
   Star,
   Wallet,
   Wrench,
@@ -24,6 +25,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import { syncWarnings, useStatus } from "../sync/status";
 import { useFavorites } from "./favorites";
 import { startChatReports } from "../projects/remote";
+import { startClaudeEnv } from "../settings/claude";
 import { runUpdate, updateLabel, useUpdate } from "./update";
 import { clampWidth, DEFAULTS, loadWidths, saveWidths, type Panel, type Widths } from "./widths";
 
@@ -69,6 +71,7 @@ export function Layout({ title, tools, showTools, actions, back, children }: Pro
   const warnings = online ? syncWarnings(failing) : []; // offline: the status dot says it
   const update = useUpdate(); // PC only
   useEffect(startChatReports, []); // PC only
+  useEffect(startClaudeEnv, []); // PC only: what new chats get to reach the board (settings_spec.md)
   const close = () => setDrawerOpen(false);
   useEffect(() => {
     if (showTools) setToolsOpen(true);
@@ -89,6 +92,12 @@ export function Layout({ title, tools, showTools, actions, back, children }: Pro
   // Tools: ★ Favorites, then the favorite tools in Mihail's order; anything inside a tool goes in the tool panel
   const sideContent = inTools && (
     <ul className="tool-list">
+      {/* Phone: Settings first in the ☰ drawer; the PC has the rail gear (settings_spec.md) */}
+      <li className="phone-only-block">
+        <NavLink to="/settings" onClick={close} title="Settings">
+          <SettingsIcon size={18} /> <span>Settings</span>
+        </NavLink>
+      </li>
       {[FAVORITES_LINK, ...favorites.map((key) => TOOLS.find((t) => t.key === key)!)].map(
         ({ to, label, icon: Icon }) => (
           <li key={to}>
@@ -108,6 +117,10 @@ export function Layout({ title, tools, showTools, actions, back, children }: Pro
     >
       <nav className="rail">
         {sections}
+        <NavLink to="/settings" title="Settings" className="settings-gear">
+          <SettingsIcon size={22} />
+          <span>Settings</span>
+        </NavLink>
         <span className={`status ${online ? "online" : ""}`} title={online ? "Online" : "Offline"} />
       </nav>
 
