@@ -1,7 +1,7 @@
 // Moving cards by dragging (03-client_spec.md, Moving cards): the rules that need no screen. A mouse drags after
 // 5 px; a finger has to hold still for 500 ms first (a plain swipe scrolls the board); the column under the pointer;
 // how fast the board scrolls by itself near an edge; the optimistic move and its undo.
-// The pointer handlers that use these live in screens/board/BoardView.tsx.
+// The pointer handlers that use these live in screens/board/useCardDrag.ts.
 
 import type { Card, Column } from "./board";
 

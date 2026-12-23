@@ -82,6 +82,7 @@ export function BoardView({ project }: { project: Project | null }) {
       setFeatures(feats);
       if (projs) setProjects([...projs].sort((a, b) => a.name.localeCompare(b.name)));
       setLoadError("");
+      setProjectGone(false); // the project came back (restored)
       setToday(localToday());
       setTick((t) => t + 1);
       setFilter((f) => cleanFilter(f, projs ? projs.map((p) => p.id) : null, projectId || f.project ? feats : null));
@@ -96,7 +97,10 @@ export function BoardView({ project }: { project: Project | null }) {
   async function allFeatures(list: Card[]): Promise<Feature[]> {
     const ids = new Set(list.map((c) => c.project_id));
     if (filterRef.current.project) ids.add(filterRef.current.project);
-    const lists = await Promise.all([...ids].map((id) => listFeatures(settings, id).catch(() => [] as Feature[])));
+    // A project archived since the cards were read has no features to show; any other failure fails the read
+    const lists = await Promise.all(
+      [...ids].map((id) => listFeatures(settings, id).catch((e) => (failure(e) === "gone" ? ([] as Feature[]) : Promise.reject(e)))),
+    );
     return lists.flat();
   }
 
