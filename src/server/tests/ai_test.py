@@ -79,6 +79,17 @@ def test_good_names(name):
     assert library.check_name(name) == name.strip()
 
 
+def test_good_names_trimmed_as_the_page_trims():
+    assert library.check_name("\ufeff a\u3000\t") == "a"
+
+
+@pytest.mark.parametrize("name", ["\x1ca", "a\x1f", "\x85a", "\x1e\x1d"])
+def test_control_characters_python_would_strip_are_refused(name):
+    """R5: str.strip() would remove these and accept the name; the page's trim() keeps them and refuses it."""
+    with pytest.raises(library.BadName):
+        library.check_name(name)
+
+
 @pytest.mark.parametrize(
     "name",
     ["", "   ", "A", "a_b", "-a", "a-", "x" * 65, "../x", "a/b", "a\\b", ".hidden", "a.md", "a\0", "\0", "a\nb",

@@ -41,9 +41,14 @@ class CommitFailed(Exception):
     """git refused the new file; it was removed again. str() is git's message."""
 
 
+# What JavaScript's String.trim() removes, so the server trims exactly as the page's validName does. Python's
+# str.strip() also removes \x1c-\x1f and \x85 (control characters), which the page refuses: those are refused here too.
+JS_WHITESPACE = "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+
+
 def check_name(name: str) -> str:
-    """The name, trimmed, if it follows the rule. Raises BadName."""
-    name = name.strip()
+    """The name, trimmed as the page trims it, if it follows the rule. Raises BadName."""
+    name = name.strip(JS_WHITESPACE)
     if not _NAME.fullmatch(name):
         raise BadName(NAME_RULE)
     return name
