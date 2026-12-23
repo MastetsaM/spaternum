@@ -1,12 +1,9 @@
 // A project's Board tab (agile-dashboard_spec.md): the project's kanban board, beside Files and the chats.
-// PLACEHOLDER from the contract (00-contract_spec.md); 03-client_spec.md fills it with screens/board/.
+// The board itself is screens/board/BoardView.tsx (03-client_spec.md), shared with All boards.
 
 import type { Project } from "../projects/projects";
+import { BoardView } from "./board/BoardView";
 
 export function BoardTab({ project }: { project: Project }) {
-  return (
-    <p className="muted" data-project={project.id}>
-      The board is coming.
-    </p>
-  );
+  return <BoardView project={project} />;
 }

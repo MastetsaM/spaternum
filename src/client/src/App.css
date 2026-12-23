@@ -553,3 +553,77 @@ audio.reader-media { width: 100%; }
 .split-side.focused .file-tab.on { border-color: var(--accent); } /* the side the address and the tree follow */
 .split-files { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .split-files > div { min-width: 0; }
+
+/* ---- Board (agile-dashboard_spec.md) ---- */
+
+.board { display: flex; gap: 12px; align-items: flex-start; }
+.board-main { flex: 1; min-width: 0; }
+.board-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.board-tools button { display: inline-flex; align-items: center; gap: 4px; }
+.board-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.board-buttons { display: flex; gap: 6px; }
+.new-card, .feature-form { display: flex; flex-direction: column; gap: 6px; max-width: 480px; margin-bottom: 12px; }
+.new-card p, .feature-form p { margin: 0; }
+.board-features { max-width: 480px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+.board-features ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.board-features li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.board-panel-head, .feature-row, .card-section-head, .card-comment-head { display: flex; align-items: center; gap: 4px; }
+.board-panel-head .panel-label, .card-section-head .panel-label { margin: 0; flex: 1; }
+.feature-name { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.spec-link { display: block; font-size: 13px; overflow-wrap: anywhere; margin-top: 2px; }
+.spec-link.missing { color: var(--muted); opacity: 0.7; cursor: default; }
+
+/* Columns: side by side, scrolling sideways; on the PC each scrolls its own cards */
+.board-columns { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
+.board-column { flex: 0 0 240px; display: flex; flex-direction: column; min-width: 0; padding: 8px; background: var(--panel); border: 1px solid transparent; border-radius: 6px; }
+.board-column.drop { border-color: var(--accent); }
+.board-column-head { font-size: 13px; font-weight: 600; margin: 0 0 8px; display: flex; gap: 6px; }
+.board-column ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-height: 48px; max-height: calc(100vh - 260px); overflow-y: auto; }
+
+/* A card: a flat tile like the project grid's (no shadow); blocked = a red left edge */
+.card-tile { padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.card-tile:hover, .card-tile.on { border-color: var(--accent); }
+.card-tile.on { color: inherit; } /* .on would turn the whole tile accent; the border is enough */
+.card-tile.blocked { border-left: 3px solid var(--error); }
+.card-tile.dragging { opacity: 0.4; }
+.card-title { font-weight: 600; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.card-meta .error { color: var(--error); }
+.card-meta .tag { padding: 0 6px; }
+.card-project { color: var(--text); }
+.card-comments, .card-blocked { display: inline-flex; align-items: center; gap: 3px; }
+.card-blocked { margin-top: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.card-ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, calc(-100% - 8px)); max-width: 240px; padding: 6px 10px; background: var(--bg); border: 1px solid var(--accent); border-radius: 6px; opacity: 0.9; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The card detail: beside the columns on the PC */
+.card-detail { flex: 0 0 380px; min-width: 0; max-height: calc(100vh - 150px); overflow-y: auto; position: sticky; top: 0; padding-left: 12px; border-left: 1px solid var(--line); }
+.card-detail p { margin: 6px 0; }
+.card-detail-head { display: flex; align-items: flex-start; gap: 4px; }
+.card-detail-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.card-detail-title-edit { flex: 1; display: flex; align-items: center; gap: 4px; }
+.card-detail-close { margin-left: auto; }
+.card-detail-project { display: inline-block; margin-top: 4px; font-size: 13px; }
+.board-field { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.board-field input, .board-field select { color: var(--text); font-size: 15px; }
+.board-check { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--text); }
+.board-check input { width: auto; }
+.board-inline { display: flex; align-items: center; gap: 4px; }
+.card-description, .card-comments-list { margin-top: 16px; }
+.card-description-edit { font: 13px/1.45 ui-monospace, monospace; resize: vertical; }
+.card-comments-list ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.card-comments-list li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.card-comment-head { font-size: 13px; }
+.card-comment-head .muted { flex: 1; }
+.card-comments-list > textarea { margin-bottom: 6px; resize: vertical; }
+.card-archive { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+@media (max-width: 700px) {
+  /* Each column about 85% of the screen, snapping; the page scrolls a long column */
+  .board-columns { scroll-snap-type: x mandatory; }
+  .is-dragging .board-columns { scroll-snap-type: none; } /* the edge scroll would fight the snap */
+  .board-column { flex-basis: 85%; scroll-snap-align: start; }
+  .board-column ul { max-height: none; overflow: visible; }
+  /* The card detail takes the whole main area */
+  .board.with-detail .board-main { display: none; }
+  .card-detail { flex: 1; max-height: none; overflow: visible; position: static; padding-left: 0; border-left: none; }
+}
