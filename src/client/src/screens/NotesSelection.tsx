@@ -33,17 +33,22 @@ export type NotesSelectionProps = {
   set: (keys: string[]) => void;
   /** End selecting. */
   end: () => void;
+  /**
+   * Show a line on the page (not in the bar); it stays after selecting ends. "" clears it. Used for
+   * failures that arrive after the bar is gone (Back, Esc or ✕ while the writes ran).
+   */
+  notice: (text: string) => void;
 };
 
 type Busy = "archive" | "move" | null;
 const NO_TARGET = "\u0000none"; // the "Move to…" option; never a folder id
 
-export function NotesSelectionActions({ selected, notes, folders, set, end }: NotesSelectionProps) {
+export function NotesSelectionActions({ selected, notes, folders, set, end, notice }: NotesSelectionProps) {
   const [busy, setBusy] = useState<Busy>(null);
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState("");
   // The bar unmounts when selecting ends (Back, ✕, Esc) while writes may still run: then they
-  // finish quietly and touch neither the selection nor history.
+  // finish without touching the selection or history, and failures go to the page's notice.
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -52,8 +57,24 @@ export function NotesSelectionActions({ selected, notes, folders, set, end }: No
     };
   }, []);
 
+  // Esc while the archive question is open closes only the question (useSelection skips an Esc whose
+  // default is prevented). On document, so it runs before useSelection's listener on window.
+  useEffect(() => {
+    if (!confirming) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      setConfirming(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [confirming]);
+
   const finish = (failed: string[], error: unknown, verb: "archived" | "moved") => {
-    if (!mounted.current) return;
+    if (!mounted.current) {
+      if (failed.length) notice(failureMessage(failed.length, verb, error));
+      return;
+    }
     setBusy(null);
     if (failed.length === 0) {
       end();
@@ -70,6 +91,7 @@ export function NotesSelectionActions({ selected, notes, folders, set, end }: No
   const archive = async () => {
     setConfirming(false);
     setMessage("");
+    notice("");
     // Items inside a selected folder go along with it: only the outermost are written
     const plan = outermost(selected, folders, notes);
     if (plan.length === 0) {
@@ -113,6 +135,7 @@ export function NotesSelectionActions({ selected, notes, folders, set, end }: No
       return;
     }
     setMessage("");
+    notice("");
     const plan = movePlan(selected, targetId, folders, notes);
     const keys = [...plan.folderIds.map(folderKey), ...plan.noteIds.map(noteKey)];
     if (keys.length === 0) {

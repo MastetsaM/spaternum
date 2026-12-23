@@ -108,6 +108,7 @@ function ListView() {
   const subFolders = searching ? [] : childFolders(folders, current?.id ?? null);
 
   // Screen order for selecting: Pinned, then the sub-folders, then the notes
+  const [notice, setNotice] = useState(""); // from the selection bar; stays after selecting ends
   const selection = useSelection([
     ...pinned.map((n) => noteKey(n.id)),
     ...subFolders.map((f) => folderKey(f.id)),
@@ -156,8 +157,15 @@ function ListView() {
             folders={folders}
             set={selection.set}
             end={selection.end}
+            notice={setNotice}
           />
         </SelectBar>
+      )}
+      {/* Failures of writes that finished after the bar was gone (Back, Esc or ✕ while they ran) */}
+      {notice && (
+        <p className="error" role="alert">
+          {notice}
+        </p>
       )}
 
       {/* Record stays while selecting, so a running recording can still be stopped */}
