@@ -127,6 +127,9 @@ describe("archiveQuestion", () => {
       "Archive 3 items? Folders take what's inside them along. Restore them from the Archive page.",
     );
   });
+  it("says 1 item, not 1 items, if the selection shrank to one note while the question was open", () => {
+    expect(archiveQuestionText({ kind: "several", count: 1 })).toBe("Archive 1 item? Restore it from the Archive page.");
+  });
 });
 
 describe("failureMessage", () => {

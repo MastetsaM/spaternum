@@ -169,6 +169,8 @@ export function archiveQuestion(keys: readonly string[], folders: Folder[], note
 export function archiveQuestionText(q: ArchiveQuestion): string {
   if (q.kind === "folder")
     return `Archive “${q.name}” with ${q.subFolders} sub-folders and ${q.notes} notes? Restore it from the Archive page.`;
+  // One item only when the selection shrank to a note while the question was open
+  if (q.kind === "several" && q.count === 1) return "Archive 1 item? Restore it from the Archive page.";
   if (q.kind === "several")
     return `Archive ${q.count} items? Folders take what's inside them along. Restore them from the Archive page.`;
   return "";
