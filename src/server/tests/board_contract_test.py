@@ -426,11 +426,13 @@ def test_claude_token_equal_to_api_token_logs_a_warning(monkeypatch, capsys):
 # ---- /mcp ---------------------------------------------------------------------------------------------------
 
 
-def test_mcp_answers_the_placeholder_without_a_redirect(client):
+def test_mcp_answers_without_a_redirect(client):
+    """The placeholder's answer is gone (02-mcp_spec built board/mcp.py): with no CLAUDE_TOKEN, both addresses
+    answer the switch-off, not a redirect. The rest of /mcp is in board_mcp_test.py."""
     for path in ("/mcp", "/mcp/"):
         response = client.post(path, headers={"Authorization": ""}, json={}, follow_redirects=False)
-        assert (response.status_code, response.json()) == (404, {"detail": "Claude access isn't built yet"}), path
-        assert client.get(path, follow_redirects=False).status_code == 404
+        assert (response.status_code, response.json()) == (403, {"detail": "Claude access is off"}), path
+        assert client.get(path, follow_redirects=False).status_code == 403
 
 
 def test_server_starts_without_mcp_when_the_package_is_broken(monkeypatch, capsys):
