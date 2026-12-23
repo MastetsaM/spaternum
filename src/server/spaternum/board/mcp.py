@@ -27,7 +27,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult
-from psycopg import OperationalError
+from psycopg import DataError, OperationalError
 from psycopg_pool import PoolTimeout
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
@@ -98,7 +98,10 @@ def app(state):
 
 
 def _project_of(state, folder: str) -> UUID | None:
-    """The id of the active project with exactly this folder, or None."""
+    """The id of the active project with exactly this folder, or None. A NUL can't be in a folder name (nor be
+    sent to Postgres): such a header is an unknown folder (404), not a database error."""
+    if "\x00" in folder:
+        return None
     with state.pool.connection(timeout=db.TIMEOUT) as conn:
         return projects.ids_by_folder(conn, [folder]).get(folder)
 
@@ -260,6 +263,9 @@ def _server(state) -> MCPServer:
             raise ToolError(str(e))
         except data.Taken as e:
             raise ToolError(str(e))
+        except DataError as e:  # a value Postgres refused that data.py's checks didn't catch: still say why
+            log.warning("mcp: the database refused a value: %s", e)
+            raise ToolError(f"the database refused a value: {e}")
         except (PoolTimeout, OperationalError) as e:
             log.warning("mcp: database unavailable: %s", e)
             raise ToolError(DB_DOWN)
@@ -322,7 +328,7 @@ def _server(state) -> MCPServer:
     @server.tool(description="Mark a card blocked (with an optional reason) or unblocked. It stays in its column.")
     def set_blocked(ctx: Context, card_id: str, blocked: bool, reason: str | None = None) -> str:
         id = _id(card_id, NO_CARD)
-        fields = {"blocked": blocked, "blocked_reason": (reason or "").strip() if blocked else ""}
+        fields = {"blocked": blocked, "blocked_reason": (reason or "").strip()}  # a reason with false: refused, as REST
         return change(ctx, id, fields)
 
     @server.tool(description="Set a card's due date (YYYY-MM-DD), or clear it with null.")

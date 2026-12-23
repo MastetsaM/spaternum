@@ -4,6 +4,7 @@ it is fixed. Specs: planning/specs/agile-dashboard_spec.md, planning/specs/agile
 board_mcp_test.py, so they aren't repeated here."""
 
 import dataclasses
+import json
 import os
 import threading
 import time
@@ -41,7 +42,7 @@ def new_card(c, pid, **fields):
     return response.json()
 
 
-def tool(c, name, folder="spaternum", **arguments):
+def tool(c, name, /, folder="spaternum", **arguments):
     response = post(c, {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}},
                     folder=folder)  # fmt: skip
     assert response.status_code == 200, response.text
@@ -172,3 +173,36 @@ def test_two_moves_at_once_keep_the_history_chain(c):
     moves = sql("SELECT from_column, to_column FROM board_moves WHERE card_id = %s ORDER BY id", (cid,))
     for before, after in zip(moves, moves[1:]):
         assert after["from_column"] == before["to_column"] != after["to_column"], moves
+
+
+# ---- Added with the fixes (spec review, 2026-12-23) ---------------------------------------------------------
+
+
+def test_feature_change_refuses_spec_path_outside_the_project(c):
+    pid = str(project()["id"])
+    fid = c.post(f"/api/board/projects/{pid}/features", json={"name": "Notes"}, headers=API).json()["id"]
+    response = c.patch(f"/api/board/features/{fid}", json={"spec_path": "..\\..\\x.md"}, headers=API)
+    assert response.status_code == 422, response.text
+    ok = c.patch(f"/api/board/features/{fid}", json={"spec_path": "planning/specs/notes_spec.md"}, headers=API)
+    assert ok.status_code == 200, ok.text
+
+
+def test_card_of_an_archived_project_is_not_restored(c):
+    """01-server: archived projects' cards stay hidden; restoring one of them gives 404 and changes nothing."""
+    from spaternum.projects import data as projects_data
+
+    pid = project()["id"]
+    cid = new_card(c, pid)["id"]
+    assert c.post(f"/api/board/cards/{cid}/archive", headers=API).status_code == 200
+    with psycopg.connect(TEST_URL, autocommit=True) as conn:
+        assert projects_data.archive(conn, pid)
+    assert c.post(f"/api/archive/board/{cid}/restore", headers=API).status_code == 404
+    assert sql("SELECT archived_at FROM board_cards WHERE id = %s", (cid,))[0]["archived_at"] is not None
+
+
+def test_mcp_unblock_with_a_reason_is_refused_as_in_rest(c):
+    project()
+    card = tool(c, "create_card", title="Ship")
+    cid = json.loads(card["content"][0]["text"])["id"]
+    result = tool(c, "set_blocked", card_id=cid, blocked=False, reason="waiting")
+    assert result["isError"] and "reason" in result["content"][0]["text"], result
