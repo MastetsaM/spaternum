@@ -16,6 +16,7 @@ import re
 import threading
 import urllib.request
 import xml.etree.ElementTree as ET
+from xml.parsers import expat
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -38,7 +39,10 @@ FULL_EVERY = timedelta(hours=24)  # the full file at most once a day (a currency
 FULL_AFTER_DAYS = 85  # an entry this old and older than the cache needs the full file
 TIMEOUT = 15  # seconds, per request
 MAX_BYTES = 32 * 1024 * 1024  # the full file is about 6 MB; more is refused
-MIN_RATE = Decimal("0.0001")  # smaller would overflow eur_cents (bigint); the SQL lookup ignores such rows too
+# 10 billion (tables.MAX_CENTS) / 0.001 = 10^15 cents, under JavaScript's 2^53 (Number.MAX_SAFE_INTEGER), so
+# eur_cents stays exact on the devices; the SQL lookup ignores smaller rates too (migrations/003_min_rate.sql).
+# The ECB's smallest rate is far above it (about 0.3).
+MIN_RATE = Decimal("0.001")
 MAX_RATE = Decimal("1000000000")
 
 CURRENCY = re.compile(r"^[A-Z]{3}$")
@@ -97,6 +101,28 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+class _Doctype(Exception):
+    pass
+
+
+def _refuse_doctype(xml: bytes) -> None:
+    """Expat reads the file in whatever encoding it declares (UTF-16 too) and stops at a DOCTYPE, before any
+    entity is declared or expanded; the byte check above only sees ASCII."""
+
+    def stop(*_args):
+        raise _Doctype
+
+    scan = expat.ParserCreate()
+    scan.StartDoctypeDeclHandler = stop
+    scan.EntityDeclHandler = stop
+    try:
+        scan.Parse(xml, True)
+    except _Doctype:
+        raise ValueError("ECB file has a DOCTYPE") from None
+    except expat.ExpatError as exc:
+        raise ValueError(f"ECB file is not XML: {exc}") from None
+
+
 def parse(xml: bytes) -> dict[date, dict[str, Decimal]]:
     """The ECB file's days and rates (1 EUR = rate units), each rate as its exact decimal text.
 
@@ -105,6 +131,7 @@ def parse(xml: bytes) -> dict[date, dict[str, Decimal]]:
     """
     if b"<!DOCTYPE" in xml or b"<!ENTITY" in xml:
         raise ValueError("ECB file has a DOCTYPE")
+    _refuse_doctype(xml)
     try:
         root = ET.fromstring(xml)
     except ET.ParseError as exc:
@@ -149,13 +176,23 @@ def parse(xml: bytes) -> dict[date, dict[str, Decimal]]:
     return days
 
 
+class HttpsOnlyRedirects(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only to another https:// address: the request is never sent over plain http."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith("https://"):
+            raise ValueError("ECB redirected away from https")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def http_get(url: str) -> bytes:
     """GET over HTTPS only, 15 s timeout, no personal data in the request, at most MAX_BYTES read."""
     if not url.startswith("https://"):
         raise ValueError("ECB_RATES_BASE must be an https:// address")
     request = urllib.request.Request(url, headers={"User-Agent": "spaternum"})
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:  # noqa: S310 (scheme checked above)
-        if not response.geturl().startswith("https://"):  # a redirect to plain http
+    opener = urllib.request.build_opener(HttpsOnlyRedirects)
+    with opener.open(request, timeout=TIMEOUT) as response:  # scheme checked above, redirects by the handler
+        if not response.geturl().startswith("https://"):  # belt and braces
             raise ValueError("ECB redirected away from https")
         body = response.read(MAX_BYTES + 1)
     if len(body) > MAX_BYTES:

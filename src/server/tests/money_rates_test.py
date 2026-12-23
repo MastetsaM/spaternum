@@ -195,6 +195,23 @@ def test_http_get_refuses_plain_http_and_other_schemes():
             rates.http_get(url)
 
 
+
+def test_redirect_to_plain_http_is_refused_before_it_is_followed():
+    import urllib.request
+
+    handler = rates.HttpsOnlyRedirects()
+    req = urllib.request.Request("https://www.ecb.europa.eu/x.xml")
+    with pytest.raises(ValueError):
+        handler.redirect_request(req, None, 302, "Found", {}, "http://www.ecb.europa.eu/x.xml")
+    assert handler.redirect_request(req, None, 302, "Found", {}, "https://other.example/x.xml") is not None
+
+
+def test_rates_below_min_rate_are_skipped_and_ignored_by_the_lookup():
+    with pytest.raises(ValueError):
+        rates.parse(b'<x><Cube time="2026-12-22"><Cube currency="USD" rate="0.0009"/></Cube></x>')
+    add_rate("2026-12-22", "USD", "0.0009")
+    assert value(insert(occurred_on="2026-12-22", amount_cents=100)) == (None, None, None)
+
 # ---- Pure rules: when to fetch -----------------------------------------------------------------------------------------
 
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
@@ -290,7 +307,7 @@ def test_a_rate_too_small_to_use_is_ignored():
         (161, "161.0", 1),
         (80, "161.42", 0),  # 0.4956
         (81, "161.42", 1),  # 0.5018
-        (1_000_000_000_000, "0.0001", 10_000_000_000_000_000),
+        (1_000_000_000_000, "0.001", 1_000_000_000_000_000),  # the largest: under 2^53
         (1_000_000_000_000, "1000000000", 1000),
         (12345, "0.82960", 14881),
     ],

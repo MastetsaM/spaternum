@@ -100,7 +100,8 @@ CSV import, invoices, subscriptions, yearly summary/export, investments ([[money
   - The trigger keeps a euro value that server code writes itself (SQL by hand, a later manual rate); a push never writes those columns, so it can't use this. Needed to keep the contract test that sets `eur_rate` by hand green.
   - The thread waits one `INTERVAL` before its first round (no fill racing an app's first requests).
   - The full file at most once a day (an `XYZ` entry older than the cache would otherwise fetch it hourly).
-  - `parse` refuses a DOCTYPE, rates outside 0.0001–1e9, and rate text other than plain digits; the SQL lookup also ignores rates below 0.0001 (no division by zero, no bigint overflow).
+  - `parse` refuses a DOCTYPE in any encoding the file declares (expat scan first, so a UTF-16 file can't slip one past the byte check), rates outside 0.001–1e9, and rate text other than plain digits; the SQL lookup also ignores rates below 0.001 (`003_min_rate.sql`): 10 billion in cents / 0.001 = 10^15, so `eur_cents` never passes JavaScript's 2^53 (fix round 2026-12-23; it was 0.0001, which allowed 10^16).
+  - `http_get` follows a redirect only to another `https://` address (`HttpsOnlyRedirects`), so nothing is ever requested over plain http.
   - `fetch(get, base, full=False, conn=None)`: optional `conn`; None connects to `DATABASE_URL`.
   - A category that arrives new with `_deleted` (no server row to send back) is kept as `hidden`.
   - Archive title without a category: `No category`.
