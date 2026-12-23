@@ -10,11 +10,11 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from psycopg import Connection, sql
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from spaternum.db import get_conn
+from spaternum.db import Conn
 
 log = logging.getLogger("spaternum.sync")
 
@@ -156,14 +156,14 @@ def router(table: SyncTable) -> APIRouter:
 
     @r.get(f"/{table.name}/pull", responses={200: {"model": pulled}})
     def pull_route(
+        conn: Conn,
         seq: int = 0,
         limit: int = Query(100, ge=1, le=1000),
-        conn: Connection = Depends(get_conn),
     ):
         return pull(conn, table, seq, limit)
 
     @r.post(f"/{table.name}/push", responses={200: {"model": list[model]}})
-    def push_route(docs: list[model], conn: Connection = Depends(get_conn)):  # type: ignore[valid-type]
+    def push_route(docs: list[model], conn: Conn):  # type: ignore[valid-type]
         return push(conn, table, docs)
 
     return r

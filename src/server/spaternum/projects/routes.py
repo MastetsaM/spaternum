@@ -7,14 +7,14 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
-from psycopg import Connection, OperationalError
+from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 from starlette.concurrency import run_in_threadpool
 
 from spaternum import clients, live
-from spaternum.db import get_conn
+from spaternum.db import Conn
 from spaternum.projects import data, files
 from spaternum.projects.models import (
     Archived,
@@ -43,12 +43,12 @@ def found(project: dict | None) -> dict:
 
 
 @router.get("", response_model=list[Project])
-def list_projects(conn: Connection = Depends(get_conn)):
+def list_projects(conn: Conn):
     return data.list_projects(conn)
 
 
 @router.post("", response_model=Project, status_code=201)
-def create(new: NewProject, request: Request, conn: Connection = Depends(get_conn)):
+def create(new: NewProject, request: Request, conn: Conn):
     try:
         project = data.create(conn, new.name, new.description)
     except data.FolderTaken as e:
@@ -150,7 +150,7 @@ def report_chats(reports: ChatReports, request: Request):
 
 
 @router.post("/{id}/chats/new", response_model=Archived)
-def ask_new_chat(id: UUID, conn: Connection = Depends(get_conn)):
+def ask_new_chat(id: UUID, conn: Conn):
     """The phone asks the PC for a new chat in this project; it shows up in the chats once the PC has started it."""
     project = found(data.get(conn, id))
     chat_reports["start"][project["folder"]] = project["name"]
@@ -163,7 +163,7 @@ def chat_order(session: str) -> int:
 
 
 @router.get("/{id}/chats", response_model=ChatLinks)
-def chats(id: UUID, conn: Connection = Depends(get_conn)):
+def chats(id: UUID, conn: Conn):
     """This project's chats running on the PC, for the phone to open in the Claude app."""
     folder = found(data.get(conn, id))["folder"]
     mine = sorted((c for c in chat_reports["chats"] if c.folder == folder), key=lambda c: chat_order(c.session))
@@ -171,12 +171,12 @@ def chats(id: UUID, conn: Connection = Depends(get_conn)):
 
 
 @router.get("/{id}", response_model=Project)
-def get(id: UUID, conn: Connection = Depends(get_conn)):
+def get(id: UUID, conn: Conn):
     return found(data.get(conn, id))
 
 
 @router.patch("/{id}", response_model=Project)
-def change(id: UUID, fields: ProjectChange, conn: Connection = Depends(get_conn)):
+def change(id: UUID, fields: ProjectChange, conn: Conn):
     changes = fields.model_dump(exclude_unset=True)
     if changes.get("client_id") is not None and clients.get(conn, changes["client_id"]) is None:
         raise HTTPException(422, "no such client")
@@ -184,7 +184,7 @@ def change(id: UUID, fields: ProjectChange, conn: Connection = Depends(get_conn)
 
 
 @router.post("/{id}/archive", response_model=Archived)
-def archive(id: UUID, conn: Connection = Depends(get_conn)):
+def archive(id: UUID, conn: Conn):
     if not data.archive(conn, id):
         raise HTTPException(404, "no such project, or already archived")
     log.info("archived project %s", id)
@@ -192,7 +192,7 @@ def archive(id: UUID, conn: Connection = Depends(get_conn)):
 
 
 @router.get("/{id}/tree", response_model=list[TreeEntry])
-def tree(id: UUID, request: Request, conn: Connection = Depends(get_conn)):
+def tree(id: UUID, request: Request, conn: Conn):
     project = found(data.get(conn, id))
     return files.tree(request.app.state.settings.data_dir, project["folder"])
 
@@ -202,7 +202,7 @@ def tree(id: UUID, request: Request, conn: Connection = Depends(get_conn)):
     response_class=FileResponse,
     responses={200: {"content": {t: {"schema": {"type": "string", "format": "binary"}} for t in [*MEDIA_TYPES.values(), "application/octet-stream"]}}},
 )
-def read_file(id: UUID, path: str, request: Request, conn: Connection = Depends(get_conn)):
+def read_file(id: UUID, path: str, request: Request, conn: Conn):
     project = found(data.get(conn, id))
     try:
         file = files.read(request.app.state.settings.data_dir, project["folder"], path)
