@@ -266,6 +266,8 @@ describe("the form", () => {
     expect(validateEntry({ ...base(), occurred_on: "2026-02-30" }, CATS)).toEqual({ occurred_on: "Pick a real date" });
     expect(validateEntry({ ...base(), occurred_on: "" }, CATS).occurred_on).toBeDefined();
     expect(validateEntry({ ...base(), note: "x".repeat(2001) }, CATS)).toEqual({ note: "At most 2000 characters" });
+    expect(validateEntry({ ...base(), note: "pasted\u0000" }, CATS).note).toMatch(/can't be saved/);
+    expect(validateEntry({ ...base(), note: "half \ud83d" }, CATS).note).toMatch(/can't be saved/);
   });
 
   it("income and expense need a visible category of the same book", () => {

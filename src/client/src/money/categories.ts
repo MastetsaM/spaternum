@@ -3,6 +3,7 @@
 // hidden: true; the row stays on every device so entries keep its name, and the book never changes.
 
 import type { MoneyCategory } from "../sync/db";
+import { storableText } from "./entries";
 import { BOOK_LABELS, type Book } from "./types";
 
 /** The server's limit (money/00-contract_spec.md, Category.name). */
@@ -33,6 +34,7 @@ export function nameProblem(name: string, book: Book, categories: MoneyCategory[
   const clean = cleanName(name);
   if (!clean) return "A category needs a name.";
   if (clean.length > MAX_NAME) return `A name can have at most ${MAX_NAME} characters.`;
+  if (!storableText(clean)) return "The name has a character that can't be saved (remove what was pasted).";
   const key = nameKey(clean);
   const same = categories.find((c) => c.id !== exceptId && c.book === book && !c.hidden && nameKey(c.name) === key);
   return same ? `${BOOK_LABELS[book]} already has “${same.name}”.` : "";

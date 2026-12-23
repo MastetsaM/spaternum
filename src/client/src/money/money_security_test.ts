@@ -1,7 +1,8 @@
 // Money part 1 security/bug hunt, client side: amount parsing and display edge cases. All checked and found sound
 // on ca3b092 (no client bug found); these pin the behaviour.
 import { describe, expect, it } from "vitest";
-import { MAX_CENTS, amountCents as parseEuros, formatCents, formatEur, parseAmount } from "./entries";
+import { nameProblem } from "./categories";
+import { MAX_CENTS, amountCents as parseEuros, formatCents, formatEur, parseAmount, storableText } from "./entries";
 
 const cents = (text: string) => {
   const r = parseAmount(text);
@@ -40,5 +41,15 @@ describe("formatting is integer only", () => {
     expect(formatEur(0.1 + 0.2)).toBe("—");
     expect(formatEur("12345678901234567890")).toBe("€123,456,789,012,345,678.90");
     expect(formatCents(-5, "USD")).toBe("-0.05 USD");
+  });
+});
+
+describe("text the server refuses is refused before saving (a refused document would stall the sync queue)", () => {
+  it.each(["a\u0000b", "x\ud83d", "\udc00y", "a\udc00\ud83d"])("%j can't be saved", (text) => {
+    expect(storableText(text)).toBe(false);
+    expect(nameProblem(text, "business", [])).not.toBe("");
+  });
+  it.each(["", "lunch", "café 😀", "\u2028"])("%j can", (text) => {
+    expect(storableText(text)).toBe(true);
   });
 });

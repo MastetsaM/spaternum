@@ -79,6 +79,18 @@ export function formatEur(cents: number | string | null | undefined, { whole = f
   return `${sign}€${euros}${whole && rest === "00" ? "" : `.${rest}`}`;
 }
 
+// ---- Text ----
+
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/**
+ * False for text the server refuses (Postgres can't store it): a NUL character or half of an emoji pair. Checked
+ * before saving: a refused document would stop the device's whole sync queue.
+ */
+export function storableText(text: string): boolean {
+  return !text.includes("\u0000") && !LONE_SURROGATE.test(text);
+}
+
 // ---- Currencies ----
 
 /** The currencies the ECB publishes a daily reference rate for (2026), besides EUR. */
@@ -285,6 +297,7 @@ export function validateEntry(form: EntryForm, categories: MoneyCategory[], keep
   if (!isCurrency(form.currency)) errors.currency = "Three letters, e.g. USD";
   if (!isDay(form.occurred_on)) errors.occurred_on = "Pick a real date";
   if (form.note.length > 2000) errors.note = "At most 2000 characters";
+  else if (!storableText(form.note)) errors.note = "The note has a character that can't be saved (remove what was pasted)";
   if (form.kind === "transfer") {
     if (!form.to_book) errors.to_book = "Pick the book the money goes to";
     else if (form.to_book === form.book) errors.to_book = "Pick the other book";
