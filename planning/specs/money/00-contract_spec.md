@@ -64,7 +64,7 @@ All under `/api/money`, token required. Router in `spaternum/money/routes.py`, e
 |---|---|---|---|
 | `GET /money_entries/pull`, `POST /money_entries/push` | sync (`sync.router(ENTRIES)`) | as every synced table | real (the sync helper) |
 | `GET /money_categories/pull`, `POST /money_categories/push` | sync | same | real |
-| `GET /budgets?month=YYYY-MM&book=` | every category with a limit, with what's used that month (expenses only, in EUR) | `[Budget]`; `422` bad month or book | `[]` |
+| `GET /budgets?month=YYYY-MM&book=` | every category with a limit, with what's used that month (expenses only, in EUR) | `[Budget]`; `422` bad month (years 0001–9998) or book | `[]` |
 | `PUT /budgets/{category_id}` `{limit_cents: int \| null}` | sets or clears a category's monthly limit (EUR cents, `> 0`) | `Budget` (for the current month); `404` unknown category; `422` | `404` "no such category" |
 | `GET /totals?book=&from=&to=` | totals per book, category, client and project for the dates given (both optional, inclusive) | `Totals`; `422` bad dates or `from > to` | every book with zeros and empty lists |
 | `GET /totals/clients/{id}?from=&to=` | one client's income and costs per book | `PartyTotals` | zeros |

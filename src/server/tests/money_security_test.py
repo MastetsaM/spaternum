@@ -154,7 +154,7 @@ def ecb(rates_xml: str, prolog: str = "") -> str:
     )
 
 
-def test_bug_doctype_in_a_utf16_ecb_file_is_not_refused():
+def test_doctype_in_a_utf16_ecb_file_is_refused():
     """parse() refuses a DOCTYPE by looking for the ASCII bytes b"<!DOCTYPE"; the same file in UTF-16 (expat reads
     it fine) slips past the check, and its entities are expanded. Spec: a DOCTYPE is refused."""
     text = ecb('<Cube currency="USD" rate="&r;"/>', '<!DOCTYPE x [<!ENTITY r "1.0823">]>')
@@ -218,13 +218,13 @@ def test_filler_round_survives_any_failing_fetcher(db):
 # ---- Budgets / totals input ----------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("month", ["9999-12", "0000-01"])
-def test_bug_budget_month_at_the_edge_of_the_calendar_answers_500(app, db, month):
+@pytest.mark.parametrize("month", ["9999-12", "0000-01", "9999-01"])
+def test_budget_month_at_the_edge_of_the_calendar_is_422_not_500(app, db, month):
     """The month pattern ^\\d{4}-(0[1-9]|1[0-2])$ lets 9999-12 and 0000-01 through; month_range then builds
     date(10000, 1, 1) / date(0, 1, 1), a ValueError -> 500. Spec: every bad input is 4xx."""
     with safe_client(app) as c:
         r = c.get(f"/api/money/budgets?month={month}&book=business")
-        assert r.status_code in (200, 422), r.status_code
+        assert r.status_code == 422, r.status_code
 
 
 @pytest.mark.parametrize(

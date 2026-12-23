@@ -31,7 +31,9 @@ router = APIRouter(prefix="/money", lifespan=rates_lifespan)
 router.include_router(sync.router(ENTRIES))
 router.include_router(sync.router(CATEGORIES))
 
-Month = Annotated[str, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="YYYY-MM")]
+# Years 0001-9998: month_range also needs the next month's first day
+YEAR = r"(000[1-9]|00[1-9]\d|0[1-9]\d{2}|[1-8]\d{3}|9[0-8]\d{2}|99[0-8]\d|999[0-8])"
+Month = Annotated[str, Query(pattern=rf"^{YEAR}-(0[1-9]|1[0-2])$", description="YYYY-MM, years 0001 to 9998")]
 From = Annotated[Day | None, Query(alias="from")]
 To = Annotated[Day | None, Query()]
 
@@ -45,7 +47,10 @@ def checked_range(from_: date | None, to: date | None) -> None:
 def list_budgets(month: Month, book: Book, conn: Connection = Depends(get_conn)):
     """Every category of the book with a limit (hidden ones too), by name, with what's used that month (expenses
     only, in EUR) and how many of that month's expenses still wait for a rate."""
-    return data.budgets(conn, book, month)
+    try:
+        return data.budgets(conn, book, month)
+    except ValueError as exc:  # a month the calendar can't hold (the pattern should already stop it)
+        raise HTTPException(422, str(exc)) from None
 
 
 @router.put("/budgets/{category_id}", response_model=Budget)
