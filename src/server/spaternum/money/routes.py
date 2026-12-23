@@ -1,5 +1,5 @@
 """The /api/money routes (planning/specs/money/00-contract_spec.md, API): the two synced tables, budgets, totals
-and the rate status. Contract stubs answer the final shapes; 01-server_spec fills them (data.py)."""
+and the rate status. The queries are in data.py, the ECB rates in rates.py (01-server_spec)."""
 
 import logging
 from contextlib import asynccontextmanager
@@ -12,9 +12,9 @@ from psycopg import Connection
 
 from spaternum import sync
 from spaternum.db import get_conn
-from spaternum.money import rates
+from spaternum.money import data, rates
 from spaternum.money.models import Budget, BudgetChange, PartyTotals, RateStatus, Totals
-from spaternum.money.tables import BOOKS, CATEGORIES, ENTRIES, Book, Day
+from spaternum.money.tables import CATEGORIES, ENTRIES, Book, Day
 
 log = logging.getLogger("spaternum.money")
 
@@ -41,62 +41,51 @@ def checked_range(from_: date | None, to: date | None) -> None:
         raise HTTPException(422, "from is after to")
 
 
-def zero_party(book: str) -> dict:
-    return {"book": book, "income_cents": 0, "expense_cents": 0, "waiting": 0}
-
-
 @router.get("/budgets", response_model=list[Budget])
 def list_budgets(month: Month, book: Book, conn: Connection = Depends(get_conn)):
-    """Every category of the book with a limit, with what's used that month (expenses only, in EUR)."""
-    return []
+    """Every category of the book with a limit (hidden ones too), by name, with what's used that month (expenses
+    only, in EUR) and how many of that month's expenses still wait for a rate."""
+    return data.budgets(conn, book, month)
 
 
 @router.put("/budgets/{category_id}", response_model=Budget)
 def set_budget(category_id: UUID, change: BudgetChange, conn: Connection = Depends(get_conn)):
     """Sets (EUR cents, > 0) or clears (null) a category's monthly limit; answers it for the current month."""
-    raise HTTPException(404, "no such category")
+    budget = data.set_budget(conn, category_id, change.limit_cents, date.today().strftime("%Y-%m"))
+    if budget is None:
+        raise HTTPException(404, "no such category")
+    log.info("budget %s: %s", category_id, change.limit_cents)
+    return budget
 
 
 @router.get("/totals", response_model=Totals)
 def totals(book: Book | None = None, from_: From = None, to: To = None, conn: Connection = Depends(get_conn)):
     """Totals per book, category, client and project for the dates given (both optional, inclusive)."""
     checked_range(from_, to)
-    books = [b for b in BOOKS if book in (None, b)]
-    return {
-        "from": from_,
-        "to": to,
-        "books": [
-            {
-                "book": b,
-                "income_cents": 0,
-                "expense_cents": 0,
-                "transfer_in_cents": 0,
-                "transfer_out_cents": 0,
-                "waiting": 0,
-                "by_category": [],
-                "by_client": [],
-                "by_project": [],
-            }
-            for b in books
-        ],
-    }
+    return data.totals(conn, book, from_, to)
 
 
 @router.get("/totals/clients/{id}", response_model=PartyTotals)
 def client_totals(id: UUID, from_: From = None, to: To = None, conn: Connection = Depends(get_conn)):
     """One client's income and costs per book. An id with no entries answers zeros, not 404."""
     checked_range(from_, to)
-    return {"id": id, "from": from_, "to": to, "books": [zero_party(b) for b in BOOKS]}
+    return data.party_totals(conn, "client_id", id, from_, to)
 
 
 @router.get("/totals/projects/{id}", response_model=PartyTotals)
 def project_totals(id: UUID, from_: From = None, to: To = None, conn: Connection = Depends(get_conn)):
     """One project's income and costs per book, as for a client."""
     checked_range(from_, to)
-    return {"id": id, "from": from_, "to": to, "books": [zero_party(b) for b in BOOKS]}
+    return data.party_totals(conn, "project_id", id, from_, to)
 
 
 @router.get("/rates/status", response_model=RateStatus)
 def rate_status(conn: Connection = Depends(get_conn)):
     """How the ECB rates stand: the newest day cached, the last fetch attempt and its error, entries waiting."""
-    return {"latest_day": None, "last_attempt_at": None, "last_error": None, "waiting": 0}
+    st = rates.status()
+    return {
+        "latest_day": rates.latest_day(conn),
+        "last_attempt_at": st.last_attempt_at,
+        "last_error": st.last_error,
+        "waiting": rates.waiting_count(conn),
+    }

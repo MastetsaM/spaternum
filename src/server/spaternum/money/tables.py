@@ -2,7 +2,7 @@
 cents with a kind, never a sign; the euro value (eur_rate, rate_on, eur_cents) is server-owned.
 
 The models check every rule a push must meet (a bad document answers 422, never 500): the tables have no CHECKs.
-01-server_spec adds the reject / on_archive hooks; the fields stay as they are here.
+The reject / on_archive hooks at the end are the push rules (01-server_spec); the fields are the contract's.
 """
 
 import re
@@ -10,6 +10,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
+from psycopg import Connection
 from pydantic import BeforeValidator, Field, StringConstraints, model_validator
 
 from spaternum import sync
@@ -32,10 +33,25 @@ def _day_only(value):
 Day = Annotated[date, BeforeValidator(_day_only)]
 
 
+def text_postgres_can_store(doc):
+    """Postgres text can't hold NUL or a lone surrogate (JSON "\\u0000", "\\udcff"): refused here (422), not a 500."""
+    for name, value in doc:
+        if isinstance(value, str):
+            if "\x00" in value:
+                raise ValueError(f"{name} contains a NUL character")
+            try:
+                value.encode("utf-8")
+            except UnicodeEncodeError:
+                raise ValueError(f"{name} is not valid text") from None
+    return doc
+
+
 class Category(sync.SyncDoc):
     book: Book
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     hidden: bool = False  # archived category; it is never archived with _deleted
+
+    _text = model_validator(mode="after")(text_postgres_can_store)
 
 
 class Entry(sync.SyncDoc):
@@ -54,6 +70,8 @@ class Entry(sync.SyncDoc):
     rate_on: date | None = None  # server-owned
     eur_cents: int | None = None  # server-owned
 
+    _text = model_validator(mode="after")(text_postgres_can_store)
+
     @model_validator(mode="after")
     def kind_rules(self):
         if self.kind == "transfer":
@@ -66,5 +84,40 @@ class Entry(sync.SyncDoc):
         return self
 
 
-CATEGORIES = sync.SyncTable("money_categories", Category)
-ENTRIES = sync.SyncTable("money_entries", Entry, server_owned=["eur_rate", "rate_on", "eur_cents"])
+# ---- Push rules (01-server_spec, "Sync rules"): True = refuse, the device gets the server's row back --------------
+
+
+def entry_is_locked(conn: Connection, entry: Entry) -> bool:
+    """An archived entry can't be changed (as calendar events): it is restored only from the Archive page.
+    Archiving it again is fine."""
+    if entry.deleted:
+        return False
+    row = conn.execute(
+        "SELECT 1 FROM money_entries WHERE id = %s AND archived_at IS NOT NULL", (entry.id,)
+    ).fetchone()
+    return row is not None
+
+
+def category_change_refused(conn: Connection, cat: Category) -> bool:
+    """A category is never _deleted (archiving it is hidden), and never moves to the other book."""
+    row = conn.execute("SELECT book FROM money_categories WHERE id = %s", (cat.id,)).fetchone()
+    if row is None:
+        return False  # a new one: a _deleted one is turned into hidden by category_archived
+    return cat.deleted or row["book"] != cat.book
+
+
+def category_archived(conn: Connection, id: UUID, archived_at: datetime) -> None:
+    """A category that arrived new with _deleted (so the reject hook had no row to send back): kept, as hidden."""
+    conn.execute(
+        "UPDATE money_categories SET archived_at = NULL, hidden = true, seq = nextval('money_categories_seq')"
+        " WHERE id = %s",
+        (id,),
+    )
+
+
+CATEGORIES = sync.SyncTable(
+    "money_categories", Category, on_archive=category_archived, reject=category_change_refused
+)
+ENTRIES = sync.SyncTable(
+    "money_entries", Entry, server_owned=["eur_rate", "rate_on", "eur_cents"], reject=entry_is_locked
+)
