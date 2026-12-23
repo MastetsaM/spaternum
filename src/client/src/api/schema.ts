@@ -1225,6 +1225,17 @@ export interface components {
             /** Remote */
             remote: string;
         };
+        /**
+         * MainChatAsked
+         * @description The answer when the phone asks the PC for a new main chat: {"status": "asked"}.
+         */
+        MainChatAsked: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "asked";
+        };
         /** NewCard */
         NewCard: {
             /** Title */
@@ -2462,7 +2473,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Archived"];
+                    "application/json": components["schemas"]["MainChatAsked"];
                 };
             };
             /** @description Validation Error */

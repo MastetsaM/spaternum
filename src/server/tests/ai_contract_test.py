@@ -50,7 +50,7 @@ def test_openapi_has_every_route_with_its_shape(client):
     assert ref(answer("get", "/api/ai/tree")["items"]) == "TreeEntry"
     assert ref(answer("put", "/api/ai/file")) == "Saved"
     assert ref(answer("get", "/api/ai/chats")) == "AiChatLinks"
-    assert ref(answer("post", "/api/ai/chats/new")) == "Archived"
+    assert ref(answer("post", "/api/ai/chats/new")) == "MainChatAsked"
     for path in ["/api/ai/agents", "/api/ai/skills"]:
         assert ref(answer("post", path, "201")) == "LibraryItem"
         body = paths[path]["post"]["requestBody"]["content"]["application/json"]["schema"]

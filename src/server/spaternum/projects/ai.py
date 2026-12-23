@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
 from spaternum.projects import files, library
-from spaternum.projects.models import AiChatLinks, Archived, LibraryItem, NewLibraryItem, Saved, TreeEntry
+from spaternum.projects.models import AiChatLinks, LibraryItem, MainChatAsked, NewLibraryItem, Saved, TreeEntry
 from spaternum.projects.routes import MAX_EDIT, MEDIA_TYPES, TEXT_BODY, chat_reports
 
 log = logging.getLogger("spaternum.ai")
@@ -118,7 +118,7 @@ def chats():
     return {"reported_at": chat_reports["at"], "chats": [{"session": c.session, "remote": c.remote} for c in main]}
 
 
-@router.post("/chats/new", response_model=Archived)
+@router.post("/chats/new", response_model=MainChatAsked)
 def ask_new_chat():
     """The phone asks the PC for a new main chat: the PC's next report is answered start_main: true."""
     chat_reports["start_main"] = True

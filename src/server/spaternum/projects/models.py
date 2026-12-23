@@ -103,6 +103,12 @@ class ChatLinks(BaseModel):
     chats: list[ChatLink]
 
 
+class MainChatAsked(BaseModel):
+    """The answer when the phone asks the PC for a new main chat: {"status": "asked"}."""
+
+    status: Literal["asked"]
+
+
 class AiChatLink(BaseModel):
     session: MainSession
     remote: Remote
