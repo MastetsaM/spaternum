@@ -32,7 +32,7 @@ from psycopg_pool import PoolTimeout
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
-from spaternum import db, projects
+from spaternum import claude, db, projects
 from spaternum.board import data
 from spaternum.board.models import COLUMNS
 
@@ -73,12 +73,12 @@ def app(state):
     async def asgi(scope, receive, send):
         if scope["type"] != "http":
             return
-        settings = state.settings
-        if not settings.claude_access:
+        access = await anyio.to_thread.run_sync(claude.current, state.settings)
+        if not access.on:
             return await refuse(scope, receive, send, 403, "Claude access is off", "Claude access is off")
         headers = Headers(scope=scope)
         sent = headers.get("authorization", "").encode()
-        if not secrets.compare_digest(sent, f"Bearer {settings.claude_token}".encode()):
+        if not secrets.compare_digest(sent, f"Bearer {access.token}".encode()):
             return await refuse(scope, receive, send, 401, "bad or missing token", "bad or missing token")
         folder = headers.get("x-spaternum-project", "")
         if not folder:

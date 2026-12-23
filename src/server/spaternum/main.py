@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from psycopg import OperationalError
 from psycopg_pool import PoolTimeout
 
-from spaternum import archive, board, calendar, clients, config, db, events, logs, money, notes, projects
+from spaternum import archive, board, calendar, claude, clients, config, db, events, logs, money, notes, projects
 from spaternum.projects import files as project_files
 from spaternum.auth import require_token
 
@@ -62,7 +62,7 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
         )
         if settings.claude_token and not settings.claude_access:
             log.warning("CLAUDE_TOKEN must differ from API_TOKEN; Claude access is off")
-        log.info("Claude access (/mcp): %s", "on" if settings.claude_access else "off")
+        log.info("Claude access (/mcp): %s", "on" if claude.current(settings).on else "off")
         app.state.pool = db.open_pool(settings.database_url)
         project_files.install_template(settings.data_dir)
         from spaternum.projects.watcher import Watcher
@@ -114,6 +114,7 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
 
     api = APIRouter(prefix="/api", dependencies=[Depends(require_token)])
     api.include_router(events.router)
+    api.include_router(claude.router)
     api.include_router(notes.router)
     api.include_router(calendar.router)
     api.include_router(projects.router)

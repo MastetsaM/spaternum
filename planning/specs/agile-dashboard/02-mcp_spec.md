@@ -71,6 +71,7 @@ In `src/server/spaternum/projects/template/`:
 - [[projects_spec]] Template section: the tree and "`tasks/tasks.md` … start with a stub" updated in the same commit.
 
 ## Steps for Mihail (not done tonight — his machines)
+**Replaced 2026-12-23 by [[settings_spec]]:** steps 1–4 are now one switch in Settings (the server makes and keeps the token; the PC app hands it to every chat it starts). The current steps are in `ops/CONTEXT.md`, "Claude's board access". The original steps stay below for the record.
 Written here so they can be followed in the morning; the track copies them into `ops/CONTEXT.md` (a "Claude's board access" section).
 1. **Make the token** (on the PC): `openssl rand -hex 32`.
 2. **Pi:** add `CLAUDE_TOKEN=<token>` to `~/spaternum/ops/.env`, then `ops/update.sh` (or restart the `api` container) once this feature is on `main`. Check: `curl -s -o /dev/null -w '%{http_code}' -X POST https://<pi>.ts.net/mcp` answers `401` (on, token missing), not `403` (off).
@@ -151,4 +152,4 @@ Archive and restore through MCP (parent spec); a switch in the app; per-project 
 - **`.mcp.json` checked against the Claude Code docs (2026-12-23):** `type: "http"`, `url`, `headers`, `${VAR}` expanded in both. Two differences from the failure paths above: an unset variable doesn't stop the server loading — Claude Code warns in `claude mcp list` / `/mcp` and sends the `${VAR}` text as is (so the board answers `401`, or the address fails); and Claude Code reads some *credential* variables as empty in `url`/`headers` (its own `ANTHROPIC_*`, cloud ones, `NPM_TOKEN`…). `SPATERNUM_CLAUDE_TOKEN` isn't on the documented examples, but it couldn't be tried tonight: check step 7.
 
 ## Related
-[[agile-dashboard_spec]] · [[00-contract_spec]] · [[01-server_spec]] · [[03-client_spec]] · [[projects_spec]] · [[2026-12-22-tasks-on-board-via-mcp]] · [[2026-10-20-auth-tailscale-api-token]] · [[TECH]]
+[[agile-dashboard_spec]] · [[settings_spec]] · [[00-contract_spec]] · [[01-server_spec]] · [[03-client_spec]] · [[projects_spec]] · [[2026-12-22-tasks-on-board-via-mcp]] · [[2026-10-20-auth-tailscale-api-token]] · [[TECH]]

@@ -92,6 +92,7 @@ Added 2026-10-30, after Mihail tried the calendar on the phone. FullCalendar's l
 **Decided and built 2026-10-28:**
 - Settings is opened only from the **Home** screen. There's a gear at the top right of Home, on both PC and phone. On the phone it sits just left of the connection dot.
 - The rail and the phone header no longer show a gear.
+- **Changed 2026-12-23 (Mihail):** Settings is also in the bar. On the PC there's a gear at the bottom of the rail, above the connection dot. On the phone it's first in the ☰ drawer. The Home gear stays ([[settings_spec]]).
 - The first start and a rejected token still open Settings by themselves.
 
 ## Gaps found in the code (all fixed 2026-10-28)
