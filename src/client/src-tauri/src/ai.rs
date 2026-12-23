@@ -528,6 +528,105 @@ mod tests {
         assert_eq!(keys, ["clashes", "error", "linked", "pulled", "removed", "state"]); // serde_json sorts them
     }
 
+    // --- security review (ai-menu): a malicious or broken library -------------------------------
+
+    /// Every symlink directly in `dir`, with where it finally resolves.
+    fn resolved_links(dir: &Path) -> Vec<(PathBuf, PathBuf)> {
+        let mut out = vec![];
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            if entry.file_type().unwrap().is_symlink() {
+                out.push((entry.path(), entry.path().canonicalize().unwrap_or_default()));
+            }
+        }
+        out
+    }
+
+    /// git stores symlinks, so the library's own `skills` (or `agents`) can be a link out of the
+    /// clone (`skills -> /home/<user>`). read_dir follows it and every folder there becomes a
+    /// "skill" linked into ~/.claude/skills, resolving outside the library. The server refuses a
+    /// linked agents/ or skills/ (library.NotAFolder); the PC should too, and link nothing.
+    #[test]
+    fn a_linked_skills_folder_in_the_clone_links_nothing_outside_it() {
+        let t = Temp::new("sec-linked-skills");
+        let (ai, claude, home) = (t.0.join("ai"), t.0.join("claude"), t.0.join("home"));
+        write(&home.join(".ssh/id_rsa"), "PRIVATE");
+        write(&home.join("Documents/x"), "x");
+        std::fs::create_dir_all(&ai).unwrap();
+        symlink(&home, ai.join("skills")).unwrap();
+        let got = link_library(&ai, &claude);
+        let root = ai.canonicalize().unwrap();
+        for (link, target) in resolved_links(&claude.join("skills")) {
+            assert!(target.starts_with(&root), "{} resolves outside the library: {}", link.display(), target.display());
+        }
+        assert!(got.linked.is_empty(), "{:?}", got.linked);
+    }
+
+    #[test]
+    fn a_linked_agents_folder_in_the_clone_links_nothing_outside_it() {
+        let t = Temp::new("sec-linked-agents");
+        let (ai, claude, outside) = (t.0.join("ai"), t.0.join("claude"), t.0.join("outside"));
+        write(&outside.join("notes.md"), "someone else's file, read by Claude as an agent");
+        std::fs::create_dir_all(&ai).unwrap();
+        symlink(&outside, ai.join("agents")).unwrap();
+        let got = link_library(&ai, &claude);
+        let root = ai.canonicalize().unwrap();
+        for (link, target) in resolved_links(&claude.join("agents")) {
+            assert!(target.starts_with(&root), "{} resolves outside the library: {}", link.display(), target.display());
+        }
+        assert!(got.linked.is_empty(), "{:?}", got.linked);
+    }
+
+    /// Links inside the kind folders (an agent file or a skill folder that is itself a symlink,
+    /// e.g. to ~/.ssh) are not items: nothing is linked through them.
+    #[test]
+    fn items_that_are_links_in_the_clone_are_skipped() {
+        let t = Temp::new("sec-item-links");
+        let (ai, claude, home) = (t.0.join("ai"), t.0.join("claude"), t.0.join("home"));
+        write(&home.join(".ssh/id_rsa"), "PRIVATE");
+        write(&home.join(".bashrc"), "rc");
+        write(&ai.join("agents/ok.md"), "ok");
+        std::fs::create_dir_all(ai.join("skills")).unwrap();
+        symlink(home.join(".ssh"), ai.join("skills/ssh")).unwrap();
+        symlink(home.join(".bashrc"), ai.join("agents/bashrc.md")).unwrap();
+        symlink("../../home/.bashrc", ai.join("agents/rel.md")).unwrap();
+        let got = link_library(&ai, &claude);
+        assert_eq!(got.linked, names(&["agents/ok.md"]));
+        assert!(std::fs::symlink_metadata(claude.join("skills/ssh")).is_err());
+        assert!(std::fs::symlink_metadata(claude.join("agents/bashrc.md")).is_err());
+        assert_eq!(std::fs::read_to_string(home.join(".bashrc")).unwrap(), "rc");
+    }
+
+    /// Odd item names can only make links inside ~/.claude/<kind>: read_dir never answers `.` or
+    /// `..`, a name can't hold `/`, and hidden names are skipped. Real files of the user are never
+    /// replaced or removed, even when a later sync no longer has the item.
+    #[test]
+    fn odd_names_never_reach_outside_claude_or_replace_real_files() {
+        let t = Temp::new("sec-names");
+        let (ai, claude) = (t.0.join("ai"), t.0.join("claude"));
+        for name in ["..md", "...md", "-rf.md", " .md", "a b.md", "$(id).md", "x\\n.md", "\u{202e}dm.md"] {
+            write(&ai.join("agents").join(name), "a");
+        }
+        write(&ai.join("skills/..../SKILL.md"), "s");
+        write(&ai.join("skills/-n/SKILL.md"), "s");
+        write(&claude.join("agents/-rf.md"), "the user's own");
+        write(&t.0.join(".bashrc"), "rc");
+        let got = link_library(&ai, &claude);
+        assert!(got.error.is_none(), "{:?}", got.error);
+        assert_eq!(got.clashes, names(&["agents/-rf.md"]));
+        for kind in ["agents", "skills"] {
+            for entry in std::fs::read_dir(claude.join(kind)).unwrap().flatten() {
+                assert_eq!(entry.path().parent().unwrap(), claude.join(kind));
+            }
+        }
+        // the items go away: only our links are removed
+        std::fs::remove_dir_all(ai.join("agents")).unwrap();
+        std::fs::remove_dir_all(ai.join("skills")).unwrap();
+        link_library(&ai, &claude);
+        assert_eq!(std::fs::read_to_string(claude.join("agents/-rf.md")).unwrap(), "the user's own");
+        assert_eq!(std::fs::read_dir(claude.join("agents")).unwrap().count(), 1);
+        assert_eq!(std::fs::read_to_string(t.0.join(".bashrc")).unwrap(), "rc");
+    }
+
     #[test]
     fn a_bad_host_is_refused_before_anything_runs() {
         assert!(sync("a;rm -rf").is_err());

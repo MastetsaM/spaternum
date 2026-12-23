@@ -275,6 +275,25 @@ mod links {
                 assert!(link_from(file, &running).is_none(), "{file}");
             }
         }
+
+        /// Security review (ai-menu): a tmux session the app didn't start but named `spaternum-…`
+        /// (by hand, or a leftover) with Remote Control on gives a folder no project or main chat can
+        /// have (`_ai_x`, `_`, `Foo`). chats.ts puts it in the report's `chats`, the server's Folder
+        /// rule refuses the whole report with 422, and the phone loses every chat link.
+        /// link_from should skip what check_session would refuse.
+        #[test]
+        fn sessions_no_chat_can_have_are_skipped() {
+            for session in ["spaternum-_ai_x", "spaternum-_ai_", "spaternum-_", "spaternum-__2", "spaternum-Foo", "spaternum-a_b_2"] {
+                let running = vec![session.to_string()];
+                let file = format!(r#"{{"pid":7,"tmux":"{session}:@4.%4","bridgeSessionId":"session_01A"}}"#);
+                let got = link_from(&file, &running);
+                assert!(
+                    got.as_ref().is_none_or(|(_, l)| crate::projects::check_session(&l.folder, &l.session).is_ok()),
+                    "{session} gave folder {:?}",
+                    got.map(|(_, l)| l.folder)
+                );
+            }
+        }
     }
 }
 
