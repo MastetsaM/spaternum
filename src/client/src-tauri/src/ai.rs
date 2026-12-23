@@ -162,7 +162,13 @@ fn link_kind(kind: Kind, root: &Path, roots: &[PathBuf], claude: &Path, report: 
     // The items in the clone. A folder that can't be read skips the kind: cleaning up after an
     // empty list would take away every link.
     let mut items = BTreeSet::new();
-    match std::fs::read_dir(&source) {
+    // The kind folder itself a link (e.g. skills -> ~): read through it, every link would point
+    // outside the library. Nothing is linked from it, and links of ours under it are removed below.
+    let linked_folder = std::fs::symlink_metadata(&source).is_ok_and(|m| m.file_type().is_symlink());
+    if linked_folder {
+        errors.push(format!("{} in the AI library is a link, not a folder; {} not linked", kind.folder(), kind.folder()));
+    }
+    match if linked_folder { Err(std::io::ErrorKind::NotFound.into()) } else { std::fs::read_dir(&source) } {
         Ok(entries) => {
             for entry in entries {
                 let entry = match entry {
@@ -574,6 +580,23 @@ mod tests {
             assert!(target.starts_with(&root), "{} resolves outside the library: {}", link.display(), target.display());
         }
         assert!(got.linked.is_empty(), "{:?}", got.linked);
+    }
+
+    /// A kind folder that becomes a link later: the error says so, and the links made before go
+    /// (read through the link they'd point outside the library); the other kind is still linked.
+    #[test]
+    fn a_kind_folder_turned_into_a_link_is_named_and_its_old_links_go() {
+        let t = Temp::new("sec-folder-becomes-link");
+        let (ai, claude, outside) = (t.0.join("ai"), t.0.join("claude"), t.0.join("outside"));
+        library(&ai);
+        link_library(&ai, &claude);
+        std::fs::create_dir_all(outside.join("pdf")).unwrap();
+        std::fs::remove_dir_all(ai.join("skills")).unwrap();
+        symlink(&outside, ai.join("skills")).unwrap();
+        let got = link_library(&ai, &claude);
+        assert_eq!(got.linked, names(&["agents/reviewer.md", "agents/writer.md"]));
+        assert_eq!(got.removed, names(&["skills/deploy", "skills/pdf"]));
+        assert!(got.error.as_deref().is_some_and(|e| e.contains("skills in the AI library is a link")), "{:?}", got.error);
     }
 
     /// Links inside the kind folders (an agent file or a skill folder that is itself a symlink,
