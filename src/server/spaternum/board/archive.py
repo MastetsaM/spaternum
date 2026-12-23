@@ -5,7 +5,7 @@ from uuid import UUID
 
 from psycopg import Connection
 
-from spaternum import projects
+from spaternum import live, projects
 
 
 def list_archived(conn: Connection) -> list[dict]:
@@ -34,9 +34,13 @@ def list_archived(conn: Connection) -> list[dict]:
 
 def restore(conn: Connection, id: UUID) -> bool:
     """Back on its board, in the column it was in; counts as just updated. False if nothing archived has this id.
-    01-server_spec adds the board event."""
-    done = conn.execute(
-        "UPDATE board_cards SET archived_at = NULL, updated_at = now() WHERE id = %s AND archived_at IS NOT NULL",
+    Sends its project's board event in the same transaction (01-server_spec, Live events)."""
+    row = conn.execute(
+        "UPDATE board_cards SET archived_at = NULL, updated_at = now() WHERE id = %s AND archived_at IS NOT NULL"
+        " RETURNING project_id",
         (id,),
-    )
-    return done.rowcount == 1
+    ).fetchone()
+    if row is None:
+        return False
+    live.notify(conn, live.board_event(row["project_id"]))
+    return True
