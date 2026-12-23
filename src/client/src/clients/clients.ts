@@ -72,5 +72,5 @@ export function clientOptions(clientId: string | null | undefined, clients: Clie
 
 /** Where Open (↗) goes: the client's page, or for an archived client the Archive page filtered to clients. */
 export function clientHref(client: Client): string {
-  return client.archived_at ? "/tools/archive?type=client" : `/clients/${client.id}`;
+  return client.archived_at ? "/archive?type=client" : `/clients/${client.id}`;
 }

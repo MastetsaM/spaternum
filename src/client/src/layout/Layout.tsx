@@ -36,13 +36,13 @@ const SECTIONS = [
   { to: "/money", label: "Money", icon: Wallet },
   { to: "/projects", label: "Projects", icon: FolderKanban },
   { to: "/ai", label: "AI", icon: Bot },
+  { to: "/archive", label: "Archive", icon: Archive }, // its own section since 2026-12-23 (archive_spec.md)
 ];
 
 // key = the name saved in the favorites list (favorites_spec.md)
 export const TOOLS = [
   { key: "notes", to: "/tools/notes", label: "Notes", icon: FileText },
   { key: "calendar", to: "/tools/calendar", label: "Calendar", icon: CalendarDays },
-  { key: "archive", to: "/tools/archive", label: "Archive", icon: Archive },
 ];
 export const TOOL_KEYS = TOOLS.map((t) => t.key);
 /** First in the side panel and on the Tools screen; opens the page that picks the favorites. */

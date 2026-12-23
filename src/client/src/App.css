@@ -239,6 +239,9 @@ main h1 { font-size: 17px; margin: 0; flex: 1; min-width: 0; overflow: hidden; w
     background: var(--rail);
     border-top: 1px solid var(--line);
   }
+  /* Seven sections share the width (360px phone: ~51px each), instead of the rail's fixed 56px */
+  .tabs a { flex: 1; width: auto; min-width: 0; }
+  .tabs a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* Side and tool panels slide over the content */
   .side, .tools {

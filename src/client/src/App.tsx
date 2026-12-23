@@ -1,7 +1,7 @@
 // Screens are routes, so Android's back gesture walks back through them.
 // Hash routes: the packaged app serves files, so /#/notes always loads index.html.
 
-import { createHashRouter, Navigate, RouterProvider } from "react-router";
+import { createHashRouter, Navigate, RouterProvider, useLocation } from "react-router";
 import type { ReactNode } from "react";
 import { loadSettings } from "./api/settings";
 import { useStatus } from "./sync/status";
@@ -31,6 +31,12 @@ function Connected({ children }: { children: ReactNode }) {
 
 const connected = (screen: ReactNode) => <Connected>{screen}</Connected>;
 
+/** The old Archive address (a tool until 2026-12-23): the Archive section, keeping its filter. */
+function ToArchive() {
+  const { search } = useLocation();
+  return <Navigate to={`/archive${search}`} replace />;
+}
+
 const router = createHashRouter([
   { path: "/", element: <Navigate to="/home" replace /> },
   { path: "/home", element: connected(<HomeScreen />) },
@@ -40,7 +46,8 @@ const router = createHashRouter([
   // The Voice notes tool became recordings inside notes (2026-11-22); old links land in Notes
   { path: "/tools/voice-notes", element: <Navigate to="/tools/notes" replace /> },
   { path: "/tools/calendar/:occurrence?", element: connected(<CalendarScreen />) },
-  { path: "/tools/archive", element: connected(<ArchiveScreen />) },
+  { path: "/archive", element: connected(<ArchiveScreen />) },
+  { path: "/tools/archive", element: <ToArchive /> },
   { path: "/clients", element: connected(<ClientsScreen />) },
   { path: "/clients/:clientId", element: connected(<ClientScreen />) },
   { path: "/money/:view?/:id?", element: connected(<MoneyScreen />) },

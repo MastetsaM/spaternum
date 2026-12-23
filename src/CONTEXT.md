@@ -66,7 +66,7 @@ Start reading at `main.tsx`, which starts sync and the recording uploads, then `
 | `main.tsx` | Starts sync and recording recovery and uploads once for the whole app, then renders `App` |
 | `App.tsx` | Routes (hash router). Sends you to Settings until a server and token are saved, or when the token is rejected |
 | `App.css` | All styles, plain CSS, one section per screen. The phone layout is under `max-width: 700px` |
-| `layout/Layout.tsx` | The frame: rail or bottom bar (sections), side panel or ☰ drawer (only the list of tools), main, and the tool panel on the right (the tool's navigation and details). On the phone both sliding panels close when the screen changes |
+| `layout/Layout.tsx` | The frame: rail or bottom bar (the sections: Home, Tools, Clients, Money, Projects, AI, Archive), side panel or ☰ drawer (only the list of tools), main, and the tool panel on the right (the tool's navigation and details). On the phone both sliding panels close when the screen changes |
 | `layout/favorites.ts` | This device's favorite tools in `localStorage`, and the rules: reading the saved list, star on/off, moving up/down |
 | `layout/widths.ts` | PC panel widths: limits, defaults, and the dragged widths kept in `localStorage` |
 | `api/settings.ts` | Server address and token in `localStorage` |
