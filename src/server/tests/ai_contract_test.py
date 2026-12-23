@@ -61,7 +61,7 @@ def test_openapi_has_every_route_with_its_shape(client):
 
     models = spec["components"]["schemas"]
     assert set(models["MainChat"]["properties"]) == {"session", "remote"}
-    assert models["MainChat"]["properties"]["session"]["pattern"] == "^spaternum-_ai(_[0-9]+)?$"
+    assert models["MainChat"]["properties"]["session"]["pattern"] == "^spaternum-_ai(_[0-9]{1,4})?$"
     assert set(models["AiChatLinks"]["properties"]) == {"reported_at", "chats"}
     assert set(models["AiChatLink"]["properties"]) == {"session", "remote"}
     assert set(models["LibraryItem"]["properties"]) == {"path", "version"}

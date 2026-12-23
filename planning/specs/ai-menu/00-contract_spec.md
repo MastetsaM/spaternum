@@ -35,7 +35,7 @@ All under `/api/ai`, token required, online only. Code: a new router in the proj
 | `POST /api/ai/skills` `{name}` | makes `skills/<name>/SKILL.md` from the template, commits it | same | `404` |
 
 **The PC's chat report grows by one optional field each way** (`PUT /api/projects/chats`, same route so the PC still sends one report):
-- Body: `{chats: [ChatReport], main: [MainChat]}`; `main` defaults to `[]`, so an older PC app still works. `MainChat` = `{session, remote}`, `session` matching `^spaternum-_ai(_[0-9]+)?$`.
+- Body: `{chats: [ChatReport], main: [MainChat]}`; `main` defaults to `[]`, so an older PC app still works. `MainChat` = `{session, remote}`, `session` matching `^spaternum-_ai(_[0-9]{1,4})?$` (at most 4 digits since the fix round: the list is sorted by the number).
 - Answer: `{status, start: [{folder, name}], start_main: bool}`; `start_main` defaults to `false`, and an older PC app ignores it. True when the phone asked for a main chat since the last report (several asks count as one, like a project's).
 - Main chats never go in `chats`: the existing `ChatReport.session` pattern refuses `spaternum-_ai`, so a PC app that mixed them would get a `422` for the whole report. The client splits them (03).
 - Live: a change in `main` sends `{"type":"chats","project":"ai"}`; a change in `ai/`'s `HEAD` sends `{"type":"files","project":"ai", ...}` (01). `live.py` needs no change: `files_event` and `chats_event` already take a string.
