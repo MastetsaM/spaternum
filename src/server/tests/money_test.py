@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
 
-from conftest import TEST_URL
+from conftest import TEST_URL, later
 from spaternum import db
 from spaternum.money import data, rates
 from spaternum.money.archive import amount_text, entry_title
@@ -123,7 +123,7 @@ def test_category_deleted_push_is_refused_with_the_server_row(client):
 
 def test_starting_category_deleted_is_refused(client):
     refused = push(client, "money_categories", {**cat(id=FOOD, book="personal", name="Food"), "_deleted": True,
-                                                "updated_at": "2099-01-01T00:00:00.000Z"})  # fmt: skip
+                                                "updated_at": later()})  # fmt: skip
     assert [r["id"] for r in refused] == [FOOD]
     assert refused[0]["_deleted"] is False
 
@@ -362,7 +362,7 @@ def test_archived_entry_on_the_archive_page_and_restore(client):
     assert pulled["_deleted"] is False and pulled["updated_at"] != T1  # restored = just edited
     assert {i["id"] for i in client.get("/api/archive?type=entry").json()} == {t["id"]}
     # after the restore the device can edit it again
-    assert put(client, {**pulled, "note": "back", "updated_at": "2099-01-01T00:00:00.000Z"}) == []
+    assert put(client, {**pulled, "note": "back", "updated_at": later()}) == []
 
 
 def test_restore_of_an_active_or_unknown_entry_is_404(client):

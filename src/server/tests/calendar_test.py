@@ -6,7 +6,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from conftest import TEST_URL
+from conftest import TEST_URL, later
 
 T0 = "2026-10-25T10:00:00.000Z"
 T1 = "2026-10-25T11:00:00.000Z"
@@ -259,5 +259,5 @@ def test_an_archived_event_can_be_edited_after_restore(client, cal_db):
     push(client, e)
     archive(client, e)
     restore(client, e["id"])
-    assert push(client, {**e, "title": "v2", "updated_at": "2099-01-01T00:00:00.000Z"}) == []
+    assert push(client, {**e, "title": "v2", "updated_at": later()}) == []
     assert archived(cal_db, e["id"]) is None

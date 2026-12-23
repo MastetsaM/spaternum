@@ -33,7 +33,7 @@ def safe_client(app):
     ],
 )
 @pytest.mark.parametrize("field", ["updated_at", "created_at"])
-def test_bug_timestamp_outside_python_range_after_utc_breaks_every_pull(app, db, field, stamp):
+def test_timestamp_outside_python_range_after_utc_never_breaks_a_pull(app, db, field, stamp):
     """A push whose timestamp is a valid ISO date but falls outside year 1..9999 once moved to UTC is stored by
     Postgres; every later pull of the table then fails reading it back (500), so no device can sync again.
     The push should answer 422 (or the pull still work)."""
@@ -45,6 +45,17 @@ def test_bug_timestamp_outside_python_range_after_utc_breaks_every_pull(app, db,
         assert pushed.status_code == 200, pushed.text
         pulled = c.get("/api/money/money_entries/pull?seq=0&limit=1000")
         assert pulled.status_code == 200, f"pull broken after pushing {field}={stamp}: {pulled.status_code}"
+
+
+@pytest.mark.parametrize("stamp", ["2099-01-01T00:00:00.000Z", "1970-01-01T00:00:00.000Z", "0001-01-01T00:30:00+14:00"])
+def test_out_of_range_timestamps_are_stored_as_server_time_and_sent_back(client, stamp):
+    """Never stored, never a 422 that would stall the device's queue: server time instead, the row sent back."""
+    doc = entry(created_at=stamp, updated_at=stamp, note="kept")
+    back = put(client, doc)
+    assert [b["id"] for b in back] == [doc["id"]] and back[0]["note"] == "kept"
+    row = sql("SELECT created_at, updated_at, now() - updated_at < interval '1 minute' AS fresh FROM money_entries")[0]
+    assert row["fresh"] and back[0]["updated_at"] != stamp
+    assert put(client, {**doc, "note": "again", "updated_at": back[0]["updated_at"]}) == [back[0]]  # not newer
 
 
 def test_bug_archived_entry_contents_change_through_a_deleted_push(client):
