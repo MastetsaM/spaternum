@@ -96,7 +96,12 @@ The full agent/skill form, deleting or renaming, per-project picking, our own ph
 - **UI text:** "New agent", "New skill", "Create", "Cancel", placeholders `agent-name` / `skill-name`, "Made. Press ✎ to edit.", and the sync lines above.
 
 ## Results
-(Filled in by the track.)
+Built 2026-12-23 on `feature/ai-menu-client`.
+- **Built:** `AiScreen` (tree in the tool panel and the main area, open-file tabs copied from `ProjectScreen`, `ProjectReader`, `ProjectTabs` on the PC with no Board, `PhoneChat` + file tabs on the phone, tree error with Retry); New agent / New skill (inline row, Enter / Esc, `validName` first, server's `409`/`422` text, draft opened in the text box, "Made. Press ✎ to edit." when the read fails, off while busy or offline); the link step's lines under the tree (PC, one run at a time plus one more); `splitReport` and `start_main` in `startChatReports`.
+- **Tests:** `ai/ai_test.ts` (`validName`, `syncMessage`, `syncFailed`, `aiErrorMessage`); `remote_test.ts` adds `splitReport` and a faked `startChatReports` round (both lists sent, a failing project start doesn't stop the others or the main chat, report again after 5 s).
+- **Render check** (offscreen WebKit, Tauri and the server faked, `/#/ai` at 1300 and 400 px): tree, open, edit, save (`PUT /api/ai/file`); an `ai` files event reloads the open file and the tree and reruns the link step, a project's event touches nothing; chat tabs 1, 2 and +, no Board; phone row reads `/api/ai/chats`, + posts `/api/ai/chats/new`; bad name refused with no request, taken name shows the server's `409`, a good one opens in the text box; no library (`404` text + Retry), server down, `ai_sync` throwing, unpushed clone; the project page at both widths as before. No errors from the app.
+- **Changed from the text above:** each project start in `startChatReports` now has its own try too (before, one failing start skipped the rest).
+- **Choices:** a missing clone with no error says "The AI library isn't on this PC yet."; the "all linked" line shows only when no other line does; the server-down text is "The AI page needs the server — it isn't reachable."; the link lines sit under a "This PC" label, "Linking agents and skills…" while the first run goes; the buttons carry lucide `Bot` / `Sparkles` icons; the chat tabs and phone chat row show even when the tree fails.
 
 ## Related
 [[ai-menu_spec]] · [[ai-menu/00-contract_spec]] · [[ai-menu/01-server_spec]] · [[ai-menu/02-pc_spec]] · [[projects_spec]] · [[ui-design_spec]] · [[CONTEXT]]
