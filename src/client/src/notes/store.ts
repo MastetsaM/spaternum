@@ -114,5 +114,12 @@ export async function archiveFolder(id: string): Promise<void> {
   const at = serverNow();
   // Noted before the write, so the screen hides the contents as soon as the folder goes
   localStorage.setItem(ARCHIVED_KEY, JSON.stringify({ ...archivedHere(), [id]: at }));
-  await doc.incrementalModify((data) => ({ ...data, updated_at: at, _deleted: true }));
+  try {
+    await doc.incrementalModify((data) => ({ ...data, updated_at: at, _deleted: true }));
+  } catch (e) {
+    // The folder stays, so its contents must not stay hidden (select-several/01-notes_spec.md)
+    const { [id]: noted, ...rest } = archivedHere();
+    if (noted === at) localStorage.setItem(ARCHIVED_KEY, JSON.stringify(rest));
+    throw e;
+  }
 }
