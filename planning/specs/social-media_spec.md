@@ -44,7 +44,7 @@ Spec: [[social-spike_spec]]. Like the sync spike ([[sync-spike_spec]]): a throwa
 ## Decided 2026-12-22 (Mihail followed the recommendations)
 - **Clients and Projects:** a post can optionally link to a client and a project, by ID ([[2026-10-20-architecture-modular-monolith]]). The project page lists its posts. Both empty when not used.
 - **Calendar:** planned posts are a switchable **layer in the existing calendar**, not a calendar of their own. Money's subscription renewals use the same kind of layer ([[money_spec]]).
-- **Accounts:** only Mihail's own accounts for now, but the data allows **several accounts per platform**, so adding an account he runs for someone else later needs no redesign.
+- **Accounts:** several content accounts per platform (Mihail, 2026-12-23: "multiple for content"), each signed in separately under the same developer app. His personal Instagram is not part of this workspace (Mihail, 2026-12-23). Originally (2026-12-22): only his own accounts for now, data allowing several per platform.
 - **Media:** pictures and videos live in the server's data folder, like recordings, with a **cap per file (2 GB**, enough for YouTube videos). The workspace shows how much space media uses.
 - **AI help:** not in the first build. Later, a Claude chat reads ideas and writes drafts through MCP, like the agile board ([[2026-12-22-tasks-on-board-via-mcp]]).
 
@@ -52,6 +52,7 @@ Spec: [[social-spike_spec]]. Like the sync spike ([[sync-spike_spec]]): a throwa
 - **After the spike:** which platform first, and what to do about the limits it finds (e.g. no LinkedIn stats).
 
 ## Out of scope (for now)
+- Mihail's personal Instagram account (2026-12-23).
 - Platforms beyond the three first ones.
 - Replying to comments and messages from the app.
 - Ads and paid promotion.
