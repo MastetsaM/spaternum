@@ -1,12 +1,13 @@
 // All boards (agile-dashboard_spec.md, All boards): the cards of every active project in one board, in the
-// Projects section. PLACEHOLDER from the contract (00-contract_spec.md); 03-client_spec.md fills it.
+// Projects section, with a project and a feature filter and each card's project name (03-client_spec.md).
 
 import { Layout } from "../layout/Layout";
+import { BoardView } from "./board/BoardView";
 
 export function AllBoardsScreen() {
   return (
     <Layout title="All boards" back="/projects">
-      <p className="muted">The board is coming.</p>
+      <BoardView project={null} />
     </Layout>
   );
 }
