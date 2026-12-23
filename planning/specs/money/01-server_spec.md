@@ -93,8 +93,18 @@ CSV import, invoices, subscriptions, yearly summary/export, investments ([[money
 - **Fetch at most hourly while something waits, every 10 minutes after a failure; never when nothing waits.**
 - Archive title format above (new UI text for Mihail to confirm).
 
-## Results
-(Filled by the track.)
+## Results (2026-12-23)
+- Built as specified on `feature/money-server`: `002_rates.sql` (`money_rate_for`, `money_eur_cents`, the row trigger, a `(currency, day)` index), `rates.py` (parse, fetch, fill, the filler thread, status), `data.py` + `routes.py` (budgets, totals, party totals, rate status), the push rules in `tables.py`, `archive.py`. Tests: `money_rates_test.py` (56), `money_test.py` (47); whole server suite 456 passed. No network in any test.
+- Choices beyond the text above:
+  - The trigger keeps a euro value that server code writes itself (SQL by hand, a later manual rate); a push never writes those columns, so it can't use this. Needed to keep the contract test that sets `eur_rate` by hand green.
+  - The thread waits one `INTERVAL` before its first round (no fill racing an app's first requests).
+  - The full file at most once a day (an `XYZ` entry older than the cache would otherwise fetch it hourly).
+  - `parse` refuses a DOCTYPE, rates outside 0.0001–1e9, and rate text other than plain digits; the SQL lookup also ignores rates below 0.0001 (no division by zero, no bigint overflow).
+  - `fetch(get, base, full=False, conn=None)`: optional `conn`; None connects to `DATABASE_URL`.
+  - A category that arrives new with `_deleted` (no server row to send back) is kept as `hidden`.
+  - Archive title without a category: `No category`.
+  - Text with NUL or a lone surrogate is refused with 422 by a validator on both sync models (fields unchanged). Without it Postgres answered 500.
+  - Totals `waiting` for a book counts transfers into it too; budget answers to `PUT` are for the server's current month.
 
 ## Related
 [[money_spec]] · [[money/00-contract_spec]] · [[money/02-entries_spec]] · [[money/03-reports_spec]] · [[archive_spec]] · [[calendar_spec]] · [[2026-10-20-offline-latest-write-wins]] · [[2026-10-21-database-access-plain-sql]] · [[TECH]]
