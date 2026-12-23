@@ -117,6 +117,7 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
     api.include_router(notes.router)
     api.include_router(calendar.router)
     api.include_router(projects.router)
+    api.include_router(projects.ai_router)
     api.include_router(clients.router)
     api.include_router(archive.router)
     api.include_router(board.router)

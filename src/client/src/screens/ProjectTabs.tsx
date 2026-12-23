@@ -42,11 +42,12 @@ type FileTabs = {
 };
 
 type Props = {
-  project: Project;
+  project: Pick<Project, "folder" | "name">; // the AI page passes { folder: AI_FOLDER, name: AI_NAME } (ai-menu_spec.md)
   file: string | null; // the one shown on the focused side, from the address
-  board: boolean; // the Board tab is shown, from the address (?board=1)
-  onBoard: (on: boolean) => void; // sets the address: ?board=1, or back to the files
-  boardView: ReactNode;
+  // The Board tab, only when boardView is given (the AI page has none)
+  board?: boolean; // the Board tab is shown, from the address (?board=1)
+  onBoard?: (on: boolean) => void; // sets the address: ?board=1, or back to the files
+  boardView?: ReactNode;
   tabs: Tabs;
   onShow: (path: string | null) => void; // sets the address
   onChange: (tabs: Tabs) => void; // a tab closed or moved, a side clicked or split
@@ -98,7 +99,8 @@ export function FileTabButtons({ files, all, shown, active, onShow, onClose, noF
   );
 }
 
-export function ProjectTabs({ project, file, board, onBoard, boardView, tabs, onShow, onChange, explorer, readerFor }: Props) {
+export function ProjectTabs({ project, file, board = false, onBoard = () => {}, boardView, tabs, onShow, onChange, explorer, readerFor }: Props) {
+  const hasBoard = boardView !== undefined;
   const { key: visit } = useLocation(); // new on every click, also on the file already open
   const folder = project.folder;
   const [chats, setChats] = useState<string[]>([]);
@@ -227,7 +229,7 @@ export function ProjectTabs({ project, file, board, onBoard, boardView, tabs, on
     />
   );
 
-  const boardButton = <BoardTabButton on={tab === "board"} onClick={() => onBoard(true)} />;
+  const boardButton = hasBoard ? <BoardTabButton on={tab === "board"} onClick={() => onBoard(true)} /> : undefined;
 
   // A click on a side focuses it; clicks on its tabs set the address themselves
   const focusOn = (side: Side) => (e: MouseEvent) => {

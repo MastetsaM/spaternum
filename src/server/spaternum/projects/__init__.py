@@ -6,6 +6,7 @@ get(conn, id), list_projects(conn), ids_by_folder(conn, folders) (the board: nam
 """
 
 from spaternum.projects.data import get, ids_by_folder, list_archived, list_projects, restore
+from spaternum.projects.ai import router as ai_router
 from spaternum.projects.routes import router
 
-__all__ = ["router", "list_archived", "restore", "get", "list_projects", "ids_by_folder"]
+__all__ = ["router", "ai_router", "list_archived", "restore", "get", "list_projects", "ids_by_folder"]

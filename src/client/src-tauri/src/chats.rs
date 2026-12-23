@@ -198,7 +198,17 @@ mod links {
             return None;
         }
         let folder = session.strip_prefix("spaternum-")?;
-        let folder = folder.rsplit_once('_').map_or(folder, |(f, _)| f).to_string();
+        // without a final `_<digits>` (`spaternum-_ai` is the main chat `_ai`, not "")
+        let folder = match folder.rsplit_once('_') {
+            Some((f, n)) if !f.is_empty() && !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => f,
+            _ => folder,
+        }
+        .to_string();
+        // A hand-made tmux session (spaternum-_ai_x, spaternum-Foo) gives a folder no chat can have:
+        // the server would refuse the whole report for it, and the phone would lose every link.
+        if !crate::projects::session_ok(&folder, &session) {
+            return None;
+        }
         let pid = v["pid"].as_u64()?;
         Some((pid, ChatLink { folder, session, remote }))
     }
@@ -247,6 +257,19 @@ mod links {
         }
 
         #[test]
+        fn main_chats_link_to_ai() {
+            let running: Vec<String> = ["spaternum-_ai", "spaternum-_ai_3", "spaternum-site", "spaternum-site_12"]
+                .map(String::from)
+                .to_vec();
+            for (session, folder) in
+                [("spaternum-_ai", "_ai"), ("spaternum-_ai_3", "_ai"), ("spaternum-site", "site"), ("spaternum-site_12", "site")]
+            {
+                let file = format!(r#"{{"pid":7,"tmux":"{session}:@4.%4","bridgeSessionId":"session_01A"}}"#);
+                assert_eq!(link_from(&file, &running).unwrap().1.folder, folder, "{session}");
+            }
+        }
+
+        #[test]
         fn others_are_skipped() {
             let running = vec!["spaternum-site".to_string()];
             let no_remote = r#"{"pid":7,"tmux":"spaternum-site:@4.%4"}"#;
@@ -255,6 +278,25 @@ mod links {
             let not_running = r#"{"pid":7,"tmux":"spaternum-gone:@4.%4","bridgeSessionId":"session_01A"}"#;
             for file in [no_remote, not_a_chat, odd_id, not_running, "not json"] {
                 assert!(link_from(file, &running).is_none(), "{file}");
+            }
+        }
+
+        /// Security review (ai-menu): a tmux session the app didn't start but named `spaternum-…`
+        /// (by hand, or a leftover) with Remote Control on gives a folder no project or main chat can
+        /// have (`_ai_x`, `_`, `Foo`). chats.ts puts it in the report's `chats`, the server's Folder
+        /// rule refuses the whole report with 422, and the phone loses every chat link.
+        /// link_from should skip what check_session would refuse.
+        #[test]
+        fn sessions_no_chat_can_have_are_skipped() {
+            for session in ["spaternum-_ai_x", "spaternum-_ai_", "spaternum-_", "spaternum-__2", "spaternum-Foo", "spaternum-a_b_2"] {
+                let running = vec![session.to_string()];
+                let file = format!(r#"{{"pid":7,"tmux":"{session}:@4.%4","bridgeSessionId":"session_01A"}}"#);
+                let got = link_from(&file, &running);
+                assert!(
+                    got.as_ref().is_none_or(|(_, l)| crate::projects::check_session(&l.folder, &l.session).is_ok()),
+                    "{session} gave folder {:?}",
+                    got.map(|(_, l)| l.folder)
+                );
             }
         }
     }

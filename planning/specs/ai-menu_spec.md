@@ -9,7 +9,7 @@ It's built on what Projects already has. The AI library is the `ai/` git repo on
 A new section in the rail (PC) and the bottom bar (phone), after Projects: Home, Tools, Clients, Projects, **AI**.
 
 ## The AI page
-- **Same layout as a project page.** The main area has tabs: **Files**, then one per running main chat, then **+ New chat**, with **Open in a window** and **End chat** on the right. The tool panel shows the `ai/` file tree. No status, client, archive or "← All projects".
+- **Same layout as a project page.** The main area has tabs: **Files**, then one per running main chat, then **+ New chat**, with **Open in a window** and **End chat** on the right. The tool panel shows the `ai/` file tree. No status, client, archive, and no ← back to the grid in the header.
 - **Files:** everything in `ai/`: `shared.md`, `agents/`, `skills/`, `installed.md`, `about-me/`. They open, edit and save exactly as project files do, on the PC and the phone. Each save is a commit on the server.
 - **Main chats, PC:** Claude Code started in the PC's `ai/` clone (`~/Documents/Spaternum/ai/`) in tmux, shown in the app with xterm.js, the same as a project chat. There can be several. **+ New chat** starts another one, and **End chat** ends the open one after a confirm. Remote Control names: "AI", "AI 2", …
 - **Main chats, phone:** the same icon row as a project page. One icon per main chat running on the PC opens that chat's Remote Control session in the Claude app, and **+** asks the PC for a new main chat. It updates live, like project chats.
@@ -56,5 +56,19 @@ A new section in the rail (PC) and the bottom bar (phone), after Projects: Home,
 ## Open questions
 None for the design (Mihail followed the recommendations, 2026-12-22). The routes and names are left to the P0 contract.
 
+## Build plan
+Split on 2026-12-23 into four sub-specs in `planning/specs/ai-menu/`. The P0 contract fixes the routes and names: the library is **not** a project row but its own routes, `/api/ai/...`; it is `"ai"` in the API, live events and client keys (project ids are UUIDs), and `_ai` on the PC, so its tmux sessions are `spaternum-_ai`, `spaternum-_ai_2`, … (a project folder never has `_`). Main chats travel in the PC's existing chat report as a separate `main` list. The project page's reader, chat row, chat tabs and tree are reused as they are, given `projectId = "ai"` and `folder = "_ai"`.
+
+| Order | Sub-spec | Branch | Builds | Criteria |
+|---|---|---|---|---|
+| 1 | [[ai-menu/00-contract_spec]] | `feature/ai-menu-contract` | Names, API shapes with stubs, `ai_sync` stub, route and rail entry, empty AI screen, the small changes that make the project pieces reusable | 1 (rail, route), 8 (contract tests) |
+| 2a | [[ai-menu/01-server_spec]] | `feature/ai-menu-server` | `/api/ai` files, New agent / New skill, main chats, the watcher on `ai/` | 2 (server), 4 (server), 5 (server), 7, 8 |
+| 2b | [[ai-menu/02-pc_spec]] | `feature/ai-menu-pc` | `_ai` → the `ai/` clone for chats; pull when clean; one link per agent and skill in `~/.claude/` | 3, 6, 7 (links), 8 |
+| 2c | [[ai-menu/03-client_spec]] | `feature/ai-menu-client` | The AI page, the two buttons, the link step's message, main chats in the report | 1, 2, 3 (page), 4, 5, 6 (message), 7, 8 |
+
+- Every branch starts from `feature/ai-menu`. The contract runs alone; it is then **rebased on `main` once agile-dashboard is merged** (agile-dashboard changes `ProjectTabs`, `ProjectScreen`, `App.tsx`, `main.py`, `projects/__init__.py`, `files.py`), with the follow-up in its "After the rebase" step (the Board props become optional, so the AI page has no Board tab). 2a, 2b and 2c start from the merged contract, run in parallel and share no file. All merge back into `feature/ai-menu`, which merges into `main` when its tests pass.
+- **Not built in this run:** nothing from the criteria. Not checkable by an agent: tmux and Remote Control really starting, `/agents` and the skill list in a real chat, the real `ai/` repo on the Pi and the real `~/.claude/` (criteria 3, 4 and 6 in full); each sub-spec lists the device check steps. Also not built (planned in [[projects_spec]], not part of this spec): linking `shared.md` into `~/.claude/rules/` and answering "Trust this folder?" ahead, so the first main chat started from the phone may wait on the PC for that question.
+- **Open for Mihail:** when the PC pulls `ai/` (02/03: on opening the AI page, before a main chat starts, and on an `ai` files event while the page is open; not when a project chat starts); the name rule and the two templates (01); the new UI texts (03); a failed pull still refreshes the links (02).
+
 ## Related
-[[projects_spec]] · [[agile-dashboard_spec]] · [[tasks]] · [[PRD]] · [[2026-11-26-server-file-layout]] · [[2026-10-20-ai-claude-code-now]] · [[2026-12-22-tasks-on-board-via-mcp]]
+[[ai-menu/00-contract_spec]] · [[ai-menu/01-server_spec]] · [[ai-menu/02-pc_spec]] · [[ai-menu/03-client_spec]] · [[projects_spec]] · [[agile-dashboard_spec]] · [[tasks]] · [[PRD]] · [[2026-11-26-server-file-layout]] · [[2026-10-20-ai-claude-code-now]] · [[2026-12-22-tasks-on-board-via-mcp]]

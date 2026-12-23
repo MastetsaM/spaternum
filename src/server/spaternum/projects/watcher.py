@@ -1,7 +1,8 @@
 """The project watcher (planning/specs/projects_spec.md, Live updates).
 
 Every INTERVAL seconds, reads each active project's HEAD commit from git's ref files (no git process per check).
-When one moves, lists the paths changed between the two commits and sends one files event on the stream. This
+When one moves, lists the paths changed between the two commits and sends one files event on the stream. After the
+projects, the AI library (DATA_DIR/ai/) is checked the same way under the key "ai". This
 covers saves through the API and pushes from the PC alike. The first time a project is seen, its HEAD is only
 recorded. Runs in a thread of its own; errors are logged per project and never stop it.
 """
@@ -20,6 +21,8 @@ from spaternum import live
 from spaternum.projects import files
 
 log = logging.getLogger("spaternum.watcher")
+
+AI = "ai"  # the AI library's key in heads/errors and its "project" in files events (ai-menu_spec.md)
 
 INTERVAL = 2.0  # seconds between checks; read before each wait, so tests can shorten it
 
@@ -58,8 +61,8 @@ class Watcher:
     def __init__(self, pool: ConnectionPool, data_dir: Callable[[], Path]):
         self.pool = pool
         self.data_dir = data_dir  # asked each round: tests point the app at a temporary folder
-        self.heads: dict[UUID, str | None] = {}
-        self.errors: dict[UUID, str] = {}  # last error logged per project, so one problem isn't logged every round
+        self.heads: dict[UUID | str, str | None] = {}  # project id, or AI
+        self.errors: dict[UUID | str, str] = {}  # last error logged per project, so one problem isn't logged every round
         self.stop_event = threading.Event()
         self.thread = threading.Thread(target=self.run, name="project-watcher", daemon=True)
 
@@ -88,23 +91,29 @@ class Watcher:
     def check(self) -> None:
         """One round: every active project's HEAD; an event for each that moved."""
         projects = self.active_projects()
-        for gone in set(self.heads) - set(projects):  # archived meanwhile
+        for gone in set(self.heads) - set(projects) - {AI}:  # archived meanwhile; the AI library never is
             self.heads.pop(gone, None)
             self.errors.pop(gone, None)
         root = files.projects_dir(self.data_dir())
         for id, folder in projects.items():
             if self.stop_event.is_set():
                 return
-            try:
-                self.check_one(id, root / folder)
-                self.errors.pop(id, None)
-            except Exception as exc:
-                message = f"{type(exc).__name__}: {exc}"
-                if self.errors.get(id) != message:
-                    log.warning("project watcher: %s (%s) skipped: %s", folder, id, message)
-                    self.errors[id] = message
+            self.check_logged(id, root / folder, f"{folder} ({id})")
+        if not self.stop_event.is_set():
+            self.check_logged(AI, files.ai_dir(self.data_dir()), "the AI library")  # ai-menu/01-server_spec.md
 
-    def check_one(self, id: UUID, repo: Path) -> None:
+    def check_logged(self, id: UUID | str, repo: Path, label: str) -> None:
+        """check_one, its error logged once per problem (not every round) and never stopping the round."""
+        try:
+            self.check_one(id, repo)
+            self.errors.pop(id, None)
+        except Exception as exc:
+            message = f"{type(exc).__name__}: {exc}"
+            if self.errors.get(id) != message:
+                log.warning("project watcher: %s skipped: %s", label, message)
+                self.errors[id] = message
+
+    def check_one(self, id: UUID | str, repo: Path) -> None:
         head = read_head(repo)
         if id not in self.heads:
             self.heads[id] = head  # first sight: only record

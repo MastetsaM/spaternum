@@ -1,3 +1,4 @@
+mod ai;
 mod chats;
 mod projects;
 mod update;
@@ -16,6 +17,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             greet,
+            ai::ai_sync,
             projects::project_clone_state,
             projects::project_open_chat,
             projects::project_show_folder,

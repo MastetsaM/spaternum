@@ -6,6 +6,13 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import type { Settings } from "../api/settings";
 import { gitHost } from "./pc";
 
+/**
+ * The AI library's key on the PC (ai-menu_spec.md): its chats are `spaternum-_ai`, `spaternum-_ai_2`, …, named "AI",
+ * "AI 2" in Remote Control. A project folder is [a-z0-9-]+, never "_", so it can't clash.
+ */
+export const AI_FOLDER = "_ai";
+export const AI_NAME = "AI";
+
 export type ChatEvent = { kind: "data"; bytes: number[] } | { kind: "exit" };
 
 export function firstChat(folder: string): string {
