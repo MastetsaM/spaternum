@@ -18,6 +18,7 @@ import {
   outermost,
   parseKey,
   splitKeys,
+  writeEach,
 } from "../notes/several";
 import { archiveFolder, archiveNote, updateFolder, updateNote } from "../notes/store";
 import type { Folder, Note } from "../sync/db";
@@ -36,25 +37,6 @@ export type NotesSelectionProps = {
 
 type Busy = "archive" | "move" | null;
 const NO_TARGET = "\u0000none"; // the "Move to…" option; never a folder id
-
-/**
- * Runs the writes one after another. Returns the keys that failed and the last error;
- * a failed write doesn't stop the rest.
- */
-async function writeEach(keys: string[], write: (key: string) => Promise<void>) {
-  const failed: string[] = [];
-  let error: unknown = null;
-  for (const key of keys) {
-    try {
-      await write(key);
-    } catch (e) {
-      console.error(e);
-      failed.push(key);
-      error = e;
-    }
-  }
-  return { failed, error };
-}
 
 export function NotesSelectionActions({ selected, notes, folders, set, end }: NotesSelectionProps) {
   const [busy, setBusy] = useState<Busy>(null);

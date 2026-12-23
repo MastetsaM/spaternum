@@ -168,3 +168,25 @@ export function failureMessage(failed: number, verb: "archived" | "moved", error
   const reason = error instanceof Error ? error.message : String(error);
   return `${failed} couldn't be ${verb} on this device: ${reason}`;
 }
+
+/**
+ * Runs the writes one after another; a failed one doesn't stop the rest. Returns the keys that
+ * failed (in order) and the last error, so the screen can keep just those selected and say why.
+ */
+export async function writeEach(
+  keys: readonly string[],
+  write: (key: string) => Promise<void>,
+): Promise<{ failed: string[]; error: unknown }> {
+  const failed: string[] = [];
+  let error: unknown = null;
+  for (const key of keys) {
+    try {
+      await write(key);
+    } catch (e) {
+      console.error(e);
+      failed.push(key);
+      error = e;
+    }
+  }
+  return { failed, error };
+}

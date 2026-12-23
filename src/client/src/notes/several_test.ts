@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Folder, Note } from "../sync/db";
 import {
   archiveQuestion,
@@ -12,6 +12,7 @@ import {
   noteKey,
   outermost,
   splitKeys,
+  writeEach,
 } from "./several";
 
 const T = "2026-12-22T10:00:00.000Z";
@@ -132,5 +133,22 @@ describe("failureMessage", () => {
   it("names the count, the verb and the reason", () => {
     expect(failureMessage(2, "archived", new Error("storage full"))).toBe("2 couldn't be archived on this device: storage full");
     expect(failureMessage(1, "moved", "nope")).toBe("1 couldn't be moved on this device: nope");
+  });
+});
+
+describe("writeEach", () => {
+  it("writes one after another and keeps going after a failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const done: string[] = [];
+    const result = await writeEach(["a", "b", "c", "d"], async (key) => {
+      if (key === "b" || key === "d") throw new Error(`no ${key}`);
+      done.push(key);
+    });
+    expect(done).toEqual(["a", "c"]);
+    expect(result.failed).toEqual(["b", "d"]);
+    expect((result.error as Error).message).toBe("no d");
+  });
+  it("reports nothing when every write works", async () => {
+    expect(await writeEach(["a"], async () => {})).toEqual({ failed: [], error: null });
   });
 });
