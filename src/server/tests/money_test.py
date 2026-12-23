@@ -212,6 +212,15 @@ def test_put_budget_sets_clears_and_answers_the_current_month(client):
     assert sql("SELECT limit_cents FROM money_budgets") == [{"limit_cents": None}]  # cleared, not deleted
 
 
+def test_put_budget_answers_the_month_asked_for(client):
+    put(client, entry(occurred_on="2026-03-10", amount_cents=400))
+    response = client.put(f"/api/money/budgets/{FOOD}?month=2026-03", json={"limit_cents": 1000})
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["month"], body["limit_cents"], body["used_cents"]) == ("2026-03", 1000, 400)
+    assert client.put(f"/api/money/budgets/{FOOD}?month=0000-01", json={"limit_cents": 1000}).status_code == 422
+
+
 def test_put_budget_unknown_category_is_404(client):
     response = client.put(f"/api/money/budgets/{UNKNOWN}", json={"limit_cents": 100})
     assert response.status_code == 404

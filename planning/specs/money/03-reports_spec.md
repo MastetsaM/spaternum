@@ -75,6 +75,7 @@ The project page's box (later, see above); charts; yearly summary and export ([[
 - Client page box shows this year by default.
 
 ## Results
+- **After the live check (2026-12-23):** a new budget didn't show after Set, because the view read the list again right away and the server commits after answering (see `fix/commit-before-response`). Now `PUT /api/money/budgets/{id}` takes an optional `month` (default: the current month) and the view puts the answer straight into its list (`replaceBudget` in `money/reports.ts`, tested); no second read.
 (2026-12-23, `feature/money-reports`)
 - Built as listed: `money/reports.ts` and `money/categories.ts` with tests (`pnpm test`: 427 passing, 30 files), the four views, and one line plus one import in `ClientsScreen.tsx`. The money box sits at the end of the projects list, so it shows on both the active and the archived client page. `pnpm exec tsc --noEmit`, `pnpm build` and the whole server suite on `spaternum_test_money_reports` (353) pass.
 - Checked in offscreen WebKit at 1100 px and 400 px against stubbed answers in the contract's shapes: budgets (set, edit, Remove limit, over/near, waiting, archived category), totals (three ranges, both books, an empty month, an archived client, an unknown project, rate error, offline, `500`), categories (duplicate refused, rename, archive notice, restore, offline add), the client box (this year / all time, no money, offline + Retry), and Back from a client link to Totals. No console errors or unhandled rejections.

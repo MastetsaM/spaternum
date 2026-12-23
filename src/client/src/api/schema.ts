@@ -683,7 +683,8 @@ export interface paths {
         get?: never;
         /**
          * Set Budget
-         * @description Sets (EUR cents, > 0) or clears (null) a category's monthly limit; answers it for the current month.
+         * @description Sets (EUR cents, > 0) or clears (null) a category's monthly limit; answers it for `month` (default: the
+         *     current month), so the screen can show the answer without reading the list again.
          */
         put: operations["set_budget_api_money_budgets__category_id__put"];
         post?: never;
@@ -3400,7 +3401,9 @@ export interface operations {
     };
     set_budget_api_money_budgets__category_id__put: {
         parameters: {
-            query?: never;
+            query?: {
+                month?: string | null;
+            };
             header?: {
                 authorization?: string;
             };

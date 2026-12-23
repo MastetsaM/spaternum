@@ -8,7 +8,15 @@ import { useEffect, useState, type FormEvent } from "react";
 import { loadSettings } from "../../api/settings";
 import { getBudgets, setBudget } from "../../money/api";
 import { amountCents } from "../../money/entries";
-import { barWidth, budgetRows, centsInput, categoriesWithoutBudget, moneyError, type BudgetRow } from "../../money/reports";
+import {
+  barWidth,
+  budgetRows,
+  centsInput,
+  categoriesWithoutBudget,
+  moneyError,
+  replaceBudget,
+  type BudgetRow,
+} from "../../money/reports";
 import { useCategories } from "../../money/store";
 import { BOOK_LABELS, type Budget } from "../../money/types";
 import { monthLabel } from "../../money/view";
@@ -62,8 +70,10 @@ export function BudgetsView({ book, month }: ViewProps) {
     setBusy(true);
     setSaveError(null);
     try {
-      await setBudget(settings, categoryId, limitCents);
-      setAttempt((n) => n + 1); // read the month again: the answer is for the current month, not necessarily this one
+      // The answer is the budget for the month shown: put it in the list straight away. Reading the list again
+      // right after the save could miss it (the server commits after answering; see the run log, 2026-12-23).
+      const answer = await setBudget(settings, categoryId, limitCents, month);
+      setBudgets((list) => replaceBudget(list, answer));
       return true;
     } catch (e) {
       setSaveError({ where, text: moneyError(e, `${OFFLINE} — nothing was saved.`) });

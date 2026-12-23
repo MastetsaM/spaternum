@@ -54,9 +54,12 @@ def list_budgets(month: Month, book: Book, conn: Connection = Depends(get_conn))
 
 
 @router.put("/budgets/{category_id}", response_model=Budget)
-def set_budget(category_id: UUID, change: BudgetChange, conn: Connection = Depends(get_conn)):
-    """Sets (EUR cents, > 0) or clears (null) a category's monthly limit; answers it for the current month."""
-    budget = data.set_budget(conn, category_id, change.limit_cents, date.today().strftime("%Y-%m"))
+def set_budget(
+    category_id: UUID, change: BudgetChange, month: Month | None = None, conn: Connection = Depends(get_conn)
+):
+    """Sets (EUR cents, > 0) or clears (null) a category's monthly limit; answers it for `month` (default: the
+    current month), so the screen can show the answer without reading the list again."""
+    budget = data.set_budget(conn, category_id, change.limit_cents, month or date.today().strftime("%Y-%m"))
     if budget is None:
         raise HTTPException(404, "no such category")
     log.info("budget %s: %s", category_id, change.limit_cents)

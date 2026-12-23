@@ -267,3 +267,11 @@ export function moneyError(e: unknown, offline: string): string {
   }
   return status === 401 ? "Token rejected" : `Server error ${status}`;
 }
+
+/** The budget list after a save answered `answer`: the category's row replaced or added, or dropped when its limit
+ * was removed. A list not loaded yet stays as it is. */
+export function replaceBudget(list: Budget[] | null, answer: Budget): Budget[] | null {
+  if (list === null) return null;
+  const others = list.filter((b) => b.category_id !== answer.category_id);
+  return answer.limit_cents === null || answer.limit_cents === undefined ? others : [...others, answer];
+}

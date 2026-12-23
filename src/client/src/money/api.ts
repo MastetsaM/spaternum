@@ -19,9 +19,14 @@ export function getBudgets(settings: Settings, month: string, book: Book): Promi
   return call(settings, `/api/money/budgets${query({ month, book })}`);
 }
 
-/** A limit in EUR cents (> 0), or null to remove it. */
-export function setBudget(settings: Settings, categoryId: string, limitCents: number | null): Promise<Budget> {
-  return call(settings, `/api/money/budgets/${encodeURIComponent(categoryId)}`, {
+/** A limit in EUR cents (> 0), or null to remove it; the answer is that category's budget for `month`. */
+export function setBudget(
+  settings: Settings,
+  categoryId: string,
+  limitCents: number | null,
+  month?: string,
+): Promise<Budget> {
+  return call(settings, `/api/money/budgets/${encodeURIComponent(categoryId)}${month ? query({ month }) : ""}`, {
     method: "PUT",
     body: JSON.stringify({ limit_cents: limitCents }),
   });

@@ -10,6 +10,7 @@ import {
   isRangeChoice,
   moneyError,
   partyBooks,
+  replaceBudget,
   partyIds,
   rangeFor,
   rateStatusText,
@@ -321,5 +322,19 @@ describe("moneyError", () => {
   });
   it("shows anything else as text", () => {
     expect(moneyError(new TypeError("boom"), "x")).toBe("TypeError: boom");
+  });
+});
+
+describe("replaceBudget", () => {
+  const b = (id: string, limit: number | null) =>
+    ({ category_id: id, limit_cents: limit, used_cents: 0, month: "2026-03" }) as unknown as Parameters<typeof replaceBudget>[1];
+  it("adds a new budget, replaces an existing one and drops a removed one", () => {
+    const list = [b("a", 100), b("b", 200)];
+    expect(replaceBudget(list, b("c", 300))?.map((x) => x.category_id)).toEqual(["a", "b", "c"]);
+    expect(replaceBudget(list, b("a", 150))?.find((x) => x.category_id === "a")?.limit_cents).toBe(150);
+    expect(replaceBudget(list, b("b", null))?.map((x) => x.category_id)).toEqual(["a"]);
+  });
+  it("leaves a list that isn't loaded yet alone", () => {
+    expect(replaceBudget(null, b("a", 100))).toBeNull();
   });
 });
