@@ -72,7 +72,7 @@ While writes run, both actions are disabled and read "Archiving…" / "Moving…
 - Hundreds selected: writes go one by one; the bar shows "Archiving…" until done.
 - Back during the writes: selecting ends; writes already started finish (they're local and quick). Failures then show on the page.
 - The selection shrinks to one note while the question is open (that row left by sync): the question reads "Archive 1 item? Restore it from the Archive page."
-- Phone under 700 px: the Move to drop-down takes the full width on the bar's second line.
+- Phone under 700 px: the Move to drop-down fills the rest of the bar's second line, beside Archive (live check 2026-12-23).
 
 ## Out of scope
 Tags and Pin for several notes. Undo. Drag and drop. Any server change.
