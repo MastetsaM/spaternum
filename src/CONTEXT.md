@@ -40,7 +40,7 @@ Run, migrate and test commands are at the top of `spaternum/main.py`, `spaternum
 |---|---|
 | `spaternum/main.py` | Builds the app: routers, `/health`, CORS, the 503 handler for "database down", and Claude's `/mcp` routes (outside `/api`; left out if the MCP package doesn't import) |
 | `spaternum/config.py` | Settings from environment variables (`DATABASE_URL`, `API_TOKEN`, `DATA_DIR`, `LOG_LEVEL`, optional `CLAUDE_TOKEN`: Claude access is off when it's empty or equals `API_TOKEN`) |
-| `spaternum/db.py` | Postgres connection pool; `get_conn` for routes |
+| `spaternum/db.py` | Postgres connection pool; `Conn` for routes: commits before the response is sent ([[2026-12-23-commit-before-response]]) |
 | `spaternum/auth.py` | `require_token`: the Bearer token check on every `/api` route |
 | `spaternum/logs.py` | Plain-text logs to stdout, one line per request |
 | `spaternum/migrate.py` | Applies `<module>/migrations/NNN_*.sql` in order, each once |

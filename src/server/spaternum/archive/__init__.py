@@ -6,12 +6,11 @@ import logging
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
-from psycopg import Connection
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from spaternum import board, calendar, clients, money, notes, projects
-from spaternum.db import get_conn
+from spaternum.db import Conn
 
 log = logging.getLogger("spaternum.archive")
 
@@ -31,7 +30,7 @@ class ArchivedItem(BaseModel):
 
 
 @router.get("", response_model=list[ArchivedItem])
-def list_archived(type: str | None = None, conn: Connection = Depends(get_conn)):
+def list_archived(conn: Conn, type: str | None = None):
     """Everything archived, newest first. type: folder, note, recording, event, series, project, client, card or entry."""
     items = [
         {"module": name, **item}
@@ -48,7 +47,7 @@ class Restored(BaseModel):
 
 
 @router.post("/{module}/{id}/restore", response_model=Restored)
-def restore(module: str, id: UUID, conn: Connection = Depends(get_conn)):
+def restore(module: str, id: UUID, conn: Conn):
     if module not in MODULES:
         raise HTTPException(404, f"unknown module {module}")
     if not MODULES[module].restore(conn, id):

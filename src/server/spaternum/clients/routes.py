@@ -5,12 +5,11 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
-from psycopg import Connection
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
 from spaternum.clients import data
-from spaternum.db import get_conn
+from spaternum.db import Conn
 
 log = logging.getLogger("spaternum.clients")
 
@@ -51,29 +50,29 @@ def found(client: dict | None) -> dict:
 
 
 @router.get("", response_model=list[Client])
-def list_clients(conn: Connection = Depends(get_conn)):
+def list_clients(conn: Conn):
     return data.list_clients(conn)
 
 
 @router.post("", response_model=Client, status_code=201)
-def create(new: NewClient, conn: Connection = Depends(get_conn)):
+def create(new: NewClient, conn: Conn):
     client = data.create(conn, new.name, new.notes)
     log.info("created client %s", client["id"])
     return client
 
 
 @router.get("/{id}", response_model=Client)
-def get(id: UUID, conn: Connection = Depends(get_conn)):
+def get(id: UUID, conn: Conn):
     return found(data.find(conn, id))
 
 
 @router.patch("/{id}", response_model=Client)
-def change(id: UUID, fields: ClientChange, conn: Connection = Depends(get_conn)):
+def change(id: UUID, fields: ClientChange, conn: Conn):
     return found(data.change(conn, id, fields.model_dump(exclude_unset=True)))
 
 
 @router.post("/{id}/archive", response_model=ClientArchived)
-def archive(id: UUID, conn: Connection = Depends(get_conn)):
+def archive(id: UUID, conn: Conn):
     if not data.archive(conn, id):
         raise HTTPException(404, "no such client, or already archived")
     log.info("archived client %s", id)

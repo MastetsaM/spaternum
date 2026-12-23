@@ -46,6 +46,10 @@ Where each piece lives in the code: `src/CONTEXT.md`.
 - Recording on Android only; the PC streams from the server ([[voice-notes_spec]]). Local audio: Android app storage. Deleted from the device only after upload + transcription + Mihail's validation of the transcript; then played by streaming from the server ([[2026-10-21-local-files-location]]).
 - Server stores the file on the HDD at `/data/audio/<uuid>.webm`; the path is derived from the id, not stored. The DB row keeps id, timestamps, duration, size, upload time, and later transcript ([[voice-notes_spec]]).
 
+### Database access in routes
+- A route takes `conn: Conn` (`spaternum/db.py`): one pooled connection, committed **when the route returns, before the response is sent**, rolled back if it raises. A failed commit becomes an error response (503 "database unavailable" when Postgres is gone). Never `Depends(get_conn)` — FastAPI's default runs the commit after the response; a test fails if it appears ([[2026-12-23-commit-before-response]]).
+- A streaming response that needs the database while it streams opens its own connection (as `/api/events` does).
+
 ### API contract
 - FastAPI publishes an OpenAPI schema at `/openapi.json`.
 - Client types are generated from it with `openapi-typescript` — never hand-written. Every JSON route declares its response shape (sync pull/push declare theirs for the schema only, so timestamps keep the `toISOString()` format); a test fails if one is missing.

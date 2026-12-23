@@ -7,11 +7,10 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from psycopg import Connection
+from fastapi import APIRouter, HTTPException, Query
 
 from spaternum import sync
-from spaternum.db import get_conn
+from spaternum.db import Conn
 from spaternum.money import data, rates
 from spaternum.money.models import Budget, BudgetChange, PartyTotals, RateStatus, Totals
 from spaternum.money.tables import CATEGORIES, ENTRIES, Book, Day
@@ -44,7 +43,7 @@ def checked_range(from_: date | None, to: date | None) -> None:
 
 
 @router.get("/budgets", response_model=list[Budget])
-def list_budgets(month: Month, book: Book, conn: Connection = Depends(get_conn)):
+def list_budgets(conn: Conn, month: Month, book: Book):
     """Every category of the book with a limit (hidden ones too), by name, with what's used that month (expenses
     only, in EUR) and how many of that month's expenses still wait for a rate."""
     try:
@@ -55,7 +54,7 @@ def list_budgets(month: Month, book: Book, conn: Connection = Depends(get_conn))
 
 @router.put("/budgets/{category_id}", response_model=Budget)
 def set_budget(
-    category_id: UUID, change: BudgetChange, month: Month | None = None, conn: Connection = Depends(get_conn)
+    category_id: UUID, change: BudgetChange, conn: Conn, month: Month | None = None
 ):
     """Sets (EUR cents, > 0) or clears (null) a category's monthly limit; answers it for `month` (default: the
     current month), so the screen can show the answer without reading the list again."""
@@ -67,28 +66,28 @@ def set_budget(
 
 
 @router.get("/totals", response_model=Totals)
-def totals(book: Book | None = None, from_: From = None, to: To = None, conn: Connection = Depends(get_conn)):
+def totals(conn: Conn, book: Book | None = None, from_: From = None, to: To = None):
     """Totals per book, category, client and project for the dates given (both optional, inclusive)."""
     checked_range(from_, to)
     return data.totals(conn, book, from_, to)
 
 
 @router.get("/totals/clients/{id}", response_model=PartyTotals)
-def client_totals(id: UUID, from_: From = None, to: To = None, conn: Connection = Depends(get_conn)):
+def client_totals(id: UUID, conn: Conn, from_: From = None, to: To = None):
     """One client's income and costs per book. An id with no entries answers zeros, not 404."""
     checked_range(from_, to)
     return data.party_totals(conn, "client_id", id, from_, to)
 
 
 @router.get("/totals/projects/{id}", response_model=PartyTotals)
-def project_totals(id: UUID, from_: From = None, to: To = None, conn: Connection = Depends(get_conn)):
+def project_totals(id: UUID, conn: Conn, from_: From = None, to: To = None):
     """One project's income and costs per book, as for a client."""
     checked_range(from_, to)
     return data.party_totals(conn, "project_id", id, from_, to)
 
 
 @router.get("/rates/status", response_model=RateStatus)
-def rate_status(conn: Connection = Depends(get_conn)):
+def rate_status(conn: Conn):
     """How the ECB rates stand: the newest day cached, the last fetch attempt and its error, entries waiting."""
     st = rates.status()
     return {
