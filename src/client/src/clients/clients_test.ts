@@ -40,6 +40,6 @@ describe("clients", () => {
 
   it("opens an active client's page, or the Archive filtered to clients", () => {
     expect(clientHref(acme)).toBe("/clients/c1");
-    expect(clientHref(old)).toBe("/tools/archive?type=client");
+    expect(clientHref(old)).toBe("/archive?type=client");
   });
 });

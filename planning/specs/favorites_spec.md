@@ -15,7 +15,7 @@ The left side panel (☰ drawer on the phone) lists every tool. As tools grow, t
 
 ## Saved on each device
 Each device has **its own favorites and order** (Mihail, 2026-10-28). The PC and the phone can differ, and the server isn't involved.
-- Kept in `localStorage` under `spaternum.favoriteTools`: a JSON list of tool keys (`notes`, `voice-notes`, `archive`) **in display order**.
+- Kept in `localStorage` under `spaternum.favoriteTools`: a JSON list of tool keys (`notes`, `calendar`; `archive` until it became a section on 2026-12-23, and an old saved `archive` is simply ignored) **in display order**.
 - Unknown keys (e.g. a tool removed later) are ignored. A missing or broken value means the default: every tool.
 - A first version synced the list through a server `settings` table. That came from a misunderstanding of the question and was removed the same day, before reaching main.
 

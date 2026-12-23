@@ -1,5 +1,5 @@
 // The shared Archive page: everything archived, from every module, with a type filter and Restore.
-// The filter is in the address (`#/tools/archive?type=client`), so other pages can link to it filtered.
+// The filter is in the address (`#/archive?type=client`), so other pages can link to it filtered.
 // Online only — it calls the server each time; restored items come back to devices through sync.
 // Several rows can be selected and restored at once (select-several_spec.md): the selection piece is
 // in select/, the bar's actions in ArchiveSelection.tsx.

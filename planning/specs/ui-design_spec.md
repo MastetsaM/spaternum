@@ -78,7 +78,7 @@ Asked for by Mihail on 2026-10-28.
 **Result (2026-10-28):** Mihail checked it on the PC and it works. 3 Vitest tests in `layout/widths_test.ts`.
 
 ## Phone
-- Narrow window = `max-width: 700px`. Sections go in the bottom bar. The side panel and tool panel slide over the content (85% wide, max 320px) with a dim backdrop. The slide is the only animation (0.2s).
+- Narrow window = `max-width: 700px`. Sections go in the bottom bar, sharing its width equally (seven since Archive became a section on 2026-12-23: about 51px each at 360px; a label that doesn't fit is cut with …). The side panel and tool panel slide over the content (85% wide, max 320px) with a dim backdrop. The slide is the only animation (0.2s).
 - The app is padded clear of the status bar, navigation bar and keyboard (`MainActivity.kt`).
 
 ## Calendar

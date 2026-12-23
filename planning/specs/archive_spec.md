@@ -21,7 +21,7 @@ One place for everything archived, from every module: the shared Archive page li
 All 5 criteria met; 4 tests in `tests/archive_test.py` pass (37 server tests in total).
 
 ## Client page (block 9)
-The Archive tool (`/tools/archive`) shows the list above. Online only: it calls the server directly, nothing is kept on the device ([[2026-10-21-sync-rxdb]]).
+The Archive section (`/archive`; a tool under Tools at `/tools/archive` until 2026-12-23, when Mihail made it its own section, last in the rail and bottom bar; the old address still opens it, filter kept) shows the list above. Online only: it calls the server directly, nothing is kept on the device ([[2026-10-21-sync-rxdb]]).
 - **List:** one row per entry, newest first as the server sends it: type, title, archived date-time in local time, **Restore**. A folder adds "N items". An untitled note with recordings shows its first recording's `recorded_at` in local time instead. A recording archived on its own shows as "Recording in <note title>" ([[notes-recordings_spec]]).
 - **Filter:** All · Notes · Folders · Recordings · Events · Repeating events · Projects (added 2026-12-11, [[projects_spec]]) · Clients (added 2026-12-22, [[clients_spec]]) · Money (`entry`, added 2026-12-23, [[money_spec]]), above the list; picking one calls `?type=` (`event`, `series`; the last two added 2026-10-30 with the calendar, [[calendar_spec]]).
 - **Restore:** one tap, no confirmation (nothing is lost — it can be archived again). The row leaves the list; the item comes back to devices through sync. A `404` means it was already restored elsewhere → the row leaves the list with a short note.

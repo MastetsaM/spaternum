@@ -21,7 +21,7 @@ export const FILTERS = [
   { type: "entry", label: "Money" },
 ] as const;
 
-/** The filter named in the address (`#/tools/archive?type=client`); unknown or none → "" (everything). */
+/** The filter named in the address (`#/archive?type=client`); unknown or none → "" (everything). */
 export function filterFromAddress(type: string | null): string {
   return FILTERS.some((f) => f.type === type) ? type! : "";
 }
