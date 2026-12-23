@@ -38,4 +38,15 @@ describe("select-several: a folder in a loop (two offline moves)", () => {
     // as if "everything is already there".
     expect(movePlan([folderKey("a")], null, loop, NO_NOTES).folderIds).toEqual(["a"]);
   });
+
+  it("outermost keeps one of two looped folders selected together (the first selected), so something is written", () => {
+    expect(outermost([folderKey("a"), folderKey("b")], loop, NO_NOTES)).toEqual([folderKey("a")]);
+    expect(outermost([folderKey("b"), folderKey("a")], loop, NO_NOTES)).toEqual([folderKey("b")]);
+  });
+
+  it("outermost still drops a folder or note inside a looped folder that is selected", () => {
+    const withChild = [...loop, folder("c", "b")];
+    const note = { id: "n", folder_id: "b" } as Note;
+    expect(outermost([folderKey("a"), folderKey("b"), folderKey("c"), "note:n"], withChild, [note])).toEqual([folderKey("a")]);
+  });
 });

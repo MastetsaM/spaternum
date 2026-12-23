@@ -48,14 +48,25 @@ export function outermost(keys: readonly string[], folders: Folder[], notes: Not
   const byId = new Map(folders.map((f) => [f.id, f]));
   const ids = new Set(byId.keys());
   const noteFolder = new Map(notes.map((n) => [n.id, n.folder_id]));
-  // True when a selected folder is somewhere above, starting the walk at `start`
-  const underChosen = (start: string | null): boolean => {
-    const seen = new Set<string>(); // a loop (two offline moves) must not run forever
+  const order = new Map(folderIds.map((id, i) => [id, i] as const));
+  // The folders above `start`, nearest first; stops at the top or where a loop comes round again
+  const above = function* (start: string | null, seen = new Set<string>()) {
     let id = start;
     while (id && !seen.has(id)) {
-      if (chosen.has(id)) return true;
       seen.add(id);
+      yield id;
       id = shownFolder(byId.get(id)?.parent_id, ids);
+    }
+  };
+  // True when a selected folder is somewhere above, starting the walk at `start`. `self` is the
+  // folder being checked. In a loop (A in B and B in A, after two offline moves) the walk comes back
+  // to it: it must not count as a selected folder above itself, and of the selected folders in the
+  // same loop only the first in the selection is kept, so one of them is still written.
+  const underChosen = (start: string | null, self?: string): boolean => {
+    for (const id of above(start, new Set(self ? [self] : []))) {
+      if (!chosen.has(id)) continue;
+      const sameLoop = self !== undefined && [...above(id)].includes(self);
+      if (!sameLoop || order.get(id)! < order.get(self!)!) return true;
     }
     return false;
   };
@@ -64,7 +75,7 @@ export function outermost(keys: readonly string[], folders: Folder[], notes: Not
     if (!parsed) return false;
     if (parsed.kind === "note") return !underChosen(shownFolder(noteFolder.get(parsed.id), ids));
     const folder = byId.get(parsed.id);
-    return !folder || !underChosen(shownFolder(folder.parent_id, ids));
+    return !folder || !underChosen(shownFolder(folder.parent_id, ids), folder.id);
   });
 }
 

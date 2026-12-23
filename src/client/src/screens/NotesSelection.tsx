@@ -70,9 +70,14 @@ export function NotesSelectionActions({ selected, notes, folders, set, end }: No
   const archive = async () => {
     setConfirming(false);
     setMessage("");
-    setBusy("archive");
     // Items inside a selected folder go along with it: only the outermost are written
-    const { failed, error } = await writeEach(outermost(selected, folders, notes), (key) => {
+    const plan = outermost(selected, folders, notes);
+    if (plan.length === 0) {
+      setMessage("Nothing to archive."); // never end selecting with nothing written and nothing said
+      return;
+    }
+    setBusy("archive");
+    const { failed, error } = await writeEach(plan, (key) => {
       const parsed = parseKey(key);
       if (parsed?.kind === "folder") return archiveFolder(parsed.id);
       if (parsed?.kind === "note") return archiveNote(parsed.id);
@@ -111,7 +116,8 @@ export function NotesSelectionActions({ selected, notes, folders, set, end }: No
     const plan = movePlan(selected, targetId, folders, notes);
     const keys = [...plan.folderIds.map(folderKey), ...plan.noteIds.map(noteKey)];
     if (keys.length === 0) {
-      end(); // everything is already there
+      // Never end selecting with nothing written and nothing said; the selection stays
+      setMessage(targetId === null ? "Already at the top level — nothing moved." : "Already in that folder — nothing moved.");
       return;
     }
     setBusy("move");
