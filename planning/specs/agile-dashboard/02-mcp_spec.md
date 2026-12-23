@@ -136,8 +136,17 @@ Archive and restore through MCP (parent spec); a switch in the app; per-project 
 - **`tasks.md` leaves the template now**, with the rest of the template wording, rather than waiting for the import of existing projects.
 - **Steps go into `ops/CONTEXT.md`**, where the Pi's setup already lives.
 
-## Results
-(Filled in by the track.)
+## Results (2026-12-23, track built)
+- **Built:** `board/mcp.py` (auth wrapper → SDK session manager, the eleven tools, logging middleware), `board_mcp_test.py` (29 tests), the template's `.mcp.json`, `create tasks` and `planning/CONTEXT.md` wording, `tasks.md` out of the template, `{{FOLDER}}` in `files.py`, [[projects_spec]] Template section, `ops/CONTEXT.md` "Claude's board access".
+- **Tool errors carry the SDK's prefix:** mcp 2.4.0 wraps every `ToolError` as `Error executing tool <name>: <message>`; the messages above follow it. The log line drops the prefix.
+- **Logging is SDK middleware** (`MCPServer(middleware=...)`), so bad arguments and unknown tools get their line too.
+- **Sync tools run in a thread** (the SDK calls `anyio.to_thread.run_sync` for non-async tools); the folder lookup in the wrapper is sent to a thread by hand. The database down during the lookup → `503 {"detail": "database unavailable"}`, as `/api`.
+- **The project reaches the tools through the ASGI scope** (`spaternum.project`), read from `ctx.request_context.request.scope`: in stateless mode the SDK runs each request in its own task group, so a context variable set in the wrapper wouldn't reach the tool.
+- **Malformed ids** are "no such card in this project" (card) or "the feature belongs to another project" (feature), the same words as unknown ones. `set_blocked` with `blocked: false` clears the reason. Empty comment → "the comment is empty"; a bad date → "'x' is not a date — write it YYYY-MM-DD".
+- **Cards as Claude sees them:** no project fields; `feature` as `{id, name}`; `list_cards` leaves out the description and timestamps (shorter), the other card answers include them.
+- **Contract test changed:** `board_contract_test.py`'s placeholder test (`404 "Claude access isn't built yet"`) now expects the switch-off (`403`), still without a redirect.
+- **Board events:** a test checks every MCP write reaches `data.changed`; another listens on `sync` and, while `changed` is the contract's stub, stands in for 01's body. Rerun after [[01-server_spec]] merges.
+- **`.mcp.json` checked against the Claude Code docs (2026-12-23):** `type: "http"`, `url`, `headers`, `${VAR}` expanded in both. Two differences from the failure paths above: an unset variable doesn't stop the server loading — Claude Code warns in `claude mcp list` / `/mcp` and sends the `${VAR}` text as is (so the board answers `401`, or the address fails); and Claude Code reads some *credential* variables as empty in `url`/`headers` (its own `ANTHROPIC_*`, cloud ones, `NPM_TOKEN`…). `SPATERNUM_CLAUDE_TOKEN` isn't on the documented examples, but it couldn't be tried tonight: check step 7.
 
 ## Related
 [[agile-dashboard_spec]] · [[00-contract_spec]] · [[01-server_spec]] · [[03-client_spec]] · [[projects_spec]] · [[2026-12-22-tasks-on-board-via-mcp]] · [[2026-10-20-auth-tailscale-api-token]] · [[TECH]]

@@ -143,6 +143,24 @@ def test_create_makes_a_git_repo_from_the_template(client, data_dir):
     assert project["folder"] == "tese-acao"
 
 
+def test_create_adds_mcp_json_with_the_folder_and_no_secrets(client, data_dir):
+    """The board's MCP server for Claude Code (02-mcp_spec): the folder filled in, address and token left to the
+    PC's environment."""
+    create(client, "Tese Ação")
+    folder = data_dir / "projects" / "tese-acao"
+    text = (folder / ".mcp.json").read_text()
+    assert "{{" not in text
+    server = json.loads(text)["mcpServers"]["spaternum"]
+    assert server == {
+        "type": "http",
+        "url": "${SPATERNUM_URL}/mcp",
+        "headers": {"Authorization": "Bearer ${SPATERNUM_CLAUDE_TOKEN}", "X-Spaternum-Project": "tese-acao"},
+    }
+    assert ".mcp.json" in git(folder, "ls-files")
+    assert not (folder / "planning" / "tasks" / "tasks.md").exists()
+    assert "Tasks live on the project's board in Spaternum" in (folder / "CLAUDE.md").read_text()
+
+
 def test_a_push_updates_the_files_on_the_server(client, data_dir, tmp_path_factory):
     create(client, "Pushed")
     server = data_dir / "projects" / "pushed"
@@ -168,7 +186,7 @@ def test_tree_lists_files_and_folders_without_git(client):
     assert paths == sorted(paths)
     assert {"path": "CLAUDE.md", "kind": "file"} in tree
     assert {"path": "planning/specs", "kind": "folder"} in tree
-    assert {"path": "planning/tasks/tasks.md", "kind": "file"} in tree
+    assert {"path": "planning/risks/risks.md", "kind": "file"} in tree
     assert not any(p == ".git" or p.startswith(".git/") for p in paths)
 
 
@@ -176,10 +194,10 @@ def test_file_sends_markdown_and_pdf_with_their_types(client, data_dir):
     project = create(client, "Reader")
     (data_dir / "projects" / "reader" / "docs" / "paper.pdf").write_bytes(b"%PDF-1.4 test")
     url = f"/api/projects/{project['id']}/file"
-    md = client.get(url, params={"path": "planning/tasks/tasks.md"})
+    md = client.get(url, params={"path": "planning/risks/risks.md"})
     assert md.status_code == 200
     assert md.headers["content-type"].startswith("text/markdown")
-    assert "# Tasks — Reader" in md.text
+    assert "# Risks — Reader" in md.text
     pdf = client.get(url, params={"path": "docs/paper.pdf"})
     assert pdf.headers["content-type"] == "application/pdf"
     assert pdf.content == b"%PDF-1.4 test"

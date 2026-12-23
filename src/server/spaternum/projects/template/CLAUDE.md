@@ -78,10 +78,7 @@ Create or update `planning/risks/risks.md`. For each risk include:
 - Mitigation or workaround
 
 ### `create tasks`
-Create or update `planning/tasks/tasks.md`. Structure as an ordered list of implementation tasks for the current phase. Each task should be:
-- Specific enough to start immediately
-- Ordered by dependency (unblock others first)
-- Marked with current status: `[ ]` todo, `[x]` done, `[~]` in progress
+Tasks live on the project's board in Spaternum, not in a file. Use the `spaternum` MCP tools: `list_cards` to see them, `create_card` (in Backlog unless asked otherwise), `move_card`, `set_blocked`, `add_comment`. Group them with features (`list_features`, `create_feature`, `set_feature`); a feature can point at its spec. If the tools aren't available, say so instead of writing `tasks.md`.
 
 ---
 
@@ -91,4 +88,4 @@ Create or update `planning/tasks/tasks.md`. Structure as an ordered list of impl
 - Tests: `feature-name_test.*`
 
 ## Related
-[[shared]] · [[CONTEXT]] · [[tasks]] · [[portfolio]]
+[[shared]] · [[CONTEXT]] · [[portfolio]]
