@@ -10,6 +10,7 @@ import { archiveClient, changeClient, clientHref, clientLabel, createClient, get
 import { formatDateTime } from "../archive/archive";
 import { Layout } from "../layout/Layout";
 import { errorMessage, listProjects, statusLabel, type Project } from "../projects/projects";
+import { ClientMoney } from "./money/ClientMoney";
 
 export function ClientsScreen() {
   const settings = loadSettings()!;
@@ -156,6 +157,7 @@ export function ClientScreen() {
           </li>
         ))}
       </ul>
+      <ClientMoney clientId={clientId} />
     </>
   );
   const changed = client !== null && (name.trim() !== client.name || notes !== client.notes);

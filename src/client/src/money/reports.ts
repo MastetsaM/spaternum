@@ -45,6 +45,15 @@ export function parseEuros(text: string): number | null {
   return cents > 0 && cents <= MAX_CENTS ? cents : null;
 }
 
+/** Cents back into an editable amount: 30000 → "300", 1250 → "12.50" (string maths; what parseEuros reads). */
+export function centsInput(cents: number): string {
+  const text = centsText(cents);
+  if (text === null || text.startsWith("-")) return "";
+  const digits = text.padStart(3, "0");
+  const rest = digits.slice(-2);
+  return `${digits.slice(0, -2)}${rest === "00" ? "" : `.${rest}`}`;
+}
+
 /* ---- Budgets ---- */
 
 export type BudgetLevel = "ok" | "near" | "over";

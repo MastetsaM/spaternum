@@ -6,6 +6,7 @@ import {
   budgetState,
   categoriesWithoutBudget,
   categoryNames,
+  centsInput,
   formatEur,
   isRangeChoice,
   moneyError,
@@ -89,6 +90,20 @@ describe("parseEuros", () => {
     expect(parseEuros("10000000000")).toBe(1_000_000_000_000);
     expect(parseEuros("10000000000.01")).toBeNull();
     expect(parseEuros("99999999999999999999")).toBeNull();
+  });
+});
+
+describe("centsInput", () => {
+  it("turns cents back into what parseEuros reads", () => {
+    expect(centsInput(30000)).toBe("300");
+    expect(centsInput(1250)).toBe("12.50");
+    expect(centsInput(7)).toBe("0.07");
+    expect(centsInput(1999)).toBe("19.99");
+    for (const c of [1, 99, 100, 123456, 1_000_000_000_000]) expect(parseEuros(centsInput(c))).toBe(c);
+  });
+  it("is empty for what isn't a positive whole number of cents", () => {
+    expect(centsInput(-5)).toBe("");
+    expect(centsInput(1.5)).toBe("");
   });
 });
 
