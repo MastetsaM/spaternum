@@ -6,7 +6,8 @@
 import { Component, useEffect, useState, type ReactNode } from "react";
 import { loadSettings } from "../../api/settings";
 import { getClientTotals } from "../../money/api";
-import { formatEur, moneyError, partyBooks, rangeFor, waitingNote } from "../../money/reports";
+import { formatEur } from "../../money/entries";
+import { moneyError, partyBooks, rangeFor, waitingNote } from "../../money/reports";
 import { BOOK_LABELS, type PartyTotals } from "../../money/types";
 import { thisMonth } from "../../money/view";
 

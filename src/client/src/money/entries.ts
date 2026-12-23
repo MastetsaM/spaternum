@@ -13,9 +13,9 @@ const SPACES = /[\s\u00a0\u202f]/g; // ordinary, no-break and narrow no-break sp
 const GROUPED = /^\d{1,3}( \d{3})+$/; // "1 234 567"
 const PLAIN = /^\d+$/;
 
-/** "12", "12.5", "12,50", "1 234,56" → integer cents; anything ambiguous or out of range → a message. */
+/** "12", "12.5", "12,50", "1 234,56", "€40" → integer cents; anything ambiguous or out of range → a message. */
 export function parseAmount(text: string): { cents: number } | { error: string } {
-  const typed = text.trim().replace(SPACES, " ");
+  const typed = text.trim().replace(/^€\s*|\s*€$/g, "").replace(SPACES, " "); // "€40" and "40 €" are fine too
   if (!typed) return { error: "Type an amount" };
   if (typed.startsWith("-")) return { error: "Must be more than 0" };
   if (typed.includes(".") && typed.includes(",")) return { error: "Use one decimal mark, e.g. 1234.56" };
@@ -50,9 +50,33 @@ export function formatCents(cents: number, currency: string): string {
   return currency === "EUR" ? `${sign}€${text}` : `${sign}${text} ${currency}`;
 }
 
-/** The euro value, or "—" while there is none. */
-export function formatEur(cents: number | null | undefined): string {
-  return cents === null || cents === undefined ? "—" : formatCents(cents, "EUR");
+/** parseAmount's cents, or null when the text isn't an amount (the budget fields show one hint instead). */
+export function amountCents(text: string): number | null {
+  const parsed = parseAmount(text);
+  return "cents" in parsed ? parsed.cents : null;
+}
+
+/** The digits of a whole number of cents, or null for anything that isn't one (a float, NaN, "1.5", too big). */
+export function centsText(cents: number | string): string | null {
+  if (typeof cents === "number") return Number.isSafeInteger(cents) ? String(cents) : null;
+  const text = cents.trim();
+  return /^-?\d+$/.test(text) ? text : null;
+}
+
+/**
+ * The euro value: 123450 → "€1,234.50", -4000 → "-€40.00"; "—" while there is none (null) or for anything that
+ * isn't whole cents (a float, NaN). Accepts a string of digits too; string maths only. `whole` drops ".00" ("€120"),
+ * for the short budget lines.
+ */
+export function formatEur(cents: number | string | null | undefined, { whole = false } = {}): string {
+  const text = cents === null || cents === undefined ? null : centsText(cents);
+  if (text === null) return "—";
+  const negative = text.startsWith("-");
+  const digits = (negative ? text.slice(1) : text).replace(/^0+/, "").padStart(3, "0");
+  const euros = digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const rest = digits.slice(-2);
+  const sign = negative && /[1-9]/.test(digits) ? "-" : "";
+  return `${sign}€${euros}${whole && rest === "00" ? "" : `.${rest}`}`;
 }
 
 // ---- Currencies ----

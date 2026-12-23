@@ -2,50 +2,12 @@
 // I/O. Every money value is integer EUR cents; nothing here uses floats for money (string and integer maths only).
 
 import type { MoneyCategory } from "../sync/db";
+import { centsText, formatEur } from "./entries";
 import type { Book, BookTotals, Budget, PartyTotals } from "./types";
 
 /* ---- Euros ---- */
 
-/** The digits of a whole number of cents, or null for anything that isn't one (a float, NaN, "1.5", too big). */
-function centsText(cents: number | string): string | null {
-  if (typeof cents === "number") return Number.isSafeInteger(cents) ? String(cents) : null;
-  const text = cents.trim();
-  return /^-?\d+$/.test(text) ? text : null;
-}
-
-/**
- * 123450 → "€1,234.50" (display only); a negative amount → "-€40.00". `whole` drops ".00" ("€120" instead of
- * "€120.00"), for the short budget lines. Accepts a number or a string of digits; anything else → "—".
- */
-export function formatEur(cents: number | string, { whole = false } = {}): string {
-  const text = centsText(cents);
-  if (text === null) return "—";
-  const negative = text.startsWith("-");
-  const digits = (negative ? text.slice(1) : text).replace(/^0+/, "").padStart(3, "0");
-  const euros = digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const rest = digits.slice(-2);
-  const sign = negative && /[1-9]/.test(digits) ? "-" : "";
-  return `${sign}€${euros}${whole && rest === "00" ? "" : `.${rest}`}`;
-}
-
-/** Largest amount the server takes (money/00-contract_spec.md): 10 billion euros, in cents. */
-export const MAX_CENTS = 1_000_000_000_000;
-
-/**
- * Typed euros → integer cents, or null when it isn't an amount: "300", "12.5", "12,50", "€ 40" are fine; at most two
- * decimals, no thousands separators, more than 0 and at most MAX_CENTS. String rules only, never parseFloat.
- * (Local helper until 02's parseAmount is merged; see the sub-spec, Budgets view.)
- */
-export function parseEuros(text: string): number | null {
-  const match = /^€?\s*(\d+)(?:[.,](\d{1,2}))?\s*€?$/.exec(text.trim());
-  if (!match) return null;
-  const euros = match[1].replace(/^0+(?=\d)/, "");
-  if (euros.length > 11) return null; // over 10 billion: refused below anyway; this keeps the maths exact
-  const cents = Number(euros) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
-  return cents > 0 && cents <= MAX_CENTS ? cents : null;
-}
-
-/** Cents back into an editable amount: 30000 → "300", 1250 → "12.50" (string maths; what parseEuros reads). */
+/** Cents back into an editable amount: 30000 → "300", 1250 → "12.50" (string maths; what parseAmount reads). */
 export function centsInput(cents: number): string {
   const text = centsText(cents);
   if (text === null || text.startsWith("-")) return "";

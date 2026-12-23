@@ -7,10 +7,8 @@ import {
   categoriesWithoutBudget,
   categoryNames,
   centsInput,
-  formatEur,
   isRangeChoice,
   moneyError,
-  parseEuros,
   partyBooks,
   partyIds,
   rangeFor,
@@ -18,6 +16,7 @@ import {
   totalsRows,
   waitingNote,
 } from "./reports";
+import { amountCents as parseEuros, formatEur } from "./entries";
 import type { BookTotals, Budget } from "./types";
 
 const T0 = "2026-12-01T10:00:00.000Z";

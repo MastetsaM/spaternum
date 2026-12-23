@@ -1,8 +1,7 @@
 // Money part 1 security/bug hunt, client side: amount parsing and display edge cases. All checked and found sound
 // on ca3b092 (no client bug found); these pin the behaviour.
 import { describe, expect, it } from "vitest";
-import { MAX_CENTS, formatCents, parseAmount } from "./entries";
-import { formatEur, parseEuros } from "./reports";
+import { MAX_CENTS, amountCents as parseEuros, formatCents, formatEur, parseAmount } from "./entries";
 
 const cents = (text: string) => {
   const r = parseAmount(text);

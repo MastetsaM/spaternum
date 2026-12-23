@@ -11,7 +11,6 @@ import { clientLabel, listClients, withLinkedClients } from "../../clients/clien
 import { getRateStatus, getTotals } from "../../money/api";
 import {
   categoryNames,
-  formatEur,
   isRangeChoice,
   moneyError,
   partyIds,
@@ -23,6 +22,7 @@ import {
   type RangeChoice,
   type TotalsRow,
 } from "../../money/reports";
+import { formatEur } from "../../money/entries";
 import { useCategories } from "../../money/store";
 import { BOOK_LABELS, type RateStatus, type Totals } from "../../money/types";
 import { listProjects } from "../../projects/projects";

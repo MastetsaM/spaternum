@@ -7,7 +7,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { loadSettings } from "../../api/settings";
 import { getBudgets, setBudget } from "../../money/api";
-import { barWidth, budgetRows, centsInput, categoriesWithoutBudget, moneyError, parseEuros, type BudgetRow } from "../../money/reports";
+import { amountCents } from "../../money/entries";
+import { barWidth, budgetRows, centsInput, categoriesWithoutBudget, moneyError, type BudgetRow } from "../../money/reports";
 import { useCategories } from "../../money/store";
 import { BOOK_LABELS, type Budget } from "../../money/types";
 import { monthLabel } from "../../money/view";
@@ -74,7 +75,7 @@ export function BudgetsView({ book, month }: ViewProps) {
 
   async function saveEdit(e: FormEvent, row: BudgetRow) {
     e.preventDefault();
-    const cents = parseEuros(editText);
+    const cents = amountCents(editText);
     if (cents === null) return;
     if (await save(row.categoryId, cents, row.categoryId)) setEditing(null);
   }
@@ -85,7 +86,7 @@ export function BudgetsView({ book, month }: ViewProps) {
 
   async function addBudget(e: FormEvent) {
     e.preventDefault();
-    const cents = parseEuros(newText);
+    const cents = amountCents(newText);
     if (!newCategory || cents === null) return;
     if (await save(newCategory, cents, "new")) {
       setNewCategory("");
@@ -101,7 +102,7 @@ export function BudgetsView({ book, month }: ViewProps) {
 
   const rows = budgets && categories ? budgetRows(budgets, categories) : null;
   const choices = budgets && categories ? categoriesWithoutBudget(categories, budgets, book) : [];
-  const newCents = parseEuros(newText);
+  const newCents = amountCents(newText);
   const errorAt = (where: string) => saveError?.where === where && <p className="error">{saveError.text}</p>;
 
   return (
@@ -135,11 +136,11 @@ export function BudgetsView({ book, month }: ViewProps) {
                       onChange={(e) => setEditText(e.target.value)}
                       onKeyDown={(e) => e.key === "Escape" && !busy && setEditing(null)}
                     />
-                    <button type="submit" className="primary" disabled={busy || parseEuros(editText) === null}>
+                    <button type="submit" className="primary" disabled={busy || amountCents(editText) === null}>
                       Save
                     </button>
                   </div>
-                  {editText.trim() && parseEuros(editText) === null && <p className="muted">{AMOUNT_HINT}</p>}
+                  {editText.trim() && amountCents(editText) === null && <p className="muted">{AMOUNT_HINT}</p>}
                   {errorAt(row.categoryId)}
                   <div className="new-buttons">
                     <button type="button" className="danger" onClick={() => removeLimit(row)} disabled={busy}>
