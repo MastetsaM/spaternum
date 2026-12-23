@@ -108,8 +108,16 @@ Per-column stats from the history (later, parent spec); deleting anything; WIP l
 - **Archived time counts** in a restored card's durations: simplest, and archiving is rare.
 - **Durations computed on the server**, in whole days, at the moment the list is read; the board on screen refreshes on each event, on reconnect, and when the app comes back to the front ([[03-client_spec]]).
 
-## Results
-(Filled in by the track: what was built, test count, anything that differs from this page.)
+## Results (2026-12-23, track built)
+- **Built:** `board/durations.py` (pure `durations(moves, now) -> (step_seconds, total_seconds)` and `whole_days`); in `board/data.py` the stubs filled with their final names — `with_durations` (one query for all listed cards' moves, timed by the database's `now()`), `board_order`, `changed()` (`live.notify` in the write's transaction) — plus the blocked rules; `board/archive.py` `restore` sends the board event. `routes.py` unchanged (no new errors).
+- **A day** = 86 400 seconds of elapsed time between UTC instants, not a calendar date: 23:00 → 01:00 is `0d`; time zones and daylight-saving changes don't change the count (tested).
+- **Moves are read in insertion order** (`ORDER BY id`), not by `moved_at`, so a clock jump back can't reorder the history; a negative stretch counts as `0`.
+- **No-op detection:** a `PATCH` whose fields all equal what is stored (cards and features) writes nothing — `updated_at` unchanged — and sends no event, like an empty `PATCH`.
+- **A blank reason** (empty or spaces) counts as no reason, so `{"blocked": true, "blocked_reason": ""}` and a blank reason on an unblocked card are accepted.
+- **Scoped calls** compare project ids as text, so MCP may pass a `UUID` or a string.
+- **Helper added** (internal, not for MCP): `_check_blocked`; `with_durations` leaves `_total_seconds` on each card for `board_order`, which removes it.
+- **Restore of a card whose project is archived** still clears `archived_at` (contract behaviour) and sends the event; the card stays hidden until the project returns.
+- **Tests:** `board_durations_test.py` 17, `board_test.py` 22; whole server suite 215 passed.
 
 ## Related
 [[agile-dashboard_spec]] · [[00-contract_spec]] · [[02-mcp_spec]] · [[03-client_spec]] · [[projects_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[2026-10-20-offline-latest-write-wins]]
