@@ -14,7 +14,7 @@ log = logging.getLogger("spaternum.migrate")
 
 PACKAGE = Path(__file__).parent
 # Core first, then modules. Modules don't reference each other, so their order is free.
-MODULES = ["core", "notes", "calendar", "projects", "clients", "board"]
+MODULES = ["core", "notes", "calendar", "projects", "clients", "board", "money"]
 
 
 def run(database_url: str, modules: list[str] = MODULES) -> list[str]:

@@ -8,6 +8,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -66,6 +67,8 @@ def to_doc(table: SyncTable, row: dict) -> dict:
         if isinstance(value, datetime):
             value = iso(value)
         elif isinstance(value, UUID):
+            value = str(value)
+        elif isinstance(value, Decimal):  # numeric: exact text ("1.0823"), never a JSON float
             value = str(value)
         doc[name] = value
     doc["_deleted"] = row["archived_at"] is not None
