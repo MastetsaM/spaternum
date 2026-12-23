@@ -9,7 +9,7 @@ It's built on what Projects already has. The AI library is the `ai/` git repo on
 A new section in the rail (PC) and the bottom bar (phone), after Projects: Home, Tools, Clients, Projects, **AI**.
 
 ## The AI page
-- **Same layout as a project page.** The main area has tabs: **Files**, then one per running main chat, then **+ New chat**, with **Open in a window** and **End chat** on the right. The tool panel shows the `ai/` file tree. No status, client, archive or "← All projects".
+- **Same layout as a project page.** The main area has tabs: **Files**, then one per running main chat, then **+ New chat**, with **Open in a window** and **End chat** on the right. The tool panel shows the `ai/` file tree. No status, client, archive, and no ← back to the grid in the header.
 - **Files:** everything in `ai/`: `shared.md`, `agents/`, `skills/`, `installed.md`, `about-me/`. They open, edit and save exactly as project files do, on the PC and the phone. Each save is a commit on the server.
 - **Main chats, PC:** Claude Code started in the PC's `ai/` clone (`~/Documents/Spaternum/ai/`) in tmux, shown in the app with xterm.js, the same as a project chat. There can be several. **+ New chat** starts another one, and **End chat** ends the open one after a confirm. Remote Control names: "AI", "AI 2", …
 - **Main chats, phone:** the same icon row as a project page. One icon per main chat running on the PC opens that chat's Remote Control session in the Claude app, and **+** asks the PC for a new main chat. It updates live, like project chats.
