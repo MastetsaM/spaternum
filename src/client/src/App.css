@@ -739,21 +739,22 @@ audio.reader-media { width: 100%; }
 .money-leave p { font-weight: 600; }
 
 @media (max-width: 700px) {
-  .pc-only-money { display: none; }
-  /* Sticks to the bottom right of the scrolling content, above the bottom bar */
+  .money-entries-bar .pc-only-money { display: none; }
+  /* Bottom right, above the bottom bar (about 52px high) */
   .money-fab {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    position: sticky;
-    bottom: 16px;
-    align-self: flex-end;
+    position: fixed;
+    right: 16px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
     width: 52px;
     height: 52px;
-    margin-top: auto;
+    padding: 0;
     border-radius: 50%;
   }
-  .money-entries .money-sums { margin-bottom: 8px; }
+  .money-entries .money-sums { margin-bottom: 76px; } /* room for the round button */
   .money-form-frame { max-width: none; }
   .money-form-buttons button { flex: 1; }
   .money-archive { margin-left: 0; }

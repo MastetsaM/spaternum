@@ -73,8 +73,13 @@ Budgets, totals, categories editing (03); import, invoices, subscriptions ([[mon
 - Amounts: `.` or `,` as decimal mark, space as thousands separator (Portuguese and English habits both work); at most 2 decimals.
 - Last-used category per book and last non-EUR currency remembered in `localStorage` (`money.lastUsed`).
 
-## Results
-(Filled by the track.)
+## Results (2026-12-23)
+- Built: `money/entries.ts` (parsing, formatting, list, sums, form rules, last used, ECB hint) with 62 tests; `money/pickers.ts` with 9 tests; `EntriesView`, `EntryForm`, the CSS section. Client 439 tests, server 353, `tsc` and `build` green.
+- Checked in offscreen WebKit against a local server on 8820 (PC 1200 px, phone 360 and 400 px): adding an expense (on `/pull` at once), USD "rate pending" then the euro value once set by SQL, the transfer out in Business / in in Personal, "The euro value will be recalculated", Back with unsaved changes asks, inline Archive, offline add/edit/archive with "Offline: lists from …", all reaching the server once it was back.
+- Not checked live: two windows (same RxDB path as notes), a failing local write, the ECB hint (stub status has no `latest_day`; unit-tested).
+- Choices: "+ Entry" sits in a bar at the top of the list on the PC (the header belongs to `MoneyScreen`, forbidden); a new entry's date is today in the month shown, else that month's 1st; no category preselected when none was used; Back with unsaved changes asks "Unsaved changes" (Save · Discard · Keep editing), Cancel discards; picking a project fills an empty client; rows show no name for a client/project not in the lists; the ECB hint is shown in the form only. New text: "Pick a category", "No categories on this device yet", amount errors ("Type an amount", "Must be more than 0", "At most 2 decimals", "Type a number, e.g. 12.50", "At most 10 000 000 000.00"), "Couldn't save on this device: …", "This entry isn't on this device…", "This entry was archived on another device…".
+- To fix elsewhere: `sync/status.ts` MODULES has no `money_entries` / `money_categories`, so the sync warning would say "money_entries isn't syncing" instead of "Money entries".
+
 
 ## Related
 [[money_spec]] · [[money/00-contract_spec]] · [[money/01-server_spec]] · [[money/03-reports_spec]] · [[notes_spec]] · [[calendar_spec]] · [[ui-design_spec]] · [[2026-10-21-sync-rxdb]] · [[2026-10-20-offline-latest-write-wins]]
