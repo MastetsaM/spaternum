@@ -858,3 +858,20 @@ audio.reader-media { width: 100%; }
 /* ---- Calendar: layers (money/12-subscriptions_spec.md) ---- */
 
 /* ---- Money: invoices and year (money/13-invoices_spec.md) ---- */
+/* The list: "overdue" inside the grey meta line, headings per group, room for the round button on the phone */
+.money-row-meta .error { color: var(--error); }
+.money-invoices .money-list { margin: 0 0 16px; }
+/* Under the form: PDF, paid, income entry, each split off by a thin line */
+.money-invoice-part { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.money-invoice-part .panel-label { margin: 0; }
+.money-invoice-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.money-invoice-line > input, .money-invoice-line > select { flex: 1 1 140px; width: auto; min-width: 0; }
+.money-invoice-line > span { flex: 1; }
+/* The year, under Totals */
+.money-year { margin-top: 16px; font-variant-numeric: tabular-nums; }
+.money-year p { margin: 6px 0; }
+.money-year .money-ranges { margin-bottom: 6px; }
+
+@media (max-width: 700px) {
+  .money-invoices { padding-bottom: 76px; }
+}
