@@ -78,6 +78,9 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
     app.state.settings = settings
     mcp_app = board_mcp.app(app.state) if board_mcp else None
 
+    # Before CORS, so CORS wraps it: the 500 it answers for a crash gets the CORS headers too. Without them the
+    # webview blocks the answer and the app says the server isn't reachable.
+    app.middleware("http")(logs.log_requests)
     # The Tauri webview's origin differs per platform; the token is the real check.
     # Date is exposed so clients can measure their clock drift.
     app.add_middleware(
@@ -87,7 +90,6 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
         allow_headers=["*"],
         expose_headers=["Date", "X-Version"],
     )
-    app.middleware("http")(logs.log_requests)
 
     @app.exception_handler(PoolTimeout)
     @app.exception_handler(OperationalError)

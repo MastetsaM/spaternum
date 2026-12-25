@@ -87,6 +87,21 @@ def test_requests_are_logged_without_the_token(client, caplog):
     assert TOKEN not in caplog.text
 
 
+def test_a_crash_reaches_the_app_as_a_500(app, db, caplog):
+    """Without the CORS header the webview blocks the answer, and the app says the server isn't reachable."""
+
+    @app.get("/crash")
+    def crash():
+        raise RuntimeError("boom")
+
+    with TestClient(app) as c:
+        response = c.get("/crash", headers={"Origin": "tauri://localhost"})
+    assert response.status_code == 500
+    assert response.json() == {"detail": "internal error"}
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert "GET /crash failed" in caplog.text and "boom" in caplog.text
+
+
 # --- Migrations ---------------------------------------------------------------
 
 
