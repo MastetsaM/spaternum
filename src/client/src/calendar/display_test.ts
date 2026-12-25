@@ -62,11 +62,17 @@ describe("saved view", () => {
   it("falls back to week and 30 minutes when missing or broken", () => {
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs("not json")).toEqual(DEFAULT_PREFS);
-    expect(parsePrefs('{"view":"listWeek"}')).toEqual({ view: "timeGridWeek" });
+    expect(parsePrefs('{"view":"listWeek"}')).toEqual({ view: "timeGridWeek", layers: { subscriptions: true } });
   });
 
   it("keeps a known view", () => {
-    expect(parsePrefs('{"view":"multiMonthYear","slot":15}')).toEqual({ view: "multiMonthYear" }); // an old saved slot size is ignored
+    expect(parsePrefs('{"view":"multiMonthYear","slot":15}')).toEqual({ view: "multiMonthYear", layers: { subscriptions: true } }); // an old saved slot size is ignored
+  });
+
+  it("keeps a layer switched off, with the view; a value from before layers counts as on", () => {
+    expect(parsePrefs('{"view":"dayGridMonth","layers":{"subscriptions":false}}')).toEqual({ view: "dayGridMonth", layers: { subscriptions: false } });
+    expect(parsePrefs('{"view":"dayGridMonth"}').layers).toEqual({ subscriptions: true });
+    expect(parsePrefs('{"view":"nope","layers":{"subscriptions":false}}')).toEqual({ view: "timeGridWeek", layers: { subscriptions: false } });
   });
 });
 

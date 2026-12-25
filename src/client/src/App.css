@@ -854,7 +854,14 @@ audio.reader-media { width: 100%; }
 }
 
 /* ---- Money: subscriptions (money/12-subscriptions_spec.md) ---- */
+/* The list and the form use the entries' styles */
+@media (max-width: 700px) {
+  .money-subs .money-list { margin-bottom: 76px; } /* room for the round button */
+}
 
 /* ---- Calendar: layers (money/12-subscriptions_spec.md) ---- */
+/* An item from another workspace: outline, no fill, so it reads apart from events */
+.cal .cal-layer { background: none; border: 1px solid var(--accent); --fc-classic-event-contrast: var(--text); }
+.cal-layers { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
 
 /* ---- Money: invoices and year (money/13-invoices_spec.md) ---- */
