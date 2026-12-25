@@ -871,6 +871,7 @@ audio.reader-media { width: 100%; }
 .money-year { margin-top: 16px; font-variant-numeric: tabular-nums; }
 .money-year p { margin: 6px 0; }
 .money-year .money-ranges { margin-bottom: 6px; }
+.money-year .panel-label:not(:first-child) { margin-top: 16px; }
 
 @media (max-width: 700px) {
   .money-invoices { padding-bottom: 76px; }
