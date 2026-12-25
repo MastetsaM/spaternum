@@ -1,5 +1,6 @@
-"""The /api/money routes (planning/specs/money/00-contract_spec.md, API): the two synced tables, budgets, totals
-and the rate status. The queries are in data.py, the ECB rates in rates.py (01-server_spec)."""
+"""The /api/money routes (planning/specs/money/00-contract_spec.md and 10-contract2_spec.md, API): the three synced
+tables, budgets, totals and the rate status. The queries are in data.py, the ECB rates in rates.py (01-server_spec).
+Invoices have their own routes in invoices.py; invoice totals and the CSV files in yearly.py."""
 
 import logging
 from contextlib import asynccontextmanager
@@ -11,9 +12,9 @@ from fastapi import APIRouter, HTTPException, Query
 
 from spaternum import sync
 from spaternum.db import Conn
-from spaternum.money import data, rates
-from spaternum.money.models import Budget, BudgetChange, PartyTotals, RateStatus, Totals
-from spaternum.money.tables import CATEGORIES, ENTRIES, Book, Day
+from spaternum.money import data, invoices, rates, yearly
+from spaternum.money.models import Budget, BudgetChange, From, PartyTotals, RateStatus, To, Totals, checked_range
+from spaternum.money.tables import CATEGORIES, ENTRIES, SUBSCRIPTIONS, Book
 
 log = logging.getLogger("spaternum.money")
 
@@ -29,17 +30,13 @@ async def rates_lifespan(app):
 router = APIRouter(prefix="/money", lifespan=rates_lifespan)
 router.include_router(sync.router(ENTRIES))
 router.include_router(sync.router(CATEGORIES))
+router.include_router(sync.router(SUBSCRIPTIONS))
+router.include_router(invoices.router)
+router.include_router(yearly.router)
 
 # Years 0001-9998: month_range also needs the next month's first day
 YEAR = r"(000[1-9]|00[1-9]\d|0[1-9]\d{2}|[1-8]\d{3}|9[0-8]\d{2}|99[0-8]\d|999[0-8])"
 Month = Annotated[str, Query(pattern=rf"^{YEAR}-(0[1-9]|1[0-2])$", description="YYYY-MM, years 0001 to 9998")]
-From = Annotated[Day | None, Query(alias="from")]
-To = Annotated[Day | None, Query()]
-
-
-def checked_range(from_: date | None, to: date | None) -> None:
-    if from_ and to and from_ > to:
-        raise HTTPException(422, "from is after to")
 
 
 @router.get("/budgets", response_model=list[Budget])

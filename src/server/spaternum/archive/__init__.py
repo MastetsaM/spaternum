@@ -21,7 +21,7 @@ router = APIRouter(prefix="/archive")
 
 class ArchivedItem(BaseModel):
     module: str
-    type: str  # folder, note, recording, event, series, project, client, card, entry
+    type: str  # folder, note, recording, event, series, project, client, card, entry, subscription, invoice
     id: UUID
     title: str
     archived_at: datetime
@@ -31,7 +31,8 @@ class ArchivedItem(BaseModel):
 
 @router.get("", response_model=list[ArchivedItem])
 def list_archived(conn: Conn, type: str | None = None):
-    """Everything archived, newest first. type: folder, note, recording, event, series, project, client, card or entry."""
+    """Everything archived, newest first. type: folder, note, recording, event, series, project, client, card, entry,
+    subscription or invoice."""
     items = [
         {"module": name, **item}
         for name, module in MODULES.items()
