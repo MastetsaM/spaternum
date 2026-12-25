@@ -1,7 +1,8 @@
 """Money part 2's contract (planning/specs/money/10-contract2_spec.md): the migration, the subscriptions' sync, the
-invoices' rate trigger and unique number, the routes' shapes, validation and auth, and the modules' names(). The
-assertions under "Stub routes" change when 11-server2_spec fills the stubs."""
+invoices' rate trigger and unique number, the routes' shapes, validation and auth, and the modules' names(). What the
+routes do is tested in money_invoices_test.py and money_yearly_test.py."""
 
+import dataclasses
 import json
 import uuid
 from datetime import date
@@ -76,6 +77,10 @@ def new_invoice(**fields):
         "due_on": "2027-01-19",
         **fields,
     }
+
+
+def add_client(id=ID, name="Acme"):
+    sql("INSERT INTO clients (id, name) VALUES (%s, %s)", (id, name))
 
 
 def insert_invoice(**fields):
@@ -174,7 +179,7 @@ def test_bad_subscription_is_422(client, fields):
     assert sql("SELECT count(*) AS n FROM money_subscriptions")[0]["n"] == 0
 
 
-# ---- Stub routes: final shapes ----------------------------------------------------------------------------------
+# ---- The routes' shapes -----------------------------------------------------------------------------------------
 
 INVOICE_KEYS = {
     "id", "book", "number", "client_id", "amount_cents", "currency", "occurred_on", "due_on", "paid_on", "pdf_id",
@@ -182,49 +187,27 @@ INVOICE_KEYS = {
 }  # fmt: skip
 
 
-def answered(response, status=200):
-    assert response.status_code == status, response.text
-    body = response.json()
-    assert set(body) == INVOICE_KEYS
-    return body
-
-
-def test_invoices_list_and_one(client):
-    body = client.get("/api/money/invoices?book=personal").json()
-    assert [set(i) for i in body] == [INVOICE_KEYS]
-    assert body[0]["book"] == "personal"
-    assert answered(client.get(f"/api/money/invoices/{ID}"))["id"] == ID
-
-
-def test_create_invoice_answers_what_was_sent(client):
-    new = new_invoice(currency="USD")
-    body = answered(client.post("/api/money/invoices", json={**new, "number": "  FT 2026/7 "}), 201)
-    assert {k: body[k] for k in new} == new  # the number trimmed
-    assert (body["paid_on"], body["pdf_id"], body["entry_id"], body["entry_archived"]) == (None, None, None, False)
-    assert body["eur_cents"] is None  # waits for its rate
-
-
-def test_change_invoice_applies_only_the_fields_sent(client):
-    before = answered(client.get(f"/api/money/invoices/{ID}"))
-    body = answered(client.patch(f"/api/money/invoices/{ID}", json={"number": "FT 2026/9", "due_on": "2027-02-01"}))
-    assert body == {**before, "number": "FT 2026/9", "due_on": "2027-02-01"}
-    assert answered(client.patch(f"/api/money/invoices/{ID}", json={})) == before
-
-
-def test_paid_unpaid_entry_and_archive(client):
-    url = f"/api/money/invoices/{ID}"
-    assert answered(client.post(f"{url}/paid", json={"paid_on": "2026-12-20"}))["paid_on"] == "2026-12-20"
-    assert answered(client.post(f"{url}/unpaid"))["paid_on"] is None
-    body = answered(client.post(f"{url}/entry", json={"category_id": CLIENT_WORK}))
-    assert uuid.UUID(body["entry_id"]) and body["paid_on"] and body["entry_archived"] is False
+def test_every_invoice_answer_has_the_shape(client, tmp_path):
+    client.app.state.settings = dataclasses.replace(client.app.state.settings, data_dir=tmp_path)
+    add_client()
+    created = client.post("/api/money/invoices", json=new_invoice())
+    assert created.status_code == 201, created.text
+    url = f"/api/money/invoices/{created.json()['id']}"
+    answers = [
+        created,
+        client.get(url),
+        client.patch(url, json={"number": "FT 2026/9"}),
+        client.put(f"{url}/pdf", content=b"%PDF-1.7 test"),
+        client.post(f"{url}/paid", json={"paid_on": "2026-12-20"}),
+        client.post(f"{url}/unpaid"),
+        client.post(f"{url}/paid", json={"paid_on": "2026-12-20"}),
+        client.post(f"{url}/entry", json={"category_id": CLIENT_WORK}),
+    ]
+    for response in answers:
+        assert response.status_code in (200, 201), response.text
+        assert set(response.json()) == INVOICE_KEYS
+    assert [set(i) for i in client.get("/api/money/invoices?book=business").json()] == [INVOICE_KEYS]
     assert client.post(f"{url}/archive").json() == {"status": "archived"}
-
-
-def test_pdf(client):
-    url = f"/api/money/invoices/{ID}/pdf"
-    body = answered(client.put(url, content=b"%PDF-1.7 test", headers={"Content-Type": "application/pdf"}))
-    assert uuid.UUID(body["pdf_id"])
-    assert client.get(url).status_code == 404
 
 
 def test_invoice_totals(client):
@@ -279,10 +262,13 @@ BAD_FIELDS = {
 
 @pytest.mark.parametrize("fields", BAD_FIELDS.values(), ids=BAD_FIELDS.keys())
 def test_bad_invoice_is_422(client, fields):
+    add_client()
+    row = insert_invoice(number="FT 2026/1")
     created = send(client, "POST", "/api/money/invoices", new_invoice(**fields))
     assert created.status_code == 422, created.text
-    changed = send(client, "PATCH", f"/api/money/invoices/{ID}", fields)
+    changed = send(client, "PATCH", f"/api/money/invoices/{row['id']}", fields)
     assert changed.status_code == 422, changed.text
+    assert [r["number"] for r in sql("SELECT number FROM money_invoices")] == ["FT 2026/1"]
 
 
 def test_an_invoice_needs_every_field(client):
@@ -293,6 +279,7 @@ def test_an_invoice_needs_every_field(client):
 
 
 def test_due_before_the_date_has_a_plain_message(client):
+    add_client()
     response = client.post("/api/money/invoices", json=new_invoice(due_on="2026-12-19"))
     assert response.json() == {"detail": "due before the invoice's date"}
     assert client.post("/api/money/invoices", json=new_invoice(due_on="2026-12-20")).status_code == 201
