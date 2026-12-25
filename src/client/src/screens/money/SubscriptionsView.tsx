@@ -3,9 +3,9 @@
 // (money/10-contract2_spec.md).
 
 import { Plus } from "lucide-react";
-import { formatCents, today } from "../../money/entries";
+import { longDay, formatCents, today } from "../../money/entries";
 import { useSubscriptions } from "../../money/store";
-import { longDay, periodLabel, subscriptionRows } from "../../money/subscriptions";
+import { periodLabel, subscriptionRows } from "../../money/subscriptions";
 import { BOOK_LABELS } from "../../money/types";
 import type { ViewProps } from "./props";
 

@@ -82,7 +82,7 @@ Built as listed: the rules, the list and form, the calendar's layer with its swi
 - **Checked in offscreen WebKit** against a local server, at 1200–1300 px and 360 px: criteria 3–8 and 10, offline add, change and archive across an app restart, and every failure path except refused storage. The dragging check used synthetic mouse events: an ordinary event moved, a renewal didn't.
 - **Saved settings:** `{view, layers: {subscriptions: true}}`; only a stored `false` switches a layer off, so a later layer starts on.
 - **Not checked:** a real finger on the phone (long-press on a renewal).
-- **Found, not changed:** at 360 × 740 the "Unsaved changes" question (`LeaveQuestion` in `screens/money/form.tsx`) appears under the form, below the visible part, so ← seems to do nothing until you scroll. It's shared by Money's forms; scrolling it into view there would fix them all.
+- **Found, fixed at the merge** (the question scrolls into view): at 360 × 740 the "Unsaved changes" question (`LeaveQuestion` in `screens/money/form.tsx`) appears under the form, below the visible part, so ← seems to do nothing until you scroll. It's shared by Money's forms; scrolling it into view there would fix them all.
 
 ## Related
 [[money_spec]] · [[money/10-contract2_spec]] · [[money/11-server2_spec]] · [[money/13-invoices_spec]] · [[money/02-entries_spec]] · [[calendar_spec]] · [[social-media_spec]] · [[ui-design_spec]] · [[2026-10-21-sync-rxdb]] · [[2026-10-20-offline-latest-write-wins]]

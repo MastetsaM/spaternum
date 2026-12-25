@@ -39,7 +39,7 @@ Part of [[money_spec]] (sections "What it tracks" → Invoices; "Decided 2026-12
 - Leaving with unsaved changes asks, as the entry form does.
 
 ## The year in Totals (`YearSummary.tsx`)
-- Shown under Totals when the range is "This year": **Invoices in 2026**: Paid €X (N), Unpaid €Y (N), and "N invoices waiting for a rate are not counted" when there are any. A line says "Invoices aren't added to income; their entries are."
+- Shown under Totals when the range is "This year": **Invoices in 2026**: Paid €X (N), Unpaid €Y (N), and "N invoices waiting for a rate are not in the euro amounts" when there are any. A line says "Invoices aren't added to income; their entries are."
 - **Export CSV:** three buttons, Summary, Entries, Invoices. Each fetches the file and opens the system's save dialog. Saved → "Saved."; cancelled → nothing.
 - Its own error and Retry: when only this part fails, the totals above stay.
 
@@ -80,13 +80,16 @@ Issuing invoices, reading the PDF's data, sending invoices or reminders by e-mai
 
 ## Results (2026-12-25)
 Built as listed, in the owned files only. The views were tested in offscreen WebKit against a stand-in server in the contract's shapes, with its error answers, dropped connections and slow answers.
-- **Shape of the code:** the rules are in `invoices.ts`. Every change goes through one function in `InvoiceForm.tsx` (`run`): one call at a time, `404` → "isn't here any more", `409` on anything but a save → the message, and the invoice is read again. Something typed while a save is running stays typed (`afterAnswer`).
+- **Shape of the code:** the rules are in `invoices.ts`. Every change goes through one function in `InvoiceForm.tsx` (`run`): one call at a time, `404` → "isn't here any more", `409` on anything but a save → the message, and the invoice is read again. Something typed while a save is running stays typed (`afterAnswer`); while a new invoice is being created, or a save that leaves is running, the fields are locked, because the screen changes when it's done.
 - **Text and behaviour this page didn't settle** (for Mihail to confirm):
   - "Close PDF" while it is open. The PDF opens under its buttons.
   - "Nothing unpaid, and nothing paid in 2026." when the book has invoices, but none for this list.
   - "Open entry" and "Archive" as the links; "The export needs the server"; "Not saved: …" for a failed CSV.
   - Save stays on the invoice; Save from the "Unsaved changes" question leaves, as in the entry form.
   - The list also shows "Clients couldn't be loaded" with Retry; until then a row says "Client linked".
+- **Leaving while something is being sent** asks "Still sending…" with Leave anyway and Stay (review, 2026-12-25): it goes on by itself once sent, and stays with the message if that fails. After Leave anyway, a failure is only in the app's error log.
+- **The count in "Paid €X (N)" includes invoices waiting for a rate**, only their euros are missing; the note says so.
+- **An archived client that can't be fetched** shows as "Client linked" without an error, as in Projects (`withLinkedClients`).
 - **"Paid in 2026" goes by the invoice's date**, as `invoiceGroups` says and as the server's totals count: one dated December 2025 and paid in January 2026 is under 2025.
 - **Dates in the list have no year**, as quoted above, so an invoice overdue since 2024 reads "due 31 Mar".
 - **To check with the real server:** criterion 6 (the entry appears in Entries); the euro value arriving; the messages of `409`, `413`, `422`; a real upload cut halfway; the numbers and the CSV content.

@@ -77,6 +77,7 @@ export function CurrencyField({ value, lastForeign, error, onChange, children }:
 
 type LeaveQuestionProps = {
   blocker: Blocker; // the form's own useBlocker
+  sending?: boolean; // nothing unsaved, but something is on its way to the server: leaving goes on by itself once it's done
   canSave: boolean; // without it only Discard and Keep editing are offered
   onSave: () => void;
   onDiscard: () => void; // called just before leaving
@@ -86,13 +87,13 @@ type LeaveQuestionProps = {
 const scrollToIt = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
 
 /** "Unsaved changes": shown while the form's blocker holds a navigation back. */
-export function LeaveQuestion({ blocker, canSave, onSave, onDiscard }: LeaveQuestionProps) {
+export function LeaveQuestion({ blocker, sending = false, canSave, onSave, onDiscard }: LeaveQuestionProps) {
   if (blocker.state !== "blocked") return null;
   return (
     <div className="money-confirm money-leave" role="alert" ref={scrollToIt}>
-      <p>Unsaved changes</p>
+      <p>{sending ? "Still sending…" : "Unsaved changes"}</p>
       <div className="money-form-buttons">
-        {canSave && (
+        {canSave && !sending && (
           <button
             type="button"
             className="primary"
@@ -112,10 +113,10 @@ export function LeaveQuestion({ blocker, canSave, onSave, onDiscard }: LeaveQues
             blocker.proceed();
           }}
         >
-          Discard
+          {sending ? "Leave anyway" : "Discard"}
         </button>
         <button type="button" onClick={() => blocker.reset()}>
-          Keep editing
+          {sending ? "Stay" : "Keep editing"}
         </button>
       </div>
     </div>

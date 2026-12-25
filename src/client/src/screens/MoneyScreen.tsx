@@ -30,7 +30,7 @@ const LINKS: [View, string][] = [
 
 export function MoneyScreen() {
   const params = useParams();
-  const { search, key } = useLocation();
+  const { search } = useLocation();
   const routerNavigate = useNavigate();
   const openError = useOpenError(); // the local database failed to open: shown above the view
   const state = parseView(params, search, new Date());
@@ -38,8 +38,9 @@ export function MoneyScreen() {
   // Book and month are selection changes: replace, so Back leaves Money instead of stepping through months
   const select = (change: Partial<MoneyState>) => navigate({ ...state, ...change }, true);
   const list = LIST_OF[state.view] ?? state.view; // a form counts as its list
-  // Leaving a form goes back to where it was opened from; opened from a link, to its list
-  const leaveForm = () => (key === "default" ? select({ view: list, id: null }) : routerNavigate(-1));
+  // Leaving a form goes back to where it was opened from. It was the app's first page (idx 0, kept by the router; a new
+  // invoice's address changes once it's saved, so `key` can't tell): to its list
+  const leaveForm = () => (window.history.state?.idx > 0 ? routerNavigate(-1) : select({ view: list, id: null }));
   const { book, month } = state;
   const id = state.id ?? "new";
 

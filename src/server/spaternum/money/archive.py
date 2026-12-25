@@ -29,9 +29,9 @@ def entry_title(row: dict) -> str:
 
 
 def period_text(months: int) -> str:
-    if months == 1:
-        return "every month"
-    return "every year" if months == 12 else f"every {months} months"
+    """"every month", "every 3 months", "every year", "every 2 years": as Money's list shows it."""
+    count, unit = (months // 12, "year") if months % 12 == 0 else (months, "month")
+    return f"every {unit}" if count == 1 else f"every {count} {unit}s"
 
 
 def subscription_title(row: dict) -> str:

@@ -19,7 +19,7 @@ import {
   markUnpaid,
   putInvoicePdf,
 } from "../../money/api";
-import { categoryChoices, isDay, today } from "../../money/entries";
+import { longDay, categoryChoices, isDay, today } from "../../money/entries";
 import {
   afterAnswer,
   callError,
@@ -28,7 +28,6 @@ import {
   entryStaysBehind,
   formFromInvoice,
   invoiceFormChanged,
-  longDay,
   newInvoice,
   toInvoice,
   validateInvoice,
@@ -68,6 +67,7 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
   const [problem, setProblem] = useState<{ part: Part; text: string } | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [locked, setLocked] = useState(false); // a save that ends on another screen is running: typing would be lost
   const running = useRef(false); // at once, unlike `busy`: a second quick tap sends nothing
   const leaving = useRef(false);
   const alive = useRef(true);
@@ -108,15 +108,18 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
 
   const start = saved ? formFromInvoice(saved) : opened.current;
   const dirty = !!form && !!start && invoiceFormChanged(form, start);
-  // Leaving with unsaved changes (Back, another screen) asks first; Cancel, Archive and a finished save leave on purpose
+  // Leaving with unsaved changes, or while something is being sent, asks first (its failure would show nowhere);
+  // Cancel, Archive and a finished save leave on purpose
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname,
+      (dirty || running.current) && !leaving.current && currentLocation.pathname !== nextLocation.pathname,
   );
-  // A save that was still running when leaving asked: nothing is unsaved any more, so go on
+  // Sent, and nothing unsaved: go on where leaving was asked. It failed: stay, its message is on screen
   useEffect(() => {
-    if (blocker.state === "blocked" && !dirty) blocker.proceed();
-  }, [blocker, dirty]);
+    if (blocker.state !== "blocked" || dirty || busy) return;
+    if (problem || gone) blocker.reset();
+    else blocker.proceed();
+  }, [blocker, dirty, busy, problem, gone]);
 
   if (!form) {
     return (
@@ -151,18 +154,27 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
   }
 
   /** One call at a time. False when it wasn't sent, or failed: then the message is shown at `part`. */
-  async function run<T>(part: Part, call: (settings: Settings) => Promise<T>, done: (answer: T) => void): Promise<boolean> {
+  async function run<T>(
+    part: Part,
+    call: (settings: Settings) => Promise<T>,
+    done: (answer: T) => void,
+    lock = false,
+  ): Promise<boolean> {
     const settings = loadSettings();
     if (running.current || !settings) return false;
     running.current = true;
     setBusy(true);
+    setLocked(lock);
     setProblem(null);
     try {
       const answer = await call(settings);
       if (alive.current) done(answer);
       return true;
     } catch (e) {
-      if (!alive.current) return false;
+      if (!alive.current) {
+        logError(`money invoice: ${part} failed after leaving`, e);
+        return false;
+      }
       if (isGone(e)) setGone(true);
       else setProblem({ part, text: callError(e, NOT_SAVED) });
       // This screen was out of date (e.g. paid on another device): show the invoice as it is now
@@ -170,7 +182,10 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
       return false;
     } finally {
       running.current = false;
-      if (alive.current) setBusy(false);
+      if (alive.current) {
+        setBusy(false);
+        setLocked(false);
+      }
     }
   }
 
@@ -194,11 +209,12 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
   function save(thenLeave = false) {
     if (!form || !valid || gone) return;
     if (!saved) {
-      void run("fields", (s) => createInvoice(s, toInvoice(form)), (invoice) => {
+      const created = (invoice: Invoice) => {
         leaving.current = true;
         if (thenLeave) onDone();
         else navigate({ view: "invoice", id: invoice.id, book: invoice.book, month }, true);
-      });
+      };
+      void run("fields", (s) => createInvoice(s, toInvoice(form)), created, true);
       return;
     }
     const change = changedFields(form, saved);
@@ -207,7 +223,7 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
       if (thenLeave) leave();
       return;
     }
-    void run("fields", (s) => changeInvoice(s, saved.id, change), thenLeave ? leave : take);
+    void run("fields", (s) => changeInvoice(s, saved.id, change), thenLeave ? leave : take, thenLeave);
   }
 
   const options = clientOptions(saved?.client_id, clients.list ?? []);
@@ -231,87 +247,89 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
         <h2>{isNew ? "New invoice" : "Invoice"}</h2>
         {gone && <p className="error">{GONE}</p>}
 
-        <Field label="Number" error={shown("number")}>
-          <input
-            autoComplete="off"
-            autoFocus={isNew}
-            value={form.number}
-            placeholder="FT 2026/12"
-            onChange={(e) => edit({ ...form, number: e.target.value }, "number")}
-          />
-        </Field>
-
-        <Field label="Client" error={shown("client_id")}>
-          <select value={form.client_id} onChange={(e) => edit({ ...form, client_id: e.target.value }, "client_id")}>
-            {!form.client_id && <option value="">{clients.list || clients.error ? "Pick a client" : "Loading…"}</option>}
-            {options.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {clients.error && (
-          <p className="error money-hint">
-            {isNew && `${INVOICES_OFFLINE}. `}Clients couldn't be loaded{" "}
-            <button type="button" onClick={clients.retry}>
-              Retry
-            </button>
-          </p>
-        )}
-
-        <Field label="Amount" error={shown("amount")}>
-          <input
-            inputMode="decimal"
-            autoComplete="off"
-            value={form.amount}
-            placeholder="0.00"
-            onChange={(e) => {
-              setForm({ ...form, amount: e.target.value });
-              setProblem(null);
-            }}
-            onBlur={() => touch("amount")}
-          />
-        </Field>
-
-        {/* It keeps "Other…" itself: a new one when the saved currency changes */}
-        <CurrencyField
-          key={saved?.currency}
-          value={form.currency}
-          lastForeign={null}
-          error={shown("currency")}
-          onChange={(currency) => edit({ ...form, currency }, "currency")}
-        />
-
-        <div className="money-books-row">
-          <Field label="Date" error={shown("occurred_on")}>
+        <fieldset className="money-fields" disabled={locked}>
+          <Field label="Number" error={shown("number")}>
             <input
-              type="date"
-              value={form.occurred_on}
-              onChange={(e) => edit(changeDate(form, e.target.value, dueFollows), "occurred_on")}
+              autoComplete="off"
+              autoFocus={isNew}
+              value={form.number}
+              placeholder="FT 2026/12"
+              onChange={(e) => edit({ ...form, number: e.target.value }, "number")}
             />
           </Field>
-          <Field label="Due" error={shown("due_on") ?? (touched.has("occurred_on") ? errors.due_on : undefined)}>
+
+          <Field label="Client" error={shown("client_id")}>
+            <select value={form.client_id} onChange={(e) => edit({ ...form, client_id: e.target.value }, "client_id")}>
+              {!form.client_id && <option value="">{clients.list || clients.error ? "Pick a client" : "Loading…"}</option>}
+              {options.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {clients.error && (
+            <p className="error money-hint">
+              {isNew && `${INVOICES_OFFLINE}. `}Clients couldn't be loaded{" "}
+              <button type="button" onClick={clients.retry}>
+                Retry
+              </button>
+            </p>
+          )}
+
+          <Field label="Amount" error={shown("amount")}>
             <input
-              type="date"
-              value={form.due_on}
+              inputMode="decimal"
+              autoComplete="off"
+              value={form.amount}
+              placeholder="0.00"
               onChange={(e) => {
-                setDueFollows(false);
-                edit({ ...form, due_on: e.target.value }, "due_on");
+                setForm({ ...form, amount: e.target.value });
+                setProblem(null);
               }}
+              onBlur={() => touch("amount")}
             />
           </Field>
-        </div>
 
-        <Field label="Book">
-          <select value={form.book} onChange={(e) => edit({ ...form, book: e.target.value as Book }, "book")}>
-            {BOOKS.map((b) => (
-              <option key={b} value={b}>
-                {BOOK_LABELS[b]}
-              </option>
-            ))}
-          </select>
-        </Field>
+          {/* It keeps "Other…" itself: a new one when the saved currency changes */}
+          <CurrencyField
+            key={saved?.currency}
+            value={form.currency}
+            lastForeign={null}
+            error={shown("currency")}
+            onChange={(currency) => edit({ ...form, currency }, "currency")}
+          />
+
+          <div className="money-books-row">
+            <Field label="Date" error={shown("occurred_on")}>
+              <input
+                type="date"
+                value={form.occurred_on}
+                onChange={(e) => edit(changeDate(form, e.target.value, dueFollows), "occurred_on")}
+              />
+            </Field>
+            <Field label="Due" error={shown("due_on") ?? (touched.has("occurred_on") ? errors.due_on : undefined)}>
+              <input
+                type="date"
+                value={form.due_on}
+                onChange={(e) => {
+                  setDueFollows(false);
+                  edit({ ...form, due_on: e.target.value }, "due_on");
+                }}
+              />
+            </Field>
+          </div>
+
+          <Field label="Book">
+            <select value={form.book} onChange={(e) => edit({ ...form, book: e.target.value as Book }, "book")}>
+              {BOOKS.map((b) => (
+                <option key={b} value={b}>
+                  {BOOK_LABELS[b]}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </fieldset>
 
         {saved && entryStaysBehind(form, saved) && (
           <p className="muted money-hint">The income entry isn't changed. Open it to correct it.</p>
@@ -322,7 +340,13 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
           <button type="submit" className="primary" disabled={!valid || !dirty || busy || gone}>
             Save
           </button>
-          <button type="button" onClick={leave}>
+          <button
+            type="button"
+            onClick={() => {
+              leaving.current = !running.current; // while something is being sent, the question decides
+              onDone();
+            }}
+          >
             Cancel
           </button>
           {saved && !confirmArchive && (
@@ -382,6 +406,7 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
 
       <LeaveQuestion
         blocker={blocker}
+        sending={busy && !dirty}
         canSave={valid && !gone && !busy}
         onSave={() => save(true)}
         onDiscard={() => {

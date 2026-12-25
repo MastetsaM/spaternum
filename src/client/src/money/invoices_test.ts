@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { longDay } from "./entries";
 import { ApiError } from "../api/client";
 import {
   addDays,
@@ -13,7 +14,6 @@ import {
   invoiceGroups,
   invoiceStatus,
   invoicesWaitingNote,
-  longDay,
   MAX_PDF,
   newInvoice,
   pdfProblem,
@@ -227,7 +227,7 @@ describe("the year", () => {
 
   it("counts invoices waiting for a rate", () => {
     expect(invoicesWaitingNote(0)).toBe("");
-    expect(invoicesWaitingNote(1)).toBe("1 invoice waiting for a rate is not counted");
-    expect(invoicesWaitingNote(2)).toBe("2 invoices waiting for a rate are not counted");
+    expect(invoicesWaitingNote(1)).toBe("1 invoice waiting for a rate is not in the euro amounts");
+    expect(invoicesWaitingNote(2)).toBe("2 invoices waiting for a rate are not in the euro amounts");
   });
 });

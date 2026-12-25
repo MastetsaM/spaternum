@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { longDay } from "./entries";
 import type { MoneySubscription } from "../sync/db";
 import {
   formFromSubscription,
-  longDay,
   newSubscription,
   nextRenewal,
   periodChoices,

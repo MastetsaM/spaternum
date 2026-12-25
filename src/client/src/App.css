@@ -749,6 +749,7 @@ audio.reader-media { width: 100%; }
 .money-form-frame { display: flex; flex-direction: column; gap: 8px; max-width: 560px; }
 .money-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: none; padding: 4px 0; color: var(--muted); }
 .money-form { display: flex; flex-direction: column; gap: 12px; }
+.money-fields { display: contents; }
 .money-form h2 { font-size: 15px; margin: 0; }
 .money-form p { margin: 0; }
 .money-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; color: var(--muted); }

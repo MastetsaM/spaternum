@@ -94,7 +94,8 @@ Built as listed; the whole server suite passes (904 tests, 27 files). All 13 cri
   - Summary: a category id the server doesn't have yet is "Unknown category", just before "No category", as on the screen. In the entries file its cell is empty, as for no category.
   - An archived client or project has its plain name in the files; only the summary's categories get "(archived)".
   - If the database fails after the PDF is in place, the new file stays on disk without a row: the commit may have gone through, and then deleting it would lose the PDF.
-- **Not covered:** the files opened in Excel or LibreOffice (the parent's integration check).
+  - Mark paid, add the entry, archive it, mark unpaid, restore the entry: the invoice is then unpaid with active income. Allowed, since restoring is Mihail's explicit choice; marking it paid again fits the two together.
+- **Opened in LibreOffice** at the integration check: amounts and dates are read as numbers and dates. Not checked: Excel.
 
 ## Related
 [[money_spec]] · [[money/10-contract2_spec]] · [[money/12-subscriptions_spec]] · [[money/13-invoices_spec]] · [[money/01-server_spec]] · [[archive_spec]] · [[clients_spec]] · [[notes-recordings_spec]] · [[2026-11-26-server-file-layout]] · [[2026-12-23-commit-before-response]] · [[2026-10-20-architecture-modular-monolith]]

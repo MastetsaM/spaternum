@@ -88,7 +88,7 @@ def test_archive_page_lists_and_restores(client):
 
 
 @pytest.mark.parametrize(
-    "months,text", [(1, "every month"), (3, "every 3 months"), (12, "every year"), (24, "every 24 months")]
+    "months,text", [(1, "every month"), (3, "every 3 months"), (12, "every year"), (24, "every 2 years")]
 )
 def test_the_period_in_the_title(client, months, text):
     push(client, subscription(period_months=months, currency="USD", _deleted=True))

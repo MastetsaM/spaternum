@@ -41,12 +41,6 @@ export function invoiceGroups<T extends Invoice>(invoices: T[], year: number, to
 
 // ---- Dates ----
 
-/** "2026-12-20" → "20 Dec 2026". */
-export function longDay(day: string): string {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
-
 /** addDays("2026-12-25", 30) === "2027-01-24"; counted in UTC, so a clock change never moves the day. */
 export function addDays(day: string, days: number): string {
   const [y, m, d] = day.split("-").map(Number);
@@ -170,10 +164,10 @@ export function pdfProblem(file: Pick<File, "name" | "type" | "size">): string |
 
 // ---- The year ----
 
-/** "", "1 invoice waiting for a rate is not counted", "N invoices waiting for a rate are not counted". */
+/** "", "1 invoice waiting for a rate is not in the euro amounts", …: the counts in brackets do include them. */
 export function invoicesWaitingNote(n: number): string {
   if (n <= 0) return "";
-  return n === 1 ? "1 invoice waiting for a rate is not counted" : `${n} invoices waiting for a rate are not counted`;
+  return n === 1 ? "1 invoice waiting for a rate is not in the euro amounts" : `${n} invoices waiting for a rate are not in the euro amounts`;
 }
 
 /** "spaternum-business-2026-entries.csv" */

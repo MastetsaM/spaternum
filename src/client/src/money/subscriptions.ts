@@ -65,11 +65,6 @@ export function periodLabel(months: number): string {
   return count === 1 ? `every ${unit}` : `every ${count} ${unit}s`;
 }
 
-/** "2027-01-31" → "31 Jan 2027". */
-export function longDay(day: string): string {
-  return Temporal.PlainDate.from(day).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
-
 export type SubscriptionRow = { sub: MoneySubscription; next: string };
 
 /** The book's subscriptions with their next renewal: the soonest first, then by name. */
