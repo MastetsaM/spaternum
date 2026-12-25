@@ -78,5 +78,19 @@ Issuing invoices, reading the PDF's data, sending invoices or reminders by e-mai
 - **CSV through the system's save dialog**, with plugins already installed.
 - All text quoted above.
 
+## Results (2026-12-25)
+Built as listed, in the owned files only. The views were tested in offscreen WebKit against a stand-in server in the contract's shapes, with its error answers, dropped connections and slow answers.
+- **Shape of the code:** the rules are in `invoices.ts`. Every change goes through one function in `InvoiceForm.tsx` (`run`): one call at a time, `404` → "isn't here any more", `409` on anything but a save → the message, and the invoice is read again. Something typed while a save is running stays typed (`afterAnswer`).
+- **Text and behaviour this page didn't settle** (for Mihail to confirm):
+  - "Close PDF" while it is open. The PDF opens under its buttons.
+  - "Nothing unpaid, and nothing paid in 2026." when the book has invoices, but none for this list.
+  - "Open entry" and "Archive" as the links; "The export needs the server"; "Not saved: …" for a failed CSV.
+  - Save stays on the invoice; Save from the "Unsaved changes" question leaves, as in the entry form.
+  - The list also shows "Clients couldn't be loaded" with Retry; until then a row says "Client linked".
+- **"Paid in 2026" goes by the invoice's date**, as `invoiceGroups` says and as the server's totals count: one dated December 2025 and paid in January 2026 is under 2025.
+- **Dates in the list have no year**, as quoted above, so an invoice overdue since 2024 reads "due 31 Mar".
+- **To check with the real server:** criterion 6 (the entry appears in Entries); the euro value arriving; the messages of `409`, `413`, `422`; a real upload cut halfway; the numbers and the CSV content.
+- **To check on a device:** the PDF picker, the save dialog and writing the file, on the PC and Android (stubbed here).
+
 ## Related
 [[money_spec]] · [[money/10-contract2_spec]] · [[money/11-server2_spec]] · [[money/12-subscriptions_spec]] · [[money/03-reports_spec]] · [[clients_spec]] · [[projects_spec]] · [[archive_spec]] · [[ui-design_spec]]
