@@ -835,6 +835,7 @@ audio.reader-media { width: 100%; }
   .money-sums dd { font-size: 15px; }
   .money-inline { flex-wrap: wrap; }
   .money-inline input, .money-inline select { flex: 1 1 140px; }
+}
 
 /* ---- AI (ai-menu_spec.md) ---- */
 /* New agent / New skill above the files, the inline name row, and what the PC's link step did under the tree */
