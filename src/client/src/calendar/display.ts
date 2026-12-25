@@ -1,4 +1,4 @@
-// What the calendar screen needs besides the rules in calendar.ts: the view kept per device, the days that get a dot in the year view, the form's inputs ↔ stored times, and
+// What the calendar screen needs besides the rules in calendar.ts: the view and layers kept per device, the days that get a dot in the year view, the form's inputs ↔ stored times, and
 // finding an occurrence again by its key. Spec: calendar_spec.
 
 import { Temporal } from "temporal-polyfill";
@@ -14,11 +14,12 @@ import {
   type Weekday,
   type Writes,
 } from "./calendar";
+import { parseLayers, type LayerSwitches } from "./layers";
 
 /** Monday first, like the calendar. */
 export const WEEKDAYS: Weekday[] = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
-// ---- View, per device ----
+// ---- View and layers, per device ----
 
 export const VIEWS = [
   { id: "multiMonthYear", label: "Year" },
@@ -27,15 +28,15 @@ export const VIEWS = [
   { id: "timeGridDay", label: "Day" },
 ] as const;
 export type ViewId = (typeof VIEWS)[number]["id"];
-export type Prefs = { view: ViewId };
+export type Prefs = { view: ViewId; layers: LayerSwitches };
 
 /** Every day is split into 30-minute slots (Mihail, 2026-10-30: no switch). */
 export const SLOT_MINUTES = 30;
 
 const PREFS_KEY = "spaternum.calendar";
-export const DEFAULT_PREFS: Prefs = { view: "timeGridWeek" };
+export const DEFAULT_PREFS: Prefs = { view: "timeGridWeek", layers: parseLayers(null) };
 
-/** The saved view; anything missing or unknown falls back to week. */
+/** The saved view and layers; anything missing or unknown falls back to week, and to every layer on. */
 export function parsePrefs(value: string | null): Prefs {
   let saved: unknown;
   try {
@@ -43,8 +44,11 @@ export function parsePrefs(value: string | null): Prefs {
   } catch {
     return DEFAULT_PREFS;
   }
-  const { view } = (saved ?? {}) as Partial<Record<keyof Prefs, unknown>>;
-  return { view: VIEWS.some((v) => v.id === view) ? (view as ViewId) : DEFAULT_PREFS.view };
+  const { view, layers } = (saved ?? {}) as Partial<Record<keyof Prefs, unknown>>;
+  return {
+    view: VIEWS.some((v) => v.id === view) ? (view as ViewId) : DEFAULT_PREFS.view,
+    layers: parseLayers(layers),
+  };
 }
 
 export function loadPrefs(): Prefs {
@@ -59,7 +63,7 @@ export function savePrefs(prefs: Prefs) {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   } catch {
-    // not saved: the calendar opens on the default view next time
+    // not saved: the calendar opens on the default view, with every layer on, next time
   }
 }
 
