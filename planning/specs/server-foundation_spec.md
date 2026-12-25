@@ -45,6 +45,7 @@ Python's built-in `logging`, **plain text, one line per event, to stdout** (Dock
 - Compared in constant time (`secrets.compare_digest`).
 - Wrong or missing → `401`.
 - CORS allows any origin (the Tauri webview's origin differs per platform; the token is the real check) and **exposes the `Date` header**, so clients can read it to correct clock drift.
+- Every answer carries the CORS headers, a crash's `500` (`internal error`) included (added 2026-12-25): without them the webview blocks the answer and the app says the server isn't reachable. So CORS wraps the request log, and the browser's preflight `OPTIONS` requests, which CORS answers itself, are not logged.
 
 ### Routes
 - `GET /health` → `{"status": "ok"}`, plus whether the database answers.
@@ -91,7 +92,7 @@ A module describes a table once (name, columns, which columns are server-owned) 
    - never overwrites a server-owned column.
 6. A write to a synced table produces an SSE event naming that table within a second.
 7. The `Date` header is readable from a browser (exposed through CORS).
-8. Each request, error, migration and push shows as one plain-text line on stdout; the token never appears in logs.
+8. Each request (except CORS preflights), error, migration and push shows as one plain-text line on stdout; the token never appears in logs.
 9. All of the above are covered by pytest tests against a real Postgres, and they pass.
 
 ## Edge cases and failure modes
