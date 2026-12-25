@@ -1,9 +1,9 @@
 """ECB euro reference rates and the filler that gives waiting entries their euro value
 (planning/specs/money/01-server_spec.md, "ECB rates").
 
-Which rate an entry gets is decided in Postgres (migrations/002_rates.sql: money_rate_for and a row trigger), so every
+Which rate an entry or an invoice gets is decided in Postgres (migrations/002_rates.sql: money_rate_for and a row trigger), so every
 push gets it in the same transaction. This file fetches the ECB's files into money_rates and, in a thread started by
-the money router's lifespan, re-runs the trigger for entries still waiting (fill) once their rate is cached.
+the money router's lifespan, re-runs the trigger for entries and invoices still waiting (fill) once their rate is cached.
 
 ECB_RATES_BASE (read here, not in config.py) is where the files are fetched from; empty = never fetch, the fill still
 runs. Tests never touch the network: fetch() takes the function that gets a URL.
@@ -241,28 +241,28 @@ def fetch(get: Get, base: str, full: bool = False, conn: Connection | None = Non
     return len(days)
 
 
-# ---- Filling waiting entries ----------------------------------------------------------------------------------------
+# ---- Filling waiting entries and invoices ---------------------------------------------------------------------------
 
+# The same condition for both tables
 WAITING = "eur_rate IS NULL AND currency <> 'EUR' AND archived_at IS NULL"
 
 
 def fill(conn: Connection) -> int:
-    """Re-runs the rate trigger for the waiting entries whose rate is now cached; returns how many got one.
+    """Re-runs the rate trigger for the waiting entries and invoices whose rate is now cached; returns how many got one.
 
-    Only seq moves (so the rows sync to devices); updated_at is untouched, so this never beats a device's pending
-    edit. Rows that would still wait are left alone, so devices don't pull them again every round. One statement:
-    a restart mid-fill leaves nothing half-done.
+    updated_at is untouched, so this never beats a device's pending edit. An entry's seq moves (so the row syncs to
+    devices); an invoice isn't synced, so its UPDATE changes nothing itself. Rows that would still wait are left alone,
+    so devices don't pull them again every round. The caller's transaction holds both: a restart mid-fill leaves
+    nothing half-done.
     """
-    cur = conn.execute(
-        f"""
-        UPDATE money_entries SET seq = nextval('money_entries_seq')
-        WHERE {WAITING} AND EXISTS (SELECT 1 FROM money_rate_for(currency, occurred_on))
-        """
-    )
-    return cur.rowcount
+    cached = f"{WAITING} AND EXISTS (SELECT 1 FROM money_rate_for(currency, occurred_on))"
+    entries = conn.execute(f"UPDATE money_entries SET seq = nextval('money_entries_seq') WHERE {cached}")
+    invoices = conn.execute(f"UPDATE money_invoices SET updated_at = updated_at WHERE {cached}")
+    return entries.rowcount + invoices.rowcount
 
 
 def waiting_count(conn: Connection) -> int:
+    """Entries only: what the status shows."""
     return conn.execute(f"SELECT count(*) AS n FROM money_entries WHERE {WAITING}").fetchone()["n"]
 
 
@@ -318,7 +318,7 @@ class Filler:
                 filled = fill(conn)
                 conn.commit()
             if filled:
-                log.info("ECB rates: %d waiting entries got their rate", filled)
+                log.info("ECB rates: %d waiting entries and invoices got their rate", filled)
             if self.failing:
                 log.info("money rates: rounds work again")
                 self.failing = None
@@ -333,7 +333,13 @@ class Filler:
         if not url:
             return
         row = conn.execute(
-            f"SELECT min(occurred_on) AS d FROM money_entries WHERE {WAITING} AND occurred_on <= current_date"
+            f"""
+            SELECT min(occurred_on) AS d FROM (
+                SELECT occurred_on FROM money_entries WHERE {WAITING}
+                UNION ALL SELECT occurred_on FROM money_invoices WHERE {WAITING}
+            ) AS waiting
+            WHERE occurred_on <= current_date
+            """
         ).fetchone()
         conn.commit()
         if row["d"] is None:
