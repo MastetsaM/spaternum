@@ -2,6 +2,7 @@
 
 import dataclasses
 import json
+import os
 import subprocess
 import uuid
 from datetime import date
@@ -215,6 +216,20 @@ def test_file_missing_or_a_folder_is_404(client):
     url = f"/api/projects/{project['id']}/file"
     assert client.get(url, params={"path": "nope.md"}).status_code == 404
     assert client.get(url, params={"path": "planning"}).status_code == 404
+
+
+def test_a_name_that_is_not_utf8_does_not_block_the_tree(client, data_dir):
+    """Found 2026-12-25: one name in an old DOS encoding made the whole project impossible to open."""
+    project = create(client, "Tese")
+    bad = os.fsencode(data_dir / "projects" / project["folder"]) + b"/Racioc\xa1nio.pdf"
+    with open(bad, "wb") as f:
+        f.write(b"x")
+    response = client.get(f"/api/projects/{project['id']}/tree")
+    assert response.status_code == 200
+    assert {"path": "Racioc?nio.pdf", "kind": "file"} in response.json()
+    assert {"path": "CLAUDE.md", "kind": "file"} in response.json()
+    file = client.get(f"/api/projects/{project['id']}/file", params={"path": "Racioc?nio.pdf"})
+    assert file.status_code == 404
 
 
 def test_tree_and_file_need_a_known_project(client):

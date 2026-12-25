@@ -170,7 +170,9 @@ def tree_at(root: Path) -> list[dict]:
         relative = path.relative_to(root)
         if relative.parts[0] == ".git":
             continue
-        entries.append({"path": relative.as_posix(), "kind": "folder" if path.is_dir() else "file"})
+        # A name that isn't UTF-8 can't go in the JSON answer: its bad characters show as "?" (it won't open until renamed)
+        shown = relative.as_posix().encode("utf-8", "replace").decode("utf-8")
+        entries.append({"path": shown, "kind": "folder" if path.is_dir() else "file"})
     return sorted(entries, key=lambda e: e["path"])
 
 
