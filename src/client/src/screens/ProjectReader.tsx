@@ -278,7 +278,7 @@ function TextLines({ text, cut }: { text: string; cut: boolean }) {
 }
 
 /** Every page as a canvas, as wide as the reader. */
-function PdfPages({ data }: { data: ArrayBuffer }) {
+export function PdfPages({ data }: { data: ArrayBuffer }) {
   const box = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
 
