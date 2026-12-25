@@ -82,5 +82,19 @@ PDF export, reading data out of the PDF, creating entries for renewals, bank imp
 - The upload loop repeats a few lines of `notes/audio.py`: importing another module's internals is against the architecture. A shared helper is a possible later clean-up.
 - The error messages above.
 
+## Results (2026-12-25)
+Built as listed; the whole server suite passes (904 tests, 27 files). All 13 criteria are met, each with tests in `money_invoices_test.py`, `money_yearly_test.py`, `money_subscriptions_test.py` or `money_rates_test.py`.
+- **Races** are tested with requests at the same moment on real connections; without the row lock those tests fail. The two-creates race also has a test where the first transaction is still open when the second create comes.
+- **The upload cut halfway** is tested against a real server with a socket that closes. By hand with `curl` on 8831: `413` arrives as an answer, with and without `Content-Length`.
+- **Choices the spec didn't settle:**
+  - Messages: "no such invoice", "It isn't paid" (unpaid and entry), "no such category in this book", "no PDF", "This file isn't a PDF", "The PDF is over 20 MB", "server disk full".
+  - 20 MB = 20 × 1024 × 1024 bytes.
+  - `paid_on` may be before the invoice's date (a payment in advance) or in the future: nothing checks it.
+  - The "already exists" message shows the number as it is stored, not as it was typed.
+  - Summary: a category id the server doesn't have yet is "Unknown category", just before "No category", as on the screen. In the entries file its cell is empty, as for no category.
+  - An archived client or project has its plain name in the files; only the summary's categories get "(archived)".
+  - If the database fails after the PDF is in place, the new file stays on disk without a row: the commit may have gone through, and then deleting it would lose the PDF.
+- **Not covered:** the files opened in Excel or LibreOffice (the parent's integration check).
+
 ## Related
 [[money_spec]] · [[money/10-contract2_spec]] · [[money/12-subscriptions_spec]] · [[money/13-invoices_spec]] · [[money/01-server_spec]] · [[archive_spec]] · [[clients_spec]] · [[notes-recordings_spec]] · [[2026-11-26-server-file-layout]] · [[2026-12-23-commit-before-response]] · [[2026-10-20-architecture-modular-monolith]]

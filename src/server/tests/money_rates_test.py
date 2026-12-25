@@ -40,10 +40,10 @@ def connect():
 
 @pytest.fixture(autouse=True)
 def empty():
-    sql("TRUNCATE money_entries, money_budgets, money_rates")
+    sql("TRUNCATE money_entries, money_invoices, money_budgets, money_rates")
     rates.reset_status()
     yield
-    sql("TRUNCATE money_entries, money_budgets, money_rates")
+    sql("TRUNCATE money_entries, money_invoices, money_budgets, money_rates")
     rates.reset_status()
 
 
@@ -376,6 +376,56 @@ def test_fill_fills_waiting_rows_moves_only_their_seq_never_updated_at():
     assert value(archived) == WAITING  # archived rows aren't filled (restore fills them)
     with connect() as conn:
         assert rates.fill(conn) == 0  # done: nothing moves again
+
+
+# ---- Invoices (11-server2_spec, "Rates") ---------------------------------------------------------------------------
+
+
+def insert_invoice(**fields):
+    row = {"occurred_on": "2026-12-22", "currency": "USD", "archived_at": None, **fields}
+    return sql(
+        "INSERT INTO money_invoices (id, book, number, client_id, amount_cents, currency, occurred_on, due_on, updated_at,"
+        " archived_at) VALUES (gen_random_uuid(), 'business', gen_random_uuid()::text, gen_random_uuid(), 100000,"
+        f" %(currency)s, %(occurred_on)s, %(occurred_on)s, '{T0}', %(archived_at)s) RETURNING id",
+        row,
+    )[0]["id"]
+
+
+def invoice_value(id):
+    row = sql("SELECT eur_rate::text, rate_on::text, eur_cents, updated_at FROM money_invoices WHERE id = %s", (id,))[0]
+    assert row["updated_at"] == datetime.fromisoformat(T0)
+    return row["eur_rate"], row["rate_on"], row["eur_cents"]
+
+
+def test_fill_fills_waiting_invoices_and_keeps_their_updated_at():
+    usd, xyz, archived = insert_invoice(), insert_invoice(currency="XYZ"), insert_invoice(archived_at=T0)
+    entry = insert(occurred_on="2026-12-22")
+    load()
+    with connect() as conn:
+        assert rates.fill(conn) == 2
+    assert invoice_value(usd) == ("1.0823", "2026-12-22", 92396)
+    assert value(entry)[2] == 92396
+    assert invoice_value(xyz) == invoice_value(archived) == WAITING
+    with connect() as conn:
+        assert rates.fill(conn) == 0
+
+
+def test_round_fetches_when_only_an_invoice_waits(client):
+    id = insert_invoice()
+    assert client.get("/api/money/rates/status").json()["waiting"] == 0  # the status counts entries only
+    calls = []
+    filler(fake_get({"eurofxref-hist-90d.xml": RECENT}, calls)).round()
+    assert calls == [BASE + "eurofxref-hist-90d.xml"]
+    assert invoice_value(id)[2] == 92396
+
+
+def test_round_never_fetches_for_a_euro_archived_or_future_invoice():
+    insert_invoice(currency="EUR")
+    insert_invoice(archived_at=T0)
+    insert_invoice(occurred_on=(date.today() + timedelta(days=3)).isoformat())
+    calls = []
+    filler(fake_get({}, calls)).round()
+    assert calls == []
 
 
 # ---- Through the API: a push never waits for a rate ---------------------------------------------------------------
