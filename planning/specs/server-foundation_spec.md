@@ -68,6 +68,8 @@ A module describes a table once (name, columns, which columns are server-owned) 
 
 ### Live update stream (SSE)
 - `GET /api/events` — one stream for all synced tables. Each event names the table that changed; the client then tells that collection to pull (RxDB `RESYNC`). The `seq` pull still does the actual catching up, so a missed event costs nothing but a delay.
+- 0.1 s after the last event of a burst, a comment line (`: flush`) follows (added 2026-12-25). WebKit, which the PC app runs on, sometimes holds a small chunk back until more data comes, so an event could wait for the next keepalive, up to 25 s.
+- On the Pi, a stop gives open requests 5 s, then closes them (`--timeout-graceful-shutdown` in the Dockerfile, added 2026-12-25). Without it the server waited for the streams, which never end, until Docker killed it.
 - Changes are announced by Postgres `NOTIFY`, fired by a **trigger** on each synced table — so every write announces itself, whether it came from push, a restore or an upload.
 - A comment line every ~25 s keeps the connection alive through proxies and phone networks.
 - Clients read it with `fetch`, not `EventSource` — `EventSource` can't send the token header.

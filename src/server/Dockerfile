@@ -17,4 +17,6 @@ COPY spaternum ./spaternum
 
 EXPOSE 8000
 # --proxy-headers: requests arrive through tailscale serve
-CMD ["uvicorn", "spaternum.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# --timeout-graceful-shutdown: without it a stop waits for the open /api/events streams, which never end, until
+# Docker kills the server after 10 s; with it the server closes them after 5 s and shuts down properly
+CMD ["uvicorn", "spaternum.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--timeout-graceful-shutdown", "5"]

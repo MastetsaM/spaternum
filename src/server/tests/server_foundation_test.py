@@ -248,6 +248,23 @@ def test_write_produces_an_event_within_a_second(live_server):
             assert time.monotonic() - start < 1
 
 
+def test_a_burst_of_events_is_followed_by_a_flush_line(live_server, db):
+    """WebKit can hold the last small chunk back until more data comes, so a comment line follows soon after it."""
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    with httpx.Client(base_url=live_server, headers=headers, timeout=5) as http:
+        with http.stream("GET", "/api/events") as stream:
+            lines = (line for line in stream.iter_lines() if line)
+            assert next(lines) == ": connected"
+            db.execute("SELECT pg_notify('sync', 'one')")
+            db.execute("SELECT pg_notify('sync', 'two')")
+            start = time.monotonic()
+            got = []
+            while ": flush" not in got:
+                got.append(next(lines))
+            assert time.monotonic() - start < 1
+    assert [line for line in got if line != ": flush"] == ["data: one", "data: two"]
+
+
 # --- API schema (client types are generated from it) ---------------------------
 
 
