@@ -3,12 +3,29 @@
 
 import { BOOKS, type Book } from "./types";
 
-export const VIEWS = ["entries", "budgets", "totals", "categories", "entry"] as const;
+export const VIEWS = [
+  "entries",
+  "subscriptions",
+  "invoices",
+  "budgets",
+  "totals",
+  "categories",
+  "entry",
+  "subscription",
+  "invoice",
+] as const;
 export type View = (typeof VIEWS)[number];
+
+/** The forms, each with the list it belongs to. Only a form's address carries an id. */
+export const LIST_OF: Partial<Record<View, View>> = {
+  entry: "entries",
+  subscription: "subscriptions",
+  invoice: "invoices",
+};
 
 export type MoneyState = {
   view: View;
-  id: string | null; // only for "entry": "new" or the entry's id
+  id: string | null; // only for a form (LIST_OF): "new" or the row's id
   book: Book;
   month: string; // "YYYY-MM"
 };
@@ -39,14 +56,14 @@ export function parseView(
   const month = query.get("month");
   return {
     view,
-    id: view === "entry" ? params.id || "new" : null,
+    id: LIST_OF[view] ? params.id || "new" : null,
     book: (BOOKS as readonly string[]).includes(book ?? "") ? (book as Book) : "business",
     month: month && MONTH.test(month) ? month : thisMonth(today),
   };
 }
 
 export function viewPath(state: MoneyState): string {
-  const id = state.view === "entry" ? `/${encodeURIComponent(state.id || "new")}` : "";
+  const id = LIST_OF[state.view] ? `/${encodeURIComponent(state.id || "new")}` : "";
   return `/money/${state.view}${id}?book=${state.book}&month=${state.month}`;
 }
 

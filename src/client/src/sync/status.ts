@@ -41,6 +41,7 @@ const MODULES: Record<string, string> = {
   calendar_events: "Calendar",
   money_entries: "Money entries",
   money_categories: "Money categories",
+  money_subscriptions: "Money subscriptions",
 };
 
 /** One line per module: "Calendar isn't syncing (server: 404)". */

@@ -852,3 +852,9 @@ audio.reader-media { width: 100%; }
   .ai-new button, .ai-new-row button { min-height: 40px; }
   .ai-new-row input { flex-basis: 100%; }
 }
+
+/* ---- Money: subscriptions (money/12-subscriptions_spec.md) ---- */
+
+/* ---- Calendar: layers (money/12-subscriptions_spec.md) ---- */
+
+/* ---- Money: invoices and year (money/13-invoices_spec.md) ---- */
