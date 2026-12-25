@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { MoneySubscription } from "../sync/db";
-import { isDay } from "./entries";
-import { addDays, changeDate, longDay, newInvoice, toInvoice, validateInvoice } from "./invoices";
+import { isDay, longDay } from "./entries";
+import { addDays, changeDate, newInvoice, toInvoice, validateInvoice } from "./invoices";
 import {
   newSubscription,
   nextRenewal,

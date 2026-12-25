@@ -101,7 +101,11 @@ def create_app(extra_routers: tuple[APIRouter, ...] = ()) -> FastAPI:
     async def invalid_request(request, exc):
         """FastAPI's own 422, written with ASCII escapes: the error echoes the input, and a lone surrogate in it
         (valid JSON, not valid Unicode) would otherwise fail to encode and turn the 422 into a 500."""
-        body = json.dumps({"detail": jsonable_encoder(exc.errors())}, ensure_ascii=True)
+        try:
+            body = json.dumps({"detail": jsonable_encoder(exc.errors())}, ensure_ascii=True)
+        except (RecursionError, UnicodeDecodeError):  # nested too deep, or bytes that aren't text: without the echo
+            errors = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
+            body = json.dumps({"detail": errors}, ensure_ascii=True)
         return Response(body, status_code=422, media_type="application/json")
 
     @app.get("/health", response_model=Health)

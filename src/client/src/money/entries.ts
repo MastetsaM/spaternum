@@ -1,6 +1,7 @@
 // Money entries: the pure rules behind the entries list and the quick form (money/02-entries_spec.md).
 // No React, no I/O. Amounts are integer cents, parsed from text with string rules, never parseFloat.
 
+import { Temporal } from "temporal-polyfill";
 import type { MoneyCategory, MoneyEntry } from "../sync/db";
 import { BOOK_LABELS, type Book, type Kind } from "./types";
 
@@ -126,8 +127,7 @@ export function today(now: Date): string {
 
 /** "2026-12-20" → "20 Dec 2026". */
 export function longDay(day: string): string {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return Temporal.PlainDate.from(day).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** A real calendar day "YYYY-MM-DD" (2026-02-30 is not). */

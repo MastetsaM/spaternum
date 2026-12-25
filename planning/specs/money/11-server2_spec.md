@@ -94,6 +94,8 @@ Built as listed; the whole server suite passes (904 tests, 27 files). All 13 cri
   - Summary: a category id the server doesn't have yet is "Unknown category", just before "No category", as on the screen. In the entries file its cell is empty, as for no category.
   - An archived client or project has its plain name in the files; only the summary's categories get "(archived)".
   - If the database fails after the PDF is in place, the new file stays on disk without a row: the commit may have gone through, and then deleting it would lose the PDF.
+  - Two invoices swapping numbers at the same moment: one gets "already exists" (`409`), not `503` (security test, 2026-12-25).
+  - A body too deeply nested, or not text, gets `422` without the echo of what was sent (`main.py`, every route).
   - Mark paid, add the entry, archive it, mark unpaid, restore the entry: the invoice is then unpaid with active income. Allowed, since restoring is Mihail's explicit choice; marking it paid again fits the two together.
 - **Opened in LibreOffice** at the integration check: amounts and dates are read as numbers and dates. Not checked: Excel.
 

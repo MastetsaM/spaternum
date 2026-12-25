@@ -13,7 +13,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 from psycopg import Connection
-from psycopg.errors import UniqueViolation
+from psycopg.errors import DeadlockDetected, UniqueViolation
 from psycopg_pool import ConnectionPool
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
@@ -123,7 +123,7 @@ def change_invoice(id: UUID, change: InvoiceChange, conn: Conn):
     try:
         with conn.transaction():
             invoice = update(conn, id, sent)
-    except UniqueViolation:
+    except (UniqueViolation, DeadlockDetected):  # deadlock: two invoices swapping numbers at the same moment
         raise number_taken(conn, after["number"]) from None
     log.info("invoice %s: changed %s", id, ", ".join(sent))
     return invoice

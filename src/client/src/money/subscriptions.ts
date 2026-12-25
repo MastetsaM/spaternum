@@ -25,6 +25,11 @@ function firstRenewal(sub: Renewing, from: Temporal.PlainDate) {
   return { n, renewal };
 }
 
+/** Whether its renewals can be computed. The server refuses anything else, but a row edited in Postgres still syncs
+ * here, and must not take down the calendar or the list: it's left out of both. */
+const canRenew = (sub: Renewing) =>
+  Number.isInteger(sub.period_months) && sub.period_months > 0 && isDay(sub.renews_on);
+
 /** Every renewal day from `from` to `to`, both included. */
 export function renewalsBetween(sub: Renewing, from: string, to: string): string[] {
   const last = Temporal.PlainDate.from(to);
@@ -45,7 +50,7 @@ export function nextRenewal(sub: Renewing, day: string): string {
 
 /** The subscriptions of both books that renew from `from` to `to`, for the calendar. */
 export function renewalItems(subs: MoneySubscription[], from: string, to: string): LayerItem[] {
-  return subs.flatMap((sub) =>
+  return subs.filter(canRenew).flatMap((sub) =>
     renewalsBetween(sub, from, to).map((day) => ({
       key: `subscriptions:${sub.id}:${day}`,
       layer: "subscriptions" as const,
@@ -70,7 +75,7 @@ export type SubscriptionRow = { sub: MoneySubscription; next: string };
 /** The book's subscriptions with their next renewal: the soonest first, then by name. */
 export function subscriptionRows(subs: MoneySubscription[], book: Book, day: string): SubscriptionRow[] {
   return subs
-    .filter((sub) => sub.book === book)
+    .filter((sub) => sub.book === book && canRenew(sub))
     .map((sub) => ({ sub, next: nextRenewal(sub, day) }))
     .sort((a, b) => a.next.localeCompare(b.next) || a.sub.name.localeCompare(b.sub.name));
 }

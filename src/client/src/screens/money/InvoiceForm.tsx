@@ -149,6 +149,7 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
   }
 
   function leave() {
+    if (leaving.current) return; // e.g. Cancel while a save finishes: once, or it goes back two screens
     leaving.current = true;
     onDone();
   }
@@ -343,6 +344,7 @@ export function InvoiceForm({ id, book, month, navigate, onDone }: InvoiceFormPr
           <button
             type="button"
             onClick={() => {
+              if (leaving.current) return;
               leaving.current = !running.current; // while something is being sent, the question decides
               onDone();
             }}

@@ -115,6 +115,7 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
   }
 
   function leave() {
+    if (leaving.current) return; // e.g. Cancel while a save finishes: once, or it goes back two screens
     leaving.current = true;
     onDone();
   }

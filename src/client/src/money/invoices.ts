@@ -1,6 +1,7 @@
 // Invoices: the pure rules behind the list, the form and the year's part of Totals (money/13-invoices_spec.md).
 // No React, no I/O. "Paid", "overdue" and "sent" are never stored: they follow from the dates and today on the device.
 
+import { Temporal } from "temporal-polyfill";
 import { ApiError } from "../api/client";
 import { centsToText, isCurrency, isDay, parseAmount, shortDay, storableText, today } from "./entries";
 import { moneyError } from "./reports";
@@ -41,10 +42,9 @@ export function invoiceGroups<T extends Invoice>(invoices: T[], year: number, to
 
 // ---- Dates ----
 
-/** addDays("2026-12-25", 30) === "2027-01-24"; counted in UTC, so a clock change never moves the day. */
+/** addDays("2026-12-25", 30) === "2027-01-24" */
 export function addDays(day: string, days: number): string {
-  const [y, m, d] = day.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+  return Temporal.PlainDate.from(day).add({ days }).toString();
 }
 
 // ---- The form ----

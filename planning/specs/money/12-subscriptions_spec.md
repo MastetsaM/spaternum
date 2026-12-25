@@ -81,6 +81,7 @@ Reminders, creating the expense entry on renewal, a monthly total of subscriptio
 Built as listed: the rules, the list and form, the calendar's layer with its switch. `pnpm test` (603 tests) and `pnpm build` pass; the only existing tests changed are the two about the saved settings.
 - **Checked in offscreen WebKit** against a local server, at 1200–1300 px and 360 px: criteria 3–8 and 10, offline add, change and archive across an app restart, and every failure path except refused storage. The dragging check used synthetic mouse events: an ordinary event moved, a renewal didn't.
 - **Saved settings:** `{view, layers: {subscriptions: true}}`; only a stored `false` switches a layer off, so a later layer starts on.
+- **A row the server would refuse** (a period of 0, a date that isn't real; only possible by editing Postgres) is left out of the list and the calendar instead of breaking them (security test, 2026-12-25).
 - **Not checked:** a real finger on the phone (long-press on a renewal).
 - **Found, fixed at the merge** (the question scrolls into view): at 360 × 740 the "Unsaved changes" question (`LeaveQuestion` in `screens/money/form.tsx`) appears under the form, below the visible part, so ← seems to do nothing until you scroll. It's shared by Money's forms; scrolling it into view there would fix them all.
 

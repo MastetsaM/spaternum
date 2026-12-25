@@ -247,10 +247,14 @@ def test_lying_lengths_and_broken_chunks_leave_nothing(live, http, folder, caplo
     # cut: a longer length than sent, and a chunked body without its end
     raw(live, head(id, f"Content-Length: {len(FILE) + 100}") + FILE, close=True)
     raw(live, head(id, "Transfer-Encoding: chunked") + b"8\r\n%PDF-1.7\r\n", close=True)
-    deadline = time.monotonic() + 5
-    while files(folder) != kept and time.monotonic() < deadline:
+    # Clean for half a second: right after the cut, the server may not have started on those two uploads yet
+    clean_since = time.monotonic()
+    deadline = clean_since + 10
+    while time.monotonic() < clean_since + 0.5:
+        assert time.monotonic() < deadline, files(folder)
         time.sleep(0.02)
-    assert files(folder) == kept
+        if files(folder) != kept:
+            clean_since = time.monotonic()
     assert get(http, id) == invoice
     assert "Traceback" not in caplog.text
 

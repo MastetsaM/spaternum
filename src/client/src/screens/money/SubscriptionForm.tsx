@@ -81,6 +81,7 @@ export function SubscriptionForm({ id, book, onDone }: SubscriptionFormProps) {
   }
 
   function leave() {
+    if (leaving.current) return; // e.g. Cancel while a save finishes: once, or it goes back two screens
     leaving.current = true;
     onDone();
   }
