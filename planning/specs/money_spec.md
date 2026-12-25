@@ -1,6 +1,6 @@
 # Spec — Money workspace (draft)
 
-Status: **part 1 is being built** (2026-12-23, overnight, see "Build plan"): books, categories, entries with the quick form (offline on the phone), currencies with the ECB rate, transfers, budgets, totals per client and project, archiving entries. The rest waits ("Not built in this run"). Design decided 2026-12-22 (see "Decided 2026-12-22"). Before the CSV import is built, Mihail provides one sample export from each bank. The Enable Banking spike comes later and doesn't block the first build.
+Status: **part 1 is built** and in `main` since 2026-12-23: books, categories, entries with the quick form (offline on the phone), currencies with the ECB rate, transfers, budgets, totals per client and project, archiving entries. **Part 2 is built** (2026-12-25, see "Build plan (part 2)" and [[run-2026-12-25]]; the checks on the phone are still to do): subscriptions with their calendar layer, invoices, the yearly summary with CSV export. The rest waits ("Not built in this run"). Design decided 2026-12-22 (see "Decided 2026-12-22"). Before the CSV import is built, Mihail provides one sample export from each bank. The Enable Banking spike comes later and doesn't block anything else.
 
 ## What and why
 A top-level workspace for Mihail's money, **business and personal**, kept apart (Mihail, 2026-12-22). It shows where money comes from and goes, what each client and project earns and costs, and what's coming up (subscriptions, unpaid invoices).
@@ -43,7 +43,7 @@ Open: which kinds of investment, where prices come from, and whether broker expo
 - **Subscriptions:** renewals are a switchable layer in the calendar, the same kind of layer as social media posts ([[social-media_spec]]).
 - **Investments:** a later part of this workspace, after entries, budgets and invoices work. Which kinds, where prices come from and broker imports are decided when that part gets its spec.
 - **Taxes:** a **yearly summary** per book and category (income, costs, invoices) and **CSV/PDF export** for Mihail or the accountant. The app doesn't calculate tax rules.
-- **Offline:** **entries work offline** on the phone and sync later, like notes ([[notes_spec]]). Budgets, invoices, imports and reports are online only, like Projects. **Categories sync too** (2026-12-23), because the quick form needs them offline.
+- **Offline:** **entries work offline** on the phone and sync later, like notes ([[notes_spec]]). Budgets, invoices, imports and reports are online only, like Projects. **Categories sync too** (2026-12-23), because the quick form needs them offline. **Subscriptions sync too** (2026-12-25), because their renewals show in the calendar, which works offline ([[calendar_spec]]).
 
 ## Open questions
 None for the design. Still needed before the import is built: a sample CSV export from CGD, Revolut and N26.
@@ -74,15 +74,40 @@ Checked before part 1 was split. Fixed in this spec where the code is clearly ri
 | Totals on the client's page | [[money/03-reports_spec]] (`ClientMoney`) |
 | Archiving entries through the Archive page | [[money/01-server_spec]] (list, restore, lock), [[money/02-entries_spec]] (Archive button), [[money/00-contract_spec]] (filter) |
 
+## Spec against code (2026-12-25)
+Checked before part 2 was split. Fixed here where the code is clearly right:
+- **Status line:** part 1 was described as being built; it's in `main`.
+- **"Invoices need file storage on the server":** the server already stores files (recordings, `notes/audio.py`), and the backup covers the whole folder. Invoices use the same way of writing files ([[money/11-server2_spec]]).
+- **Subscriptions offline:** the spec didn't say. Decided from its own rules: only budgets, invoices, imports and reports are online only, and the calendar that shows the renewals works offline. → Subscriptions sync.
+- **Overdue** depends on today's date, so it can't be stored. → Derived from the due date and the paid date.
+- **Invoices per category:** the summary is "per book and category (income, costs, invoices)", but an invoice has no category. → Invoices are summed per book, paid and unpaid; categories hold income and costs.
+- **Yearly summary:** Totals → This year already shows the year per book and category. → Invoices and the export are added there, not in a new view.
+- **Archive filter "Money"** shows only entries. → Renamed "Money entries", next to "Subscriptions" and "Invoices".
+- **Totals on the project page** waited for two merges that are done. Still not built (below).
+- **A bug found on the way, not a spec matter:** `App.css` misses a `}` after part 1's last section, so the AI page's styles apply only on the phone. The part 2 contract needs it fixed ([[money/10-contract2_spec]]).
+
+## Part 2 — what goes where
+| Item | Sub-spec |
+|---|---|
+| Tables, models, route shapes, RxDB collection, addresses, links, shared form pieces, archive filters | [[money/10-contract2_spec]] |
+| Subscriptions: list, form, period, next renewal | [[money/12-subscriptions_spec]] (criteria 1–5) |
+| Subscriptions: archived = locked, restore | [[money/11-server2_spec]] (criterion 1) |
+| Renewals as a switchable calendar layer | [[money/12-subscriptions_spec]] (criteria 6–9) |
+| Invoices: number, client, amount, date, due date | [[money/11-server2_spec]] (2–4), [[money/13-invoices_spec]] (3, 8, 9) |
+| Status sent / paid / overdue | [[money/11-server2_spec]] (5), [[money/13-invoices_spec]] (1, 4, 5) |
+| The PDF attached | [[money/11-server2_spec]] (8), [[money/13-invoices_spec]] (2, 7) |
+| A paid invoice becomes an income entry | [[money/11-server2_spec]] (5, 6), [[money/13-invoices_spec]] (5, 6) |
+| Yearly summary per book and category | part 1's Totals; invoices: [[money/11-server2_spec]] (9), [[money/13-invoices_spec]] (10) |
+| CSV export | [[money/11-server2_spec]] (10, 11), [[money/13-invoices_spec]] (10) |
+| Archiving subscriptions and invoices | [[money/11-server2_spec]] (1, 12), [[money/10-contract2_spec]] (filters) |
+
 ## Not built in this run
 - **Bank CSV import (CGD, Revolut, N26):** needs Mihail's sample exports to map the columns.
-- **Enable Banking spike:** needs Mihail's bank login and a check that it's free; not overnight work.
-- **Invoices with PDFs:** needs file storage on the server and its own spec pass; not in part 1.
-- **Subscriptions and the calendar layer:** the layer is designed with social media's ([[calendar_spec]], Planned layers); touching the calendar tonight adds risk.
-- **Yearly summary and CSV/PDF export:** after entries have real data; PDF needs a package choice.
-- **Investments:** a later part by decision (above).
-- **Totals on the project page:** `ProjectScreen.tsx` is changed tonight by agile-dashboard and ai-menu; one component and one line after they merge.
-- **A manual rate** for a currency the ECB doesn't quote: such entries wait and are left out of totals (see Open for Mihail).
+- **Enable Banking spike:** needs Mihail's bank login and a check that it's free.
+- **Investments:** kinds, price sources and broker imports are undecided.
+- **PDF export:** needs a package, which is Mihail's choice. The CSV covers the accountant until then.
+- **Totals on the project page:** nothing blocks it any more (the route and `getProjectTotals` exist), but it wasn't asked for in this run.
+- **A manual rate** for a currency the ECB doesn't quote: such entries and invoices wait and are left out of totals (see Open for Mihail).
 
 ## Open for Mihail
 - The starting categories and all new UI text: listed under "Choices made overnight" in each sub-spec.
@@ -92,6 +117,14 @@ Checked before part 1 was split. Fixed in this spec where the code is clearly ri
 - **Budgets:** one limit that applies to every month. Is a per-month limit (e.g. December higher) needed?
 - **Transfers** are kept out of income and expenses (own line). Should paying himself count as a Business cost?
 - Six sections in the phone's bottom bar (Home, Tools, Clients, Money, Projects, AI): check it still reads well.
+
+From part 2 (nothing here blocks the build):
+- **Subscriptions → entries:** should a renewal offer to add its expense entry? Now it only shows the date.
+- **Weekly subscriptions:** the period is a number of months. Needed?
+- **Renewals in the calendar's month view:** shown, although month shows only Busy events; no dots in the year view. Right?
+- **CSV:** three files (summary, entries, invoices), `;` and a decimal comma, English column names. Does the accountant want something else?
+- **Refunds** (above) also affect the yearly summary: entered as income, a refund makes both income and costs higher than they were.
+- All new UI text: "Choices made in this run" in each part 2 sub-spec.
 
 ## Out of scope (for now)
 - Issuing legal invoices.
@@ -113,5 +146,18 @@ Checked before part 1 was split. Fixed in this spec where the code is clearly ri
 
 **Shared files** (all changed by the contract only, a line or two each): server `main.py`, `migrate.py`, `archive/__init__.py`, `sync.py` (`Decimal` → string), `tests/conftest.py` (no ECB in tests), `.env.example`; client `App.tsx` (one route), `layout/Layout.tsx` (one section), `sync/db.ts` (two collections), `archive/archive.ts` (one filter), `App.css` (two empty sections), `api/schema.ts` (generated), `src/CONTEXT.md`. The one exception: 03 adds one line to `ClientsScreen.tsx`, which neither agile-dashboard nor ai-menu changes.
 
+## Build plan (2026-12-25, part 2)
+1. **Contract** — `feature/money-2-contract`, alone ([[money/10-contract2_spec]]), from `feature/money-2`. `fix/overnight-bugs` comes first if it's ready: it may change `App.css`, `TotalsView.tsx` and `calendar/store.ts`.
+2. **Three tracks at the same time**, each from `feature/money-2` after the contract merge, in its own worktree and test database:
+   - `feature/money-2-server` — [[money/11-server2_spec]] (server only).
+   - `feature/money-2-subscriptions` — [[money/12-subscriptions_spec]] (client: subscriptions, calendar layer).
+   - `feature/money-2-invoices` — [[money/13-invoices_spec]] (client: invoices, the year, CSV).
+3. **Merge order:** server, subscriptions, invoices. After each: the whole server suite, `pnpm test`, `pnpm build`.
+4. **Integration check** on a real local server: an invoice from new to paid to income entry with its PDF, in EUR and USD; a monthly subscription on the 31st in the calendar, offline too; the three CSV files opened in LibreOffice; restoring each new type from the Archive page.
+5. **Review and security pass**, then one fix round ([[process]]).
+6. **Device check with Mihail** (on the board): the PDF picker, the PDF on screen and the CSV save dialog on the phone. Saving a file through Android's dialog hasn't been used in the app before.
+
+**Shared files:** all changed by the contract only. `App.css` is the one file two tracks edit, each only inside its own sections: 12 has "Money: subscriptions" and "Calendar: layers", 13 has "Money: invoices and year".
+
 ## Related
-[[tasks]] · [[PRD]] · [[clients_spec]] · [[projects_spec]] · [[calendar_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[social-media_spec]] · [[notes_spec]] · [[archive_spec]] · [[money/00-contract_spec]] · [[money/01-server_spec]] · [[money/02-entries_spec]] · [[money/03-reports_spec]] · [[2026-10-20-git-workflow]]
+[[tasks]] · [[PRD]] · [[clients_spec]] · [[projects_spec]] · [[calendar_spec]] · [[2026-10-20-architecture-modular-monolith]] · [[social-media_spec]] · [[notes_spec]] · [[archive_spec]] · [[money/00-contract_spec]] · [[money/01-server_spec]] · [[money/02-entries_spec]] · [[money/03-reports_spec]] · [[money/10-contract2_spec]] · [[money/11-server2_spec]] · [[money/12-subscriptions_spec]] · [[money/13-invoices_spec]] · [[process]] · [[2026-10-20-git-workflow]]

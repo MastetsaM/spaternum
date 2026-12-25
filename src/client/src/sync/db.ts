@@ -24,6 +24,7 @@ export type Note = Omit<Schemas["Note"], "_deleted">;
 export type Recording = Omit<Schemas["Recording"], "_deleted">;
 export type MoneyEntry = Omit<Schemas["Entry"], "_deleted">;
 export type MoneyCategory = Omit<Schemas["Category"], "_deleted">;
+export type MoneySubscription = Omit<Schemas["Subscription"], "_deleted">;
 
 type Collections = {
   note_folders: RxCollection<Folder>;
@@ -32,6 +33,7 @@ type Collections = {
   calendar_events: RxCollection<CalendarEvent>;
   money_entries: RxCollection<MoneyEntry>;
   money_categories: RxCollection<MoneyCategory>;
+  money_subscriptions: RxCollection<MoneySubscription>;
 };
 export type Db = RxDatabase<Collections>;
 
@@ -149,6 +151,23 @@ const moneyCategorySchema: RxJsonSchema<MoneyCategory> = {
   required: ["id", "book", "name", "hidden", "created_at", "updated_at"],
 };
 
+// Recurring costs (money/10-contract2_spec.md): the next renewal is computed from renews_on, never stored
+const moneySubscriptionSchema: RxJsonSchema<MoneySubscription> = {
+  version: 0,
+  primaryKey: "id",
+  type: "object",
+  properties: {
+    ...synced,
+    book,
+    name: text,
+    amount_cents: { type: "integer", minimum: 1 },
+    currency: text,
+    period_months: { type: "integer", minimum: 1 }, // 1 = monthly, 12 = yearly
+    renews_on: text, // "YYYY-MM-DD", one real renewal date
+  },
+  required: ["id", "book", "name", "amount_cents", "currency", "period_months", "renews_on", "created_at", "updated_at"],
+};
+
 // Collection name = server table name; path = where its pull/push endpoints live
 const TABLES = {
   note_folders: { schema: folderSchema, path: "/api/notes/note_folders" },
@@ -157,6 +176,7 @@ const TABLES = {
   calendar_events: { schema: calendarEventSchema, path: "/api/calendar/calendar_events" },
   money_entries: { schema: moneyEntrySchema, path: "/api/money/money_entries" },
   money_categories: { schema: moneyCategorySchema, path: "/api/money/money_categories" },
+  money_subscriptions: { schema: moneySubscriptionSchema, path: "/api/money/money_subscriptions" },
 } as const;
 type Table = keyof typeof TABLES;
 
@@ -206,6 +226,7 @@ async function open(settings: Settings): Promise<Db> {
     calendar_events: { schema: calendarEventSchema, migrationStrategies: calendarEventMigrations },
     money_entries: { schema: moneyEntrySchema },
     money_categories: { schema: moneyCategorySchema },
+    money_subscriptions: { schema: moneySubscriptionSchema },
   });
 
   const resync: Record<string, Subject<"RESYNC">> = {};

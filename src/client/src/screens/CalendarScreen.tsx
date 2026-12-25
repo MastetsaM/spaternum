@@ -39,6 +39,7 @@ import {
   type ShowAs,
 } from "../calendar/calendar";
 import {
+  addDays,
   applyWrites,
   buttonStart,
   dayHeading,
@@ -69,8 +70,11 @@ import {
   type Prefs,
   type ViewId,
 } from "../calendar/display";
+import { LAYERS, layerInput, type LayerId, type LayerItem, type LayerSwitches } from "../calendar/layers";
 import { ctx, deviceTimeZone, useEvents, write } from "../calendar/store";
 import { Layout, PHONE } from "../layout/Layout";
+import { useSubscriptions } from "../money/store";
+import { renewalItems } from "../money/subscriptions";
 
 const CALENDAR = "/tools/calendar";
 const formUrl = (key: string) => `${CALENDAR}/${encodeURIComponent(key)}`;
@@ -125,6 +129,7 @@ type Pending = { occurrence: Occurrence; change: Change; revert: () => void }; /
 
 function CalendarView({ openKey }: { openKey: string | undefined }) {
   const rows = useEvents();
+  const subs = useSubscriptions();
   const navigate = useNavigate();
   const formId = (useLocation().state as OpenState)?.form ?? 0;
   const calendar = useRef<CalendarRef>(null);
@@ -160,15 +165,31 @@ function CalendarView({ openKey }: { openKey: string | undefined }) {
             .map((o) => toInput(o, locked.has(o.eventId) || locked.has(o.seriesId ?? ""))),
     [shown, isYear, isWide, locked],
   );
+  // Layers are kept apart from events: nothing below that finds, drags or writes events sees them. No subscriptions
+  // (still loading, or unreadable: the store logs it) = no items, and the events show as usual.
+  const layerItems = useCallback(
+    (from: string, to: string): LayerItem[] => (prefs.layers.subscriptions ? renewalItems(subs ?? [], from, to) : []),
+    [subs, prefs.layers],
+  );
+  const shownItems = useMemo(() => {
+    if (!range || isYear) return [];
+    const last = addDays(localDay(new Date(range.to)), -1); // the range's end is exclusive
+    return layerItems(localDay(new Date(range.from)), last);
+  }, [range, isYear, layerItems]);
+  const blocks = useMemo(() => [...events, ...shownItems.map(layerInput)], [events, shownItems]);
+  const dayItems = useMemo(() => layerItems(picked, picked), [layerItems, picked]);
+
   const openForm = (key: string, search = "") => navigate(formUrl(key) + search, { state: { form: Date.now() } });
 
   const updatePrefs = (change: (current: Prefs) => Partial<Prefs>) =>
     setPrefs((current) => {
       const next = { ...current, ...change(current) };
-      if (next.view === current.view) return current;
+      if (next.view === current.view && next.layers === current.layers) return current;
       savePrefs(next);
       return next;
     });
+  const switchLayer = (id: LayerId, on: boolean) =>
+    updatePrefs((current) => ({ layers: { ...current.layers, [id]: on } }));
   const api = () => calendar.current?.getApi();
 
   function datesSet(info: DatesSetInfo) {
@@ -210,7 +231,10 @@ function CalendarView({ openKey }: { openKey: string | undefined }) {
     if (phone && info.view.type === "multiMonthYear") api()?.changeView("timeGridDay", info.date);
   }
 
+  // A layer's item opens in its own workspace; with unsaved changes in the form, the form's question comes first
   function open(info: EventClickInfo) {
+    const item = shownItems.find((i) => i.key === info.event.id);
+    if (item) return navigate(item.href);
     if (info.event.id !== openKey) openForm(info.event.id);
   }
 
@@ -247,7 +271,15 @@ function CalendarView({ openKey }: { openKey: string | undefined }) {
         openKey ? (
           <EventForm key={formId} occurrenceKey={openKey} panel />
         ) : (
-          <DayList day={picked} events={dayList} onOpen={openForm} />
+          <DayList
+            day={picked}
+            events={dayList}
+            items={dayItems}
+            layers={prefs.layers}
+            onOpen={openForm}
+            onOpenItem={(item) => navigate(item.href)}
+            onLayer={switchLayer}
+          />
         )
       }
     >
@@ -278,7 +310,7 @@ function CalendarView({ openKey }: { openKey: string | undefined }) {
             forceEventDuration
             views={phone ? PHONE_VIEW_OPTIONS : PC_VIEW_OPTIONS}
             toolbarTitleClass="cal-title"
-            events={events}
+            events={blocks}
             dayCellClass={dayCellClass}
             datesSet={datesSet}
             select={select}
@@ -329,16 +361,27 @@ function toInput(o: Occurrence, locked: boolean): EventInput {
   };
 }
 
-type DayListProps = { day: string; events: Occurrence[]; onOpen: (key: string) => void };
+type DayListProps = {
+  day: string;
+  events: Occurrence[];
+  items: LayerItem[]; // the day's items of the layers switched on
+  layers: LayerSwitches;
+  onOpen: (key: string) => void;
+  onOpenItem: (item: LayerItem) => void;
+  onLayer: (id: LayerId, on: boolean) => void;
+};
 
 const SHOW_AS_LABEL: Record<ShowAs, string> = { busy: "", tentative: " · Tentative", free: " · Free" };
 
-/** The tool panel: one day's events, all statuses, each marked. Today and the views are in the calendar's toolbar. */
-function DayList({ day, events, onOpen }: DayListProps) {
+/**
+ * The tool panel: one day's events, all statuses, each marked, then the layers' items; under them the layer
+ * switches. Today and the views are in the calendar's toolbar.
+ */
+function DayList({ day, events, items, layers, onOpen, onOpenItem, onLayer }: DayListProps) {
   return (
     <div className="details">
       <h3>{dayHeading(day)}</h3>
-      {events.length === 0 ? (
+      {events.length + items.length === 0 ? (
         <p className="muted">No events.</p>
       ) : (
         <ul className="cal-day-list">
@@ -353,8 +396,25 @@ function DayList({ day, events, onOpen }: DayListProps) {
               </button>
             </li>
           ))}
+          {items.map((item) => (
+            <li key={item.key}>
+              <button className="cal-day-item" onClick={() => onOpenItem(item)}>
+                <span className="cal-day-title">{item.title}</span>
+                <span className="cal-day-meta">{item.meta}</span>
+              </button>
+            </li>
+          ))}
         </ul>
       )}
+      <div className="cal-layers">
+        <h3>Layers</h3>
+        {LAYERS.map((layer) => (
+          <label key={layer.id} className="cal-check">
+            <input type="checkbox" checked={layers[layer.id]} onChange={(e) => onLayer(layer.id, e.target.checked)} />
+            {layer.label}
+          </label>
+        ))}
+      </div>
     </div>
   );
 }

@@ -13,7 +13,7 @@ Technical reference. The *why* behind each choice lives in [[PRD]] and the decis
               ├─ FastAPI app — one module per feature
               │    notes/ (with recordings)  calendar/  archive/  projects/  clients/  (later: ai/, …)
               ├─ Postgres + pgvector — structured data, embeddings
-              └─ /data on HDD — audio (Opus), project git repos, AI library ([[2026-11-26-server-file-layout]])
+              └─ /data on HDD — audio (Opus), invoices/ (PDFs), project git repos, AI library ([[2026-11-26-server-file-layout]])
 ```
 
 - **Modules:** each server module owns its folder, its tables (prefixed or in its own schema) and its routes under `/api/<module>/…`. Modules don't import each other's internals; if one needs another's data, it goes through that module's public functions. Cross-module references are IDs only, with no foreign keys between modules ([[2026-10-20-architecture-modular-monolith]]).

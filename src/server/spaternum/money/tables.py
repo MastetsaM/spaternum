@@ -1,4 +1,4 @@
-"""The two synced tables (planning/specs/money/00-contract_spec.md, "Sync models"). Money is stored as integer
+"""The three synced tables (planning/specs/money/00-contract_spec.md and 10-contract2_spec.md, "Sync model"). Money is stored as integer
 cents with a kind, never a sign; the euro value (eur_rate, rate_on, eur_cents) is server-owned.
 
 The models check every rule a push must meet (a bad document answers 422, never 500): the tables have no CHECKs.
@@ -84,21 +84,35 @@ class Entry(sync.SyncDoc):
         return self
 
 
+class Subscription(sync.SyncDoc):
+    """A recurring cost. The next renewal is computed from renews_on and period_months, never stored."""
+
+    book: Book
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    amount_cents: int = Field(gt=0, le=MAX_CENTS, strict=True)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    period_months: int = Field(ge=1, le=120, strict=True)  # 1 = monthly, 12 = yearly
+    renews_on: Day  # one real renewal date; every later one is counted from it
+
+    _text = model_validator(mode="after")(text_postgres_can_store)
+
+
 # ---- Push rules (01-server_spec, "Sync rules"): True = refuse, the device gets the server's row back --------------
 
 
-def entry_is_locked(conn: Connection, entry: Entry) -> bool:
-    """An archived entry can't be changed (as calendar events): it is restored only from the Archive page.
-    Archiving it again is fine, but only as it is: a _deleted push that changes any field is refused too."""
+def entry_is_locked(conn: Connection, doc: Entry | Subscription) -> bool:
+    """An archived entry or subscription can't be changed (as calendar events): it is restored only from the Archive
+    page. Archiving it again is fine, but only as it is: a _deleted push that changes any field is refused too."""
+    table = SUBSCRIPTIONS if isinstance(doc, Subscription) else ENTRIES
     row = conn.execute(
-        "SELECT * FROM money_entries WHERE id = %s AND archived_at IS NOT NULL", (entry.id,)
+        f"SELECT * FROM {table.name} WHERE id = %s AND archived_at IS NOT NULL", (doc.id,)
     ).fetchone()
     if row is None:
         return False
-    if not entry.deleted:
+    if not doc.deleted:
         return True
-    fields = [f for f in ENTRIES.writable if f not in ("id", "created_at", "updated_at")]
-    return any(getattr(entry, f) != row[f] for f in fields)
+    fields = [f for f in table.writable if f not in ("id", "created_at", "updated_at")]
+    return any(getattr(doc, f) != row[f] for f in fields)
 
 
 def entry_category_corrected(conn: Connection, entry: Entry) -> Entry:
@@ -137,3 +151,4 @@ ENTRIES = sync.SyncTable(
     reject=entry_is_locked,
     correct=entry_category_corrected,
 )
+SUBSCRIPTIONS = sync.SyncTable("money_subscriptions", Subscription, reject=entry_is_locked)

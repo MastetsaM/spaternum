@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, monthLabel, parseView, thisMonth, viewPath } from "./view";
+import { LIST_OF, addMonths, monthLabel, parseView, thisMonth, viewPath } from "./view";
 
 const today = new Date(2026, 11, 23); // local time, so this passes in any time zone
 
@@ -39,8 +39,17 @@ describe("parseView", () => {
     });
   });
 
-  it("drops an id outside the form", () => {
-    expect(parseView({ view: "totals", id: "abc" }, "", today).id).toBeNull();
+  it("gives the subscription and invoice forms an id too", () => {
+    for (const view of ["subscription", "invoice"] as const) {
+      expect(parseView({ view }, "", today)).toMatchObject({ view, id: "new" });
+      expect(parseView({ view, id: "abc" }, "", today)).toMatchObject({ view, id: "abc" });
+    }
+  });
+
+  it("drops an id outside a form", () => {
+    for (const view of ["totals", "entries", "subscriptions", "invoices"] as const) {
+      expect(parseView({ view, id: "abc" }, "", today)).toMatchObject({ view, id: null });
+    }
   });
 });
 
@@ -51,6 +60,10 @@ describe("viewPath", () => {
       { view: "categories", id: null, book: "personal", month: "2027-01" },
       { view: "entry", id: "new", book: "personal", month: "2026-02" },
       { view: "entry", id: "4f0c", book: "business", month: "2026-02" },
+      { view: "subscriptions", id: null, book: "business", month: "2026-12" },
+      { view: "subscription", id: "4f0c", book: "personal", month: "2026-12" },
+      { view: "invoices", id: null, book: "personal", month: "2026-12" },
+      { view: "invoice", id: "new", book: "business", month: "2026-12" },
     ] as const;
     for (const state of states) {
       const path = viewPath(state);
@@ -59,6 +72,13 @@ describe("viewPath", () => {
       expect(parseView({ view, id }, search, today)).toEqual(state);
     }
     expect(viewPath(states[2])).toBe("/money/entry/new?book=personal&month=2026-02");
+  });
+});
+
+describe("LIST_OF", () => {
+  it("names the list each form belongs to, and nothing for a list", () => {
+    expect(LIST_OF).toEqual({ entry: "entries", subscription: "subscriptions", invoice: "invoices" });
+    expect(LIST_OF.totals).toBeUndefined();
   });
 });
 

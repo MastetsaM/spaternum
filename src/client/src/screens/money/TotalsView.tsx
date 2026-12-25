@@ -27,6 +27,7 @@ import { useCategories } from "../../money/store";
 import { BOOK_LABELS, type RateStatus, type Totals } from "../../money/types";
 import { listProjects } from "../../projects/projects";
 import type { ViewProps } from "./props";
+import { YearSummary } from "./YearSummary";
 
 const OFFLINE = "Totals need the server";
 // The range is a view setting, not part of the address (the contract's): kept for this app session, so coming
@@ -155,6 +156,7 @@ export function TotalsView({ book, month }: ViewProps) {
           <SumList title="By project" rows={view.byProject} />
         </>
       )}
+      {range === "year" && <YearSummary book={book} year={Number(month.slice(0, 4))} />}
     </div>
   );
 }

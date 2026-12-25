@@ -272,7 +272,7 @@ def test_every_json_route_declares_its_response(app):
     schema = app.openapi()
     for path, methods in schema["paths"].items():
         for method, op in methods.items():
-            if path in ("/api/events",) or (path.endswith(("/audio", "/file")) and method == "get"):
+            if path in ("/api/events",) or (path.endswith(("/audio", "/file", "/pdf", "/csv")) and method == "get"):
                 continue  # a stream and files, not JSON
             ok = op["responses"].get("200") or op["responses"]["201"]
             content = ok.get("content", {}).get("application/json", {})

@@ -24,6 +24,12 @@ def find(conn: Connection, id: UUID) -> dict | None:
     return conn.execute(f"SELECT {COLUMNS} FROM clients WHERE id = %s", (id,)).fetchone()
 
 
+def names(conn: Connection, ids: list[UUID]) -> dict[UUID, str]:
+    """Id → name for these clients, archived ones too; unknown ids are left out."""
+    rows = conn.execute("SELECT id, name FROM clients WHERE id = ANY(%s)", (list(ids),)).fetchall()
+    return {r["id"]: r["name"] for r in rows}
+
+
 def create(conn: Connection, name: str, notes: str) -> dict:
     return conn.execute(
         f"INSERT INTO clients (id, name, notes) VALUES (%s, %s, %s) RETURNING {COLUMNS}", (uuid.uuid4(), name, notes)

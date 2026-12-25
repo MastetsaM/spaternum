@@ -1,4 +1,4 @@
-// Money's fixed lists and the API shapes (money/00-contract_spec.md). Every money value is integer cents.
+// Money's fixed lists and the API shapes (money/00-contract_spec.md, 10-contract2_spec.md). Every money value is integer cents.
 
 import type { components } from "../api/schema";
 
@@ -17,3 +17,10 @@ export type Totals = Schemas["Totals"];
 export type BookTotals = Schemas["BookTotals"];
 export type PartyTotals = Schemas["PartyTotals"];
 export type RateStatus = Schemas["RateStatus"];
+
+export type Invoice = Schemas["Invoice"]; // amount_cents is in its own currency, eur_cents in EUR
+export type NewInvoice = Schemas["NewInvoice"];
+export type InvoiceChange = Schemas["InvoiceChange"]; // only the fields that change; null is refused
+export type InvoiceTotals = Schemas["InvoiceTotals"];
+/** The year's CSV files (GET /api/money/csv). */
+export type CsvFile = "summary" | "entries" | "invoices";

@@ -1,11 +1,11 @@
-// Reading and writing Money's two synced collections in the local database, like calendar/store.ts. Sync to the
+// Reading and writing Money's three synced collections in the local database, like calendar/store.ts. Sync to the
 // server is RxDB's job (sync/db.ts). No rules here: what to write is decided by the screens' pure helpers.
 
 import { useEffect, useState } from "react";
 import type { RxCollection } from "rxdb";
 import { logError } from "../errors";
 import { serverNow } from "../sync/clock";
-import { getDb, type Db, type MoneyCategory, type MoneyEntry } from "../sync/db";
+import { getDb, type Db, type MoneyCategory, type MoneyEntry, type MoneySubscription } from "../sync/db";
 
 // Why the local database couldn't be opened (shown by MoneyScreen), or null. One value for every screen: the
 // database is the same for all of them.
@@ -71,6 +71,11 @@ export function useCategories(): MoneyCategory[] | null {
   return useCollection<MoneyCategory>((db) => db.money_categories);
 }
 
+/** Every active subscription, both books, kept up to date; null while loading. */
+export function useSubscriptions(): MoneySubscription[] | null {
+  return useCollection<MoneySubscription>((db) => db.money_subscriptions);
+}
+
 /** Saves an entry (new or changed) with a new updated_at, so the server takes it. */
 export async function putEntry(entry: MoneyEntry): Promise<void> {
   const db = await getDb();
@@ -87,5 +92,18 @@ export async function putCategory(category: MoneyCategory): Promise<void> {
 export async function archiveEntry(id: string): Promise<void> {
   const db = await getDb();
   const doc = await db.money_entries.findOne(id).exec();
+  await doc?.incrementalModify((data) => ({ ...data, updated_at: serverNow(), _deleted: true }));
+}
+
+/** Saves a subscription (new or changed) with a new updated_at. */
+export async function putSubscription(subscription: MoneySubscription): Promise<void> {
+  const db = await getDb();
+  await db.money_subscriptions.upsert({ ...subscription, updated_at: serverNow() });
+}
+
+/** Archives a subscription, as archiveEntry does. */
+export async function archiveSubscription(id: string): Promise<void> {
+  const db = await getDb();
+  const doc = await db.money_subscriptions.findOne(id).exec();
   await doc?.incrementalModify((data) => ({ ...data, updated_at: serverNow(), _deleted: true }));
 }

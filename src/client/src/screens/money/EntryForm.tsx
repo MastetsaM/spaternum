@@ -2,8 +2,7 @@
 // database only, so it works offline; sync takes the entry to the server later. Nothing invalid is ever written.
 // Props are fixed by the contract (money/00-contract_spec.md); onDone() leaves the form (saved or cancelled).
 
-import { ArrowLeft } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 import { loadSettings } from "../../api/settings";
 import { logError } from "../../errors";
@@ -12,7 +11,6 @@ import {
   categoryLabel,
   changeBook,
   changeKind,
-  currencyOptions,
   ecbHint,
   formChanged,
   formFromEntry,
@@ -34,12 +32,12 @@ import { BOOK_LABELS, BOOKS, KIND_LABELS, type Book, type Kind } from "../../mon
 import { serverNow } from "../../sync/clock";
 import type { MoneyEntry } from "../../sync/db";
 import { useStatus } from "../../sync/status";
+import { CurrencyField, Field, Frame, LeaveQuestion } from "./form";
 
 export type EntryFormProps = { id: "new" | string; book: Book; month: string; onDone: () => void };
 
 const LAST_USED_KEY = "money.lastUsed";
 const FORM_KINDS: Kind[] = ["expense", "income", "transfer"]; // Expense first: the usual case
-const OTHER = "__other__";
 
 function loadLastUsed(): LastUsed {
   try {
@@ -62,7 +60,6 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState("");
   const [confirmArchive, setConfirmArchive] = useState(false);
-  const [otherCurrency, setOtherCurrency] = useState(false);
   const leaving = useRef(false);
   const lastUsed = useMemo(loadLastUsed, []);
 
@@ -79,7 +76,6 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
         );
     opened.current = start;
     original.current = existing;
-    setOtherCurrency(!currencyOptions(lastUsed.currency).includes(start.currency));
     setForm(start);
   }, [entries, categories, existing, form, isNew, book, month, lastUsed]);
 
@@ -98,7 +94,7 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
   if (!form && (isNew || existing)) return <p className="muted">Loading…</p>;
   if (!form) {
     return (
-      <Frame onBack={leave}>
+      <Frame back="Entries" onBack={leave}>
         <p className="muted">This entry isn't on this device. It may have been archived — see the Archive page.</p>
       </Frame>
     );
@@ -119,6 +115,7 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
   }
 
   function leave() {
+    if (leaving.current) return; // e.g. Cancel while a save finishes: once, or it goes back two screens
     leaving.current = true;
     onDone();
   }
@@ -156,7 +153,6 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
   }
 
   const transfer = form.kind === "transfer";
-  const currencies = currencyOptions(lastUsed.currency, form.currency);
   const cats = categoryChoices(categories, form.book, keepCategory);
   const projects = projectChoices(pickers?.projects ?? [], form.client_id);
   const noLists = pickers?.source === "none";
@@ -164,7 +160,7 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
 
   return (
     // ← asks first when there are unsaved changes (the Back blocker); Cancel discards on purpose
-    <Frame onBack={onDone}>
+    <Frame back="Entries" onBack={onDone}>
       <form
         className="money-form"
         onSubmit={(e) => {
@@ -226,40 +222,14 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
           </Field>
         )}
 
-        <Field label="Currency" error={shown("currency")}>
-          <div className="money-currency">
-            <select
-              value={otherCurrency ? OTHER : form.currency}
-              onChange={(e) => {
-                if (e.target.value === OTHER) {
-                  setOtherCurrency(true);
-                  edit({ ...form, currency: "" }, "currency");
-                } else {
-                  setOtherCurrency(false);
-                  edit({ ...form, currency: e.target.value }, "currency");
-                }
-              }}
-            >
-              {currencies.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-              <option value={OTHER}>Other…</option>
-            </select>
-            {otherCurrency && (
-              <input
-                aria-label="Currency code"
-                placeholder="e.g. AOA"
-                maxLength={3}
-                autoCapitalize="characters"
-                value={form.currency}
-                onChange={(e) => edit({ ...form, currency: e.target.value.toUpperCase().trim() }, "currency")}
-              />
-            )}
-          </div>
+        <CurrencyField
+          value={form.currency}
+          lastForeign={lastUsed.currency}
+          error={shown("currency")}
+          onChange={(currency) => edit({ ...form, currency }, "currency")}
+        >
           {rateHint && form.currency === original.current?.currency && <span className="muted money-hint">{rateHint}</span>}
-        </Field>
+        </CurrencyField>
 
         <Field label="Date" error={shown("occurred_on")}>
           <input
@@ -375,60 +345,15 @@ export function EntryForm({ id, book, month, onDone }: EntryFormProps) {
         )}
       </form>
 
-      {blocker.state === "blocked" && (
-        <div className="money-confirm money-leave" role="alert">
-          <p>Unsaved changes</p>
-          <div className="money-form-buttons">
-            {valid && !gone && (
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  blocker.reset();
-                  void save();
-                }}
-              >
-                Save
-              </button>
-            )}
-            <button
-              type="button"
-              className="danger"
-              onClick={() => {
-                leaving.current = true;
-                blocker.proceed();
-              }}
-            >
-              Discard
-            </button>
-            <button type="button" onClick={() => blocker.reset()}>
-              Keep editing
-            </button>
-          </div>
-        </div>
-      )}
+      <LeaveQuestion
+        blocker={blocker}
+        canSave={valid && !gone}
+        onSave={() => void save()}
+        onDiscard={() => {
+          leaving.current = true;
+        }}
+      />
     </Frame>
-  );
-}
-
-function Frame({ onBack, children }: { onBack: () => void; children: ReactNode }) {
-  return (
-    <div className="money-form-frame">
-      <button type="button" className="money-back" onClick={onBack}>
-        <ArrowLeft size={16} /> Entries
-      </button>
-      {children}
-    </div>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-  return (
-    <label className="money-field">
-      <span>{label}</span>
-      {children}
-      {error && <span className="error money-hint">{error}</span>}
-    </label>
   );
 }
 
