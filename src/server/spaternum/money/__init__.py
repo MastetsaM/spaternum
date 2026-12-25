@@ -1,8 +1,9 @@
 """Money module: income, expenses and transfers in two books (business, personal), any currency, valued in euros
-with the ECB's reference rates; categories, monthly budgets and totals. Spec: planning/specs/money_spec.md (split in
+with the ECB's reference rates; categories, monthly budgets and totals; subscriptions; invoices with their PDFs; the
+year's CSV files. Spec: planning/specs/money_spec.md (split in
 planning/specs/money/).
 
-Entries and categories are synced (RxDB); budgets, totals and the rate status are online only.
+Entries, categories and subscriptions are synced (RxDB); budgets, invoices, totals and the rate status are online only.
 Public functions for other modules (the archive module): list_archived(conn), restore(conn, id).
 """
 

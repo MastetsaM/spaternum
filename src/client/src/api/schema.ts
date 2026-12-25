@@ -759,7 +759,7 @@ export interface paths {
         head?: never;
         /**
          * Change Invoice
-         * @description Changes only the fields sent.
+         * @description Changes only the fields sent. Its income entry, if it has one, stays as it is.
          */
         patch: operations["change_invoice_api_money_invoices__id__patch"];
         trace?: never;
@@ -790,7 +790,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark Unpaid */
+        /**
+         * Mark Unpaid
+         * @description Takes the paid mark back. The link to an archived income entry stays: an invoice gets one entry, ever.
+         */
         post: operations["mark_unpaid_api_money_invoices__id__unpaid_post"];
         delete?: never;
         options?: never;
@@ -809,7 +812,7 @@ export interface paths {
         put?: never;
         /**
          * Add Entry
-         * @description Makes the income entry of a paid invoice.
+         * @description Makes the income entry of a paid invoice, once. The entry gets its rate from the trigger and syncs to devices.
          */
         post: operations["add_entry_api_money_invoices__id__entry_post"];
         delete?: never;
@@ -846,7 +849,8 @@ export interface paths {
         get: operations["get_pdf_api_money_invoices__id__pdf_get"];
         /**
          * Put Pdf
-         * @description Attaches the PDF, or replaces it.
+         * @description Attaches the PDF, or replaces it. The row changes only once the whole file is on disk, so an upload that fails
+         *     leaves the earlier PDF in place. No connection is held while the file comes in.
          */
         put: operations["put_pdf_api_money_invoices__id__pdf_put"];
         post?: never;
@@ -885,7 +889,7 @@ export interface paths {
         };
         /**
          * Csv File
-         * @description One of the year's files for a book. UTF-8 with a BOM, so Excel reads the accents.
+         * @description One of the year's files for a book: the summary, the entries or the invoices behind it.
          */
         get: operations["csv_file_api_money_csv_get"];
         put?: never;

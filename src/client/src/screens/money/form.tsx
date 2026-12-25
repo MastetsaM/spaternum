@@ -82,11 +82,14 @@ type LeaveQuestionProps = {
   onDiscard: () => void; // called just before leaving
 };
 
+// The question sits under the form: on a phone that can be below the screen, and ← would seem to do nothing
+const scrollToIt = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
 /** "Unsaved changes": shown while the form's blocker holds a navigation back. */
 export function LeaveQuestion({ blocker, canSave, onSave, onDiscard }: LeaveQuestionProps) {
   if (blocker.state !== "blocked") return null;
   return (
-    <div className="money-confirm money-leave" role="alert">
+    <div className="money-confirm money-leave" role="alert" ref={scrollToIt}>
       <p>Unsaved changes</p>
       <div className="money-form-buttons">
         {canSave && (
