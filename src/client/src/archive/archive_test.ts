@@ -44,12 +44,15 @@ describe("archive display", () => {
   });
 
   it("offers All plus one filter per server type", () => {
-    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project", "client", "card", "entry"]);
-    expect(FILTERS[FILTERS.length - 1].label).toBe("Money");
+    expect(FILTERS.map((f) => f.type)).toEqual(["", "note", "folder", "recording", "event", "series", "project", "client", "card", "entry", "subscription", "invoice"]);
+    expect(FILTERS.slice(-3).map((f) => f.label)).toEqual(["Money entries", "Subscriptions", "Invoices"]);
   });
 
-  it("labels money's archived entries", () => {
+  it("labels money's archived entries, subscriptions and invoices", () => {
     expect(itemKind(item({ module: "money", type: "entry", title: "12.50 USD · Food · 2026-12-22" }))).toBe("Money entry");
+    expect(itemKind(item({ module: "money", type: "subscription", title: "Adobe CC · 12.50 EUR · every month" }))).toBe("Subscription");
+    expect(itemKind(item({ module: "money", type: "invoice", title: "FT 2026/12 · Acme · 1200.00 EUR" }))).toBe("Invoice");
+    expect(filterFromAddress("invoice")).toBe("invoice");
   });
 
   it("labels the board's archived cards", () => {

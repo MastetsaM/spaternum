@@ -18,7 +18,9 @@ export const FILTERS = [
   { type: "project", label: "Projects" },
   { type: "client", label: "Clients" },
   { type: "card", label: "Cards" },
-  { type: "entry", label: "Money" },
+  { type: "entry", label: "Money entries" },
+  { type: "subscription", label: "Subscriptions" },
+  { type: "invoice", label: "Invoices" },
 ] as const;
 
 /** The filter named in the address (`#/archive?type=client`); unknown or none → "" (everything). */
@@ -36,6 +38,8 @@ const TYPE_LABELS: Record<string, string> = {
   client: "Client",
   card: "Card",
   entry: "Money entry",
+  subscription: "Subscription",
+  invoice: "Invoice",
 };
 
 /** "note" → "Note"; a type this app doesn't know yet is shown as it is. */
