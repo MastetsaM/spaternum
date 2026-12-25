@@ -100,18 +100,19 @@ class Subscription(sync.SyncDoc):
 # ---- Push rules (01-server_spec, "Sync rules"): True = refuse, the device gets the server's row back --------------
 
 
-def entry_is_locked(conn: Connection, entry: Entry) -> bool:
-    """An archived entry can't be changed (as calendar events): it is restored only from the Archive page.
-    Archiving it again is fine, but only as it is: a _deleted push that changes any field is refused too."""
+def entry_is_locked(conn: Connection, doc: Entry | Subscription) -> bool:
+    """An archived entry or subscription can't be changed (as calendar events): it is restored only from the Archive
+    page. Archiving it again is fine, but only as it is: a _deleted push that changes any field is refused too."""
+    table = SUBSCRIPTIONS if isinstance(doc, Subscription) else ENTRIES
     row = conn.execute(
-        "SELECT * FROM money_entries WHERE id = %s AND archived_at IS NOT NULL", (entry.id,)
+        f"SELECT * FROM {table.name} WHERE id = %s AND archived_at IS NOT NULL", (doc.id,)
     ).fetchone()
     if row is None:
         return False
-    if not entry.deleted:
+    if not doc.deleted:
         return True
-    fields = [f for f in ENTRIES.writable if f not in ("id", "created_at", "updated_at")]
-    return any(getattr(entry, f) != row[f] for f in fields)
+    fields = [f for f in table.writable if f not in ("id", "created_at", "updated_at")]
+    return any(getattr(doc, f) != row[f] for f in fields)
 
 
 def entry_category_corrected(conn: Connection, entry: Entry) -> Entry:
@@ -150,4 +151,4 @@ ENTRIES = sync.SyncTable(
     reject=entry_is_locked,
     correct=entry_category_corrected,
 )
-SUBSCRIPTIONS = sync.SyncTable("money_subscriptions", Subscription)
+SUBSCRIPTIONS = sync.SyncTable("money_subscriptions", Subscription, reject=entry_is_locked)

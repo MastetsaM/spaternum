@@ -1,9 +1,12 @@
-"""What the shared Archive page needs from money: archived entries (type "entry"), and restoring one
-(planning/specs/money/01-server_spec.md, "Archive"). Categories are never archived (they are hidden instead)."""
+"""What the shared Archive page needs from money: archived entries, subscriptions and invoices (types "entry",
+"subscription", "invoice"), and restoring one (planning/specs/money/01-server_spec.md and 11-server2_spec.md, "Archive").
+Categories are never archived (they are hidden instead)."""
 
 from uuid import UUID
 
 from psycopg import Connection
+
+from spaternum import clients
 
 
 def amount_text(cents: int) -> str:
@@ -25,9 +28,30 @@ def entry_title(row: dict) -> str:
     return " · ".join(parts)
 
 
+def period_text(months: int) -> str:
+    if months == 1:
+        return "every month"
+    return "every year" if months == 12 else f"every {months} months"
+
+
+def subscription_title(row: dict) -> str:
+    """"Adobe CC · 12.50 EUR · every month"."""
+    return f"{row['name']} · {amount_text(row['amount_cents'])} {row['currency']} · {period_text(row['period_months'])}"
+
+
+def invoice_title(row: dict, client: str | None) -> str:
+    """"FT 2026/12 · Acme · 1200.00 EUR"; a client that isn't found is left out."""
+    parts = [row["number"], client, f"{amount_text(row['amount_cents'])} {row['currency']}"]
+    return " · ".join(p for p in parts if p)
+
+
+def _item(type: str, row: dict, title: str) -> dict:
+    return {"type": type, "id": row["id"], "title": title, "archived_at": row["archived_at"], "items": 0}
+
+
 def list_archived(conn: Connection) -> list[dict]:
-    """One item per archived entry, newest first."""
-    rows = conn.execute(
+    """One item per archived entry, subscription and invoice; each type newest first (the Archive page sorts them all)."""
+    entries = conn.execute(
         """
         SELECT e.id, e.kind, e.amount_cents, e.currency, e.occurred_on, e.note, e.archived_at,
                c.name AS category_name
@@ -37,21 +61,31 @@ def list_archived(conn: Connection) -> list[dict]:
         ORDER BY e.archived_at DESC
         """
     ).fetchall()
+    subscriptions = conn.execute(
+        "SELECT id, name, amount_cents, currency, period_months, archived_at FROM money_subscriptions"
+        " WHERE archived_at IS NOT NULL ORDER BY archived_at DESC"
+    ).fetchall()
+    invoices = conn.execute(
+        "SELECT id, number, client_id, amount_cents, currency, archived_at FROM money_invoices"
+        " WHERE archived_at IS NOT NULL ORDER BY archived_at DESC"
+    ).fetchall()
+    names = clients.names(conn, [r["client_id"] for r in invoices])
     return [
-        {"type": "entry", "id": r["id"], "title": entry_title(r), "archived_at": r["archived_at"], "items": 0}
-        for r in rows
+        *(_item("entry", r, entry_title(r)) for r in entries),
+        *(_item("subscription", r, subscription_title(r)) for r in subscriptions),
+        *(_item("invoice", r, invoice_title(r, names.get(r["client_id"]))) for r in invoices),
     ]
 
 
+# Restored = just edited (updated_at = now), so an older pending change from another device can't undo it. The synced
+# tables get a new seq, so devices pull the row. An UPDATE also re-runs the rate trigger.
+RESTORE = (
+    "UPDATE money_entries SET archived_at = NULL, updated_at = now(), seq = nextval('money_entries_seq')",
+    "UPDATE money_subscriptions SET archived_at = NULL, updated_at = now(), seq = nextval('money_subscriptions_seq')",
+    "UPDATE money_invoices SET archived_at = NULL, updated_at = now()",
+)
+
+
 def restore(conn: Connection, id: UUID) -> bool:
-    """Brings an archived entry back. It counts as just edited (updated_at = now), so an older pending change from
-    another device can't undo the restore. False if nothing archived has that id."""
-    row = conn.execute(
-        """
-        UPDATE money_entries SET archived_at = NULL, updated_at = now(), seq = nextval('money_entries_seq')
-        WHERE id = %s AND archived_at IS NOT NULL
-        RETURNING id
-        """,
-        (id,),
-    ).fetchone()
-    return row is not None
+    """Brings an archived entry, subscription or invoice back. False if nothing archived has that id."""
+    return any(conn.execute(f"{sql} WHERE id = %s AND archived_at IS NOT NULL", (id,)).rowcount == 1 for sql in RESTORE)
