@@ -62,7 +62,7 @@ All under `/api/money`, token required. The sync router for `money_subscriptions
 | `GET /csv?file=&book=&year=` | `file` = `summary`, `entries` or `invoices` | `text/csv; charset=utf-8`; `422` |
 
 Shapes:
-- `NewInvoice = {book, number, client_id, amount_cents, currency, occurred_on, due_on}`: number trimmed, 1–80 characters; amount, currency and dates with the rules of `Entry`; text Postgres can store. `InvoiceChange` = the same fields, all optional; an explicit `null` is `422`; a field that isn't listed is `422` (so `paid_on` can't be set this way).
+- `NewInvoice = {book, number, client_id, amount_cents, currency, occurred_on, due_on}`: number trimmed, 1–80 characters; amount, currency and dates with the rules of `Entry`; text Postgres can store. `InvoiceChange` = the same fields, all optional; an explicit `null` is `422`; a field that isn't listed is `422` in both (so `paid_on` can't be set this way).
 - `Invoice = {id, book, number, client_id, amount_cents, currency, occurred_on, due_on, paid_on: date | null, pdf_id: UUID | null, entry_id: UUID | null, entry_archived: bool, eur_cents: int | null, created_at, updated_at}`. `entry_archived` = the entry in `entry_id` is archived. **No status field**: "overdue" depends on today's date where Mihail is, so the client derives it.
 - `InvoiceTotals = {book, from, to, paid_count, paid_cents, unpaid_count, unpaid_cents, waiting}`: EUR cents by the rate of the invoice's date; counts include every invoice; `waiting` = those without a rate, missing from the cents.
 
@@ -137,6 +137,23 @@ What the stubs stand for (11, 12, 13) and everything in the parent's "Not built 
 - **`occurred_on` for the invoice's date**, so the ECB trigger is shared.
 - **The yearly summary lives in Totals → This year** instead of a view of its own: income, costs and categories for the year are already there.
 - Text: links "Subscriptions", "Invoices"; archive filters "Money entries", "Subscriptions", "Invoices".
+
+## Results (2026-12-25)
+Built straight on `feature/money-2` (no contract branch), as listed.
+- **Real:** the migration, the subscriptions' sync (server and RxDB), `names()` in clients and projects, all input validation and shapes, addresses and links, store and API calls, `saveCsv`, the shared form pieces, archive filters.
+- **Stubs:** invoice routes (`SAMPLE`), invoice totals (zeros), CSV (BOM and header line, already 11's columns), the five client components. `PUT …/pdf` reads and drops the body; `404`, `409`, `413`, `507` and "not a PDF" are 11's.
+- **For 11:**
+  - `checked_dates` in `invoices.py` answers "due before the invoice's date" as a plain message. It isn't in the model, because a `PATCH` with one date needs the stored other one; the stub checks a `PATCH` only when both are sent.
+  - `InvoiceChange` is read with `model_dump(exclude_unset=True)`: a field left out reads as `None` on the object, but `null` is never accepted.
+  - `From`, `To` and `checked_range` moved from `routes.py` to `models.py`, so `yearly.py` can use them without a circular import.
+- **For 12 and 13** (`screens/money/form.tsx`):
+  - `Frame {back, onBack}`, `Field {label, error}`.
+  - `CurrencyField {value, lastForeign, error, onChange, children}`: it keeps the "Other…" state itself, so mount it only once the form is filled; `lastForeign` is `null` when nothing is remembered.
+  - `LeaveQuestion {blocker, canSave, onSave, onDiscard}`: the form keeps its own `useBlocker` and its "leaving on purpose" flag, which `onDiscard` sets.
+  - All three forms get `key={id}`, so a saved new invoice's own address mounts a fresh form.
+- **Checked in offscreen WebKit** against a local server: the entry form (add, "Other…", edit, Back with Save, Discard and Keep editing), every new address and link, every API call, a subscription pushed, pulled and archived, the archive filters, the "New agent" style at 1200 px, six links at 360 px.
+- **Not checked:** the save dialog itself, on the PC or Android (the plugins are mocked in the tests).
+- **Found, not changed:** `serverNow()` can step back by up to a second when the clock offset is measured again (the `Date` header has whole seconds). Two writes to the same row within that time can end with the second one refused as older. It happened once, with a script that archived a subscription milliseconds after making it; it applies to every synced table.
 
 ## Related
 [[money_spec]] · [[money/00-contract_spec]] · [[money/11-server2_spec]] · [[money/12-subscriptions_spec]] · [[money/13-invoices_spec]] · [[archive_spec]] · [[calendar_spec]] · [[2026-10-21-sync-rxdb]] · [[2026-11-26-server-file-layout]] · [[2026-10-20-architecture-modular-monolith]] · [[TECH]] · [[CONTEXT]]

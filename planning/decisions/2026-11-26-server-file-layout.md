@@ -9,6 +9,7 @@ DATA_ROOT/
   backups/
   files/
     audio/<id>.webm              recordings (unchanged)
+    invoices/<pdf_id>.pdf        invoice PDFs, a new id per upload ([[money/11-server2_spec]], 2026-12-25)
     projects/<name>/             one git repo per project, laid out by the template
     ai/                          one git repo for the AI library
       shared.md                  Mihail's identity + the shared rules, read by every chat
