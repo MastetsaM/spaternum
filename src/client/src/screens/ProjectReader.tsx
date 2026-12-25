@@ -284,7 +284,9 @@ function PdfPages({ data }: { data: ArrayBuffer }) {
 
   useEffect(() => {
     let cancelled = false;
-    const task = pdfjs.getDocument({ data: new Uint8Array(data) });
+    setError("");
+    // A copy: pdf.js takes the buffer over, and this can run again with the same data (React's StrictMode runs it twice)
+    const task = pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) });
     (async () => {
       const doc = await task.promise;
       const holder = box.current!;
